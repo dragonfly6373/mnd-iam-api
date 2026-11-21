@@ -1,0 +1,27 @@
+# Build context for the Dockerfile: sources and the Maven wrapper only.
+# Secrets never enter the image or the build context (CONTEXT §1).
+.env
+.env.*
+!.env.example
+.rules/
+.git/
+.gitignore
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Build output and runtime files; the image builds its own.
+target/
+build/
+dist/
+logs/
+*.log
+
+# Not needed to build the jar.
+tools/
+run.sh
+mvnw.cmd
+Dockerfile
+.dockerignore
+*.md
