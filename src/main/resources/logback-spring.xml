@@ -1,0 +1,25 @@
+<configuration>
+  <!--
+    ADR-001 D11 / CONTEXT §1. One console appender: its encoder writes text or GCP JSON
+    (iam.logging.format), and a MinSeverityFilter drops events below iam.logging.min-severity.
+    Logger levels: application*.properties.
+  -->
+  <springProperty scope="context" name="IAM_LOG_FORMAT" source="iam.logging.format" defaultValue="text"/>
+  <springProperty scope="context" name="IAM_LOG_MIN_SEVERITY" source="iam.logging.min-severity" defaultValue="DEBUG"/>
+
+  <conversionRule conversionWord="severity" class="com.mnd.iam.common.config.logging.SeverityConverter"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <filter class="com.mnd.iam.common.config.logging.MinSeverityFilter">
+      <minSeverity>${IAM_LOG_MIN_SEVERITY}</minSeverity>
+    </filter>
+    <encoder class="com.mnd.iam.common.config.logging.ConsoleFormatEncoder">
+      <format>${IAM_LOG_FORMAT}</format>
+      <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-9severity [%thread] %logger{40} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>
