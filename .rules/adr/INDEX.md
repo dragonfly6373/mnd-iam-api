@@ -1,0 +1,125 @@
+# Architecture Decision Records (ADR) Index
+
+## Overview
+
+This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
+
+**Total ADRs:** 3
+**Last Updated:** 2026-11-21 (ADR-003 approved and implemented)
+**Next number:** 004
+
+---
+
+## ADR Catalog
+
+### ADR 001: Stack and Extraction Model (APPROVED)
+**File:** [001-stack-and-extraction-model.md](./001-stack-and-extraction-model.md)
+
+**Scope:** whole service: runtime, libraries, layout, security chains, data and token model, infrastructure, sign-in, cutover
+
+**Key Decisions:**
+1. Java 25 LTS, Spring Boot 4.2.x, Spring Security's authorization-server module, Jetty 12.1, Maven, PostgreSQL 18, JPA, Flyway, Thymeleaf, Spring Session JDBC; no Lombok, no H2.
+2. Domains `identity`, `authentication`, `sso`, `rbac`, `mfa`, `apikey`; three security filter chains.
+3. Faithful extraction of the source schema with `text` ids; RS256 JWT access tokens of 5 minutes with permission claims; PostgreSQL only; federated sign-in; strangler cutover (E00-T01 OD1–OD11).
+
+**Status:** approved 2026-11-20 (E00-T02); not implemented (scaffold E00-T03).
+
+### ADR 002: Mock Upstream OIDC Provider for Development and Tests (APPROVED)
+**File:** [002-mock-upstream-oidc-provider.md](./002-mock-upstream-oidc-provider.md)
+
+**Scope:** development and test tooling; upstream sign-in for E03-T03 tests and the E03-T09 static login test client
+
+**Key Decisions:**
+1. `mock-oauth2-server` (MIT), image `ghcr.io/navikt/mock-oauth2-server:7.0.1`, as a container locally and through Testcontainers in tests; no new Java dependency.
+2. Registered as upstream provider `mock` only in `application-dev.properties`; same code path as the real providers.
+3. Startup fails if a `mock` or local upstream issuer is configured with the `prod` profile.
+
+**Status:** approved 2026-11-20 (TL3-B); not implemented (E03-T03, E03-T09).
+
+### ADR 003: Store Directory (APPROVED)
+**File:** [003-store-directory.md](./003-store-directory.md)
+
+**Scope:** `rbac` store-id validation; store-api integration contract
+
+**Key Decisions:**
+0. Call direction (the user's rule): `mnd-iam-api` never calls another mnd service; store-api and the other services call IAM.
+1. A local `store_directory` table pushed by store-api through its outbox, not IAM calling store-api, so there is no service cycle.
+2. Ordered, idempotent changes by `source_changed_at`; the port `StoreDirectory.isActiveStore` keeps the source semantics.
+3. The machine endpoint comes with E03-T06/T08; role provisioning registers the store (E02-T01).
+
+**Status:** approved 2026-11-20 (Q1 → D1-B under D0); port, contract, and `V007` implemented in E01-T03 (done 2026-11-21); the machine endpoint waits for E03-T06/T08.
+
+<!-- Entry format:
+### ADR NNN: <Title> (<PROPOSED | APPROVED | DEFERRED | REJECTED | SUPERSEDED by NNN>)
+**File:** [NNN-<slug>.md](./NNN-<slug>.md)
+
+**Scope:** <modules and concerns>
+
+**Key Decisions:**
+1. <decision>
+
+**Status:** <date, implementation status, tasks>
+-->
+
+---
+
+## Cross-Module Integration Matrix
+
+Lists which module provides and which consumes each cross-module contract.
+
+| Contract | Provider | Consumers | ADR / Task |
+| --- | --- | --- | --- |
+| `UserLookupContract.isActiveAuthIdentity` | `identity` | `rbac` (role provisioning and grants) | E02-T01 OD4 |
+| `StoreRoleProvisioningContract` | `rbac` | store-api, through the machine endpoint (E03-T06, E03-T08; E07-T01 proposal) | ADR-003 D6; E02-T01 |
+| `StoreRoleContract` | `rbac` | `rbac` API `/iam/stores/{storeId}/roles/**` (after E03-T08) | E02-T01 |
+
+---
+
+## ADR Template
+
+```markdown
+# ADR-NNN: <Title>
+
+**Status:** PROPOSED (<date>)
+**Date:** <date>
+**Scope:** <modules and concerns>
+**Inputs:** <specification, input files, findings>
+**Related ADRs:** <links or none>
+**Related tasks:** <E##-T## IDs>
+
+---
+
+## 1. Problem
+
+<Facts checked against the current repository and specifications, with sources.>
+
+## 2. Decisions
+
+| # | Question | Options | Recommendation |
+|---|---|---|---|
+| D1 | <question> | **A.** <option> **B.** <option> | **A.** <reason> |
+
+## 3. Consequences
+
+- <what changes, what migrations or contracts follow, what stays out of scope>
+
+## 4. Open Questions
+
+- **Q1:** <question for the user>
+
+## 5. Approval Record
+
+- <date, who approved, answers to the open questions>
+
+## 6. Rejected Alternatives
+
+- <option and why it was rejected>
+```
+
+## Review Checklist
+
+- [ ] Facts in §1 checked against the repository and cited.
+- [ ] Each decision has options and a recommendation.
+- [ ] Logging, security, and personal-data consequences stated (CONTEXT §1).
+- [ ] Affected tasks and the integration matrix updated.
+- [ ] Added to this index with its status.

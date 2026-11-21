@@ -1,0 +1,33 @@
+# Epic 02: Authorization (Store and Platform Roles)
+
+**Status:** CONFIRMED (2026-11-20, by the user through E00-T04) from the [extraction plan](../plans/iam-sso-extraction-plan.md) and [ADR-001](../adr/001-stack-and-extraction-model.md). Assumes OD2-A.
+
+## Scope
+
+The `rbac` domain with the source system's behavior: per-store roles made of `StorePermission` codes, platform roles made of `platform.*` codes, grants, invitations, and the permission resolution that `requirePermission` and `GET /iam/me` rely on. Master index: [README](README.md).
+
+**Excluded:** putting permissions into tokens (E03-T05); the downstream check itself (store-api, E07-T01).
+
+**Ordering (E00-T04):** each task delivers its service contracts first; its HTTP routes need the REST-API security chain (E03-T08, ADR-001 D13), so routes are finished after E03-T08.
+
+**Source evidence:** store-api [ADR-028](../reference/mnd-store-api/adr/028-store-scoped-rbac.md), [ADR-036](../reference/mnd-store-api/adr/036-platform-scoped-roles.md), [ADR-038](../reference/mnd-store-api/adr/038-admin-client-staff-api-access.md) D4/D10, [ADR-039](../reference/mnd-store-api/adr/039-invitee-identity-provisioning.md); [IAM SAD](../reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md) §3.2, §10, §13; store-api `StorePermission` and `PlatformPermission` enums.
+
+## Tasks
+
+- [ ] **E02-T01: Store roles and the store permission catalog** ([active brief](active/E02-T01-store-roles.md)). `store_role`, `store_role_permission`, `user_rbac_role` behavior; the `StorePermission` codes copied verbatim; default role templates; provisioning checks the store through `StoreDirectory` and, when store-api asks for a store's default roles, registers that store as active in the same request ([ADR-003](../adr/003-store-directory.md) D6); role and grant API `/iam/stores/{storeId}/roles/**`. **Acceptance:** codes match the source enum exactly (test reads a fixture copied from it); role changes log `NOTICE` on `audit.rbac.*`; a non-member gets `403` before any lookup. Needs E01-T02, E01-T03; routes need E03-T08.
+- [ ] **E02-T02: Platform roles.** `platform_role`, `platform_role_assignment`, `platform_role_permission`; `platform.*` codes; effective only with MFA (ADR-036); template sync; `/system/iam/platform-roles/**`. **Acceptance:** platform codes are not effective for a session without MFA; tests for template sync idempotency. Needs E01-T02; routes need E03-T08.
+- [ ] **E02-T03: Permission resolution and `GET /iam/me`.** A read-only, lock-free query that returns store permissions per store and platform permissions for an identity (SAD §13 hot-path contract); `GET /iam/me` with the source response shape (F13). **Acceptance:** for a fixture data set, results equal the source system's; pending invitation roles and soft-deleted roles, permissions, or grants are excluded; API-key principals get `403`; logs carry counts only. Needs E02-T01, E02-T02; route needs E03-T08.
+- [ ] **E02-T04: Invitations and invitee provisioning.** `invite`, `invite_rbac_role`, `/invites`, `/invites/accept` per ADR-039. Acceptance inside the authorization flow lets a brand-new invitee sign up and accept in one step (F14). **Acceptance:** single acceptance under concurrency (row lock); expired and revoked invites rejected; `NOTICE` audit on acceptance. Needs E02-T03, E03-T03, E03-T08.
+
+## Verification Gates
+
+- **Exit:** permission-resolution parity test passes against the fixture; the admin app's route rules (permission codes from `GET /iam/me`) work unchanged against this service in a non-production environment.
+
+## Session Notes
+
+- **2026-11-20:** epic drafted from the extraction plan. Not started.
+- **2026-11-20:** E00-T04 review against ADR-001: HTTP routes now depend on E03-T08.
+- **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
+- **2026-11-21:** ADR-003 approved: E02-T01 validates store ids through the `StoreDirectory` port and registers the store on provisioning (D6). IAM never calls store-api (D0).
+- **2026-11-21:** E02-T01 activated ([brief](active/E02-T01-store-roles.md)); waiting for approval and OD1–OD4. Routes stay blocked on E03-T08.
+- **2026-11-21:** E02-T01 approved (OD1-A, OD2-B, OD3-A, OD4-A). The service slice is built and ready for review (`./mvnw -B verify`: 98 tests, 0 skipped). The task checkbox stays open until the routes land after E03-T08.

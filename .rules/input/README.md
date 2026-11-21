@@ -1,0 +1,9 @@
+# Input
+
+Unprocessed proposals and product specifications. **Not authority** (CONTEXT §3).
+
+Each file here is evaluated and dispositioned into an ADR, spec updates in `.rules/docs/`, and task briefs; a `*_PROCESSING_SUMMARY.md` in `.rules/docs/` records the mapping. A file is removed only after its spec, ADR, and implementation plan exist.
+
+| File | Status |
+| --- | --- |
+| [IAM-SSO-SADD-2026-11-20.md](IAM-SSO-SADD-2026-11-20.md) | Processed 2026-11-20 ([summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md)); kept by conflict decision CD1 |

@@ -1,0 +1,29 @@
+# Epic 07: Cutover from mnd-store-api
+
+**Status:** CONFIRMED (2026-11-20, by the user through E00-T04) from the [extraction plan](../plans/iam-sso-extraction-plan.md) and [ADR-001](../adr/001-stack-and-extraction-model.md). Assumes OD8 (strangler, issuer first) and OD9.
+
+## Scope
+
+Move every client and service from store-api's in-process IAM to `mnd-iam-api` without data loss and with a rehearsed rollback. Master index: [README](README.md).
+
+**Excluded:** changing other repositories from here. Tasks that need code in `mnd-store-api` or a web app deliver a proposal, runbook, or configuration list; the change is made in that repository under its own ADR and task.
+
+**Source evidence:** E00-T01 F9 (56 dependent files in 8 store-api modules), F12–F15; input §7 "Epic 2".
+
+## Tasks
+
+- [ ] **E07-T01: store-api integration proposal.** A proposal for store-api ADR-042: a JWT resource-server path that maps the claims contract (E03-T05) to `IamSecurityPrincipal`; `requirePermission` on claims; step-up through E04-T05; phone verification through E04-T03; API keys through E05-T02; the input's "Epic 2" tasks restated against these contracts; store-api emits store lifecycle changes (created, deactivated, reactivated) through its outbox to `PUT /system/store-directory/{storeId}` ([ADR-003](../adr/003-store-directory.md) D1-B, D5), since IAM never calls store-api (D0). **Acceptance:** each of the six main IAM types imported by store-api (F9) has a mapped replacement; handed to the user for store-api. Needs E03-T05.
+- [ ] **E07-T02: Data copy.** A replayable, idempotent copy of store-api's IAM tables into `iam_db` with ids preserved; verification by row counts and per-table checksums; secrets copied as stored digests or re-encrypted, never decrypted into logs; store ids and statuses copied into `store_directory` through `StoreDirectoryContract` (ADR-003). **Acceptance:** two consecutive runs give identical checksums; a mismatch is `CRITICAL`. Needs E01-T01, E01-T02 (and E02-T01/T02 tables for the full copy).
+- [ ] **E07-T03: Issuer first (M1).** Runbook to set store-api `IAM_OIDC_ISSUER_URI`/`IAM_OIDC_AUDIENCE` and the admin app's `VITE_OIDC_ISSUER`/`VITE_OIDC_CLIENT_ID` to this service; resolve plan decision **P6** (subject continuity) against store-api's current provider identities first. **Acceptance:** existing users sign in and keep their store-api identity in a non-production environment; rollback by restoring the old values is tested. Needs E03-T04, E07-T02.
+- [ ] **E07-T04: Client onboarding.** Register and configure the market and system web apps, mobile apps, and POS terminals (E03-T06), with a configuration list for each repository. **Acceptance:** each client signs in through this service in a non-production environment. Needs E07-T03.
+- [ ] **E07-T05: Write-master switch and retirement (M4).** Plan decision **P7**: store-api remains the write master until parity (E02, E04, E05); then a one-way switch per table group, a final copy, and removal of store-api's IAM module there. **Acceptance:** rollback rehearsed and recorded; store-api runs without its IAM module in a non-production environment. Needs E07-T01 (executed in store-api), E07-T04, and M3.
+
+## Verification Gates
+
+- **Exit:** M1–M4 reached in a non-production environment; rollback rehearsal recorded.
+
+## Session Notes
+
+- **2026-11-20:** epic drafted from the extraction plan. Not started.
+- **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
+- **2026-11-21:** ADR-003 approved: E07-T01 gains the store-api store-lifecycle push; E07-T02 copies stores into `store_directory`.

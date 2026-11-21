@@ -1,0 +1,66 @@
+# Epic Implementation Index
+
+## Purpose
+
+This index and its epic briefs are the implementation roadmap. They do not claim that any implementation is complete. Product epics E01–E07 come from the [extraction plan](../plans/iam-sso-extraction-plan.md) and [ADR-001](../adr/001-stack-and-extraction-model.md); the user confirmed them on 2026-11-20 (E00-T04).
+
+## Read First
+
+- [CONTEXT.md](../../CONTEXT.md): governance, invariants, logging rules.
+- [RULES.md](../RULES.md): the same protocol with `.rules/`-relative links, a reference map, and the directory tree as of E03-T01 (added 2026-11-21); `CONTEXT.md` governs.
+- [Project charter](../docs/00_Project_Charter.md): confirmed 2026-11-20.
+- [Input: IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md): processed; see the [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md).
+- [ADR index](../adr/INDEX.md): approved decisions ([ADR-001](../adr/001-stack-and-extraction-model.md) stack and extraction model; [ADR-002](../adr/002-mock-upstream-oidc-provider.md) mock upstream OIDC provider for development and tests).
+- [IAM & SSO extraction plan](../plans/iam-sso-extraction-plan.md): confirmed 2026-11-20; milestones M1–M4, critical path, decisions P1–P7.
+- [Static login test plan](../plans/static-login-test-plan.md): draft 2026-11-20; E03-T09; TL1–TL4 answered; ADR-002 approved.
+
+## Epics
+
+| Phase | Epic | Owner | Entry Dependencies |
+| --- | --- | --- | --- |
+| 0 | [00 Bootstrap](00-bootstrap.md) | project | None |
+| 1 | [01 Identity Core](01-identity-core.md) | identity | E00 |
+| 1 | [02 Authorization](02-authorization.md) | rbac | E01-T02, E01-T03; HTTP routes need E03-T08 |
+| 2 | [03 SSO Authorization Server](03-sso-authorization-server.md) | sso, authentication | E01-T01, E01-T02; T05 needs E02-T03 |
+| 3 | [04 MFA, OTP, Verification, Step-Up](04-mfa-otp-step-up.md) | mfa | E03-T03 |
+| 3 | [05 API Keys](05-api-keys.md) | apikey | E01-T02, E03-T08; T02 needs E03-T06 |
+| 1–4 | [06 Operations and Hardening](06-operations.md) | common | E00-T03 |
+| 4 | [07 Cutover from mnd-store-api](07-cutover.md) | project | E03-T04, E07-T02 for M1; M3 for retirement |
+
+The input's "Epic 17" tasks map to E00–E07 (plan §6); its "Epic 2 (Refactored)" tasks belong to `mnd-store-api` and become the E07-T01 proposal for an ADR there.
+
+**Critical path to M1 (issuer first):** E00-T01 → E00-T02 → E00-T03 → E01-T01 → E01-T02 → E03-T01 → E03-T02 → E03-T03 → E03-T04 → E07-T02 → E07-T03.
+
+## Dependency Rules
+
+- No product epic starts before E00-T01 (input processed) and E00-T02 (ADR-001 approved).
+- No code, build file, or dependency is added before ADR-001 is approved.
+- Next tasks in order: E00-T03 (scaffold), then E01-T01 (baseline schema). E06-T01 and E06-T02 may run in parallel after the scaffold. Each task is activated only on the user's approval.
+
+## Conflict Decisions
+
+Record each decision that resolves a conflict between normative documents here, with its date and the approving person.
+
+- **CD1 (2026-11-20, approved by the user in E00-T04).** CONTEXT §3 says to remove a processed input file, but the approved, immutable ADR-001 links to the IAM & SSO SADD. The file is kept in `.rules/input/`, marked processed, with a link to its [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md). It is not authority.
+
+## Status
+
+- **2026-11-20:** repository initialized with governance only, adapted from `mnd-store-api` (structure and protocol; no store-specific specs, ADRs, or tasks). The input SADD was received; E00-T01 is active and waits for the user's decisions (OD1–OD9).
+- **2026-11-20:** at the user's request, the [extraction plan](../plans/iam-sso-extraction-plan.md) was drafted from the input and the source-system references, then draft epics E01–E07 and backlog briefs for E00-T02 to E00-T04. E00-T01 gained F16 and OD10–OD11. Still waiting for OD1–OD11.
+- **2026-11-20:** the user approved the recommended answers to OD1–OD11. Charter confirmed, processing summary written; E00-T01 is ready for review. Next: E00-T02 (ADR-001).
+- **2026-11-20:** ADR-001 approved. E00-T01 and E00-T02 ready for review; next E00-T04 and E00-T03.
+- **2026-11-20:** roadmap confirmed by the user (E00-T04); epics E01–E07 and the plan are CONFIRMED; E03-T08 added; conflict decision CD1 recorded. E00-T01, E00-T02, E00-T04 ready for review. Next: E00-T03 on the user's approval.
+- **2026-11-20:** scaffold built (E00-T03, ready for review). All E00 tasks ready for review. Next: E01-T01 on the user's approval.
+- **2026-11-20:** E03-T09 static HTML login test client added to E03 (user request), backlog; decisions TL1–TL4 open. Does not change the next task (E01-T01).
+- **2026-11-20:** E03-T09 decisions answered (all recommended); ADR-002 (mock upstream OIDC provider) proposed.
+- **2026-11-20:** ADR-002 approved. Next task unchanged: E01-T01.
+- **2026-11-20:** E01-T01 baseline schema ready for review (parity with store-api `d2e6085`). Next: E01-T02 on the user's approval.
+- **2026-11-20:** E01-T02 identity domain ready for review. Next: E01-T03 on the user's approval.
+- **2026-11-21:** ADR-003 approved (D0: iam-api calls no other mnd service). E01-T03 store directory ready for review; all of E01 is ready for review. Next: E02-T01 or E03-T01 on the user's approval.
+- **2026-11-21:** E01-T03 approved and retired to `completed/`. Next: E02-T01 or E03-T01 on the user's approval.
+- **2026-11-21:** E02-T01 activated ([brief](active/E02-T01-store-roles.md)); waiting for the user's approval and OD1–OD4 before implementation.
+- **2026-11-21:** E02-T01 service slice ready for review (catalog and template parity, provisioning with store registration, role and grant service, startup verifier). Routes wait for E03-T08. Next: E02-T02 or E03-T01 on the user's approval.
+- **2026-11-21:** the user verified E02-T01's service slice. Next: E03-T01 (critical path to M1) or E02-T02, on the user's approval.
+- **2026-11-21:** E03-T01 activated ([brief](active/E03-T01-authorization-server-foundation.md)); waiting for the user's approval and OD1–OD6 before implementation.
+- **2026-11-21:** E03-T01 authorization-server foundation ready for review. Next: E03-T02 (signing keys and JWKS, critical path to M1) on the user's approval.
+- **2026-11-21:** E03-T02 activated ([brief](active/E03-T02-signing-keys-and-jwks.md)); waiting for the user's approval and OD1–OD7 before implementation.
