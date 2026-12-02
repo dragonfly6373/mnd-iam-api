@@ -66,4 +66,10 @@ public class User extends AuditedSoftDeleteEntity {
   public String getMetadata() {
     return metadata;
   }
+
+  /** Profile names, set only when a profile is created for a new identity (store-api ADR-039 OD4). */
+  public void setNames(String firstName, String lastName) {
+    this.firstName = firstName;
+    this.lastName = lastName;
+  }
 }

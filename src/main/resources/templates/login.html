@@ -18,7 +18,8 @@
 <main>
   <h1>Sign in</h1>
   <p th:if="${signedIn}">You are signed in. Return to the application that sent you here.</p>
-  <p class="error" role="alert" th:if="${failed}">Sign-in failed. Try again, or use another account.</p>
+  <p class="error" role="alert" th:if="${failed && reason == null}">Sign-in failed. Try again, or use another account.</p>
+  <p class="error" role="alert" th:if="${failed && reason != null}" th:text="${reason}">Invitation refused.</p>
   <ul style="list-style: none; padding: 0" th:if="${!providers.isEmpty()}">
     <li th:each="provider : ${providers}">
       <a class="provider" th:href="@{/oauth2/authorization/{id}(id=${provider.id})}" th:text="'Continue with ' + ${provider.name}">Continue</a>

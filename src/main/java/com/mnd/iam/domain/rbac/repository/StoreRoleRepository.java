@@ -14,6 +14,8 @@ public interface StoreRoleRepository extends SoftDeleteRepository<StoreRole, Str
 
   List<StoreRole> findAllByStoreIdAndDeletedAtIsNull(String storeId);
 
+  List<StoreRole> findAllByIdInAndDeletedAtIsNull(java.util.Collection<String> ids);
+
   Optional<StoreRole> findByStoreIdAndCodeAndDeletedAtIsNull(String storeId, String code);
 
   /** Counts users holding the permission in the store through an active role, permission, and grant. */

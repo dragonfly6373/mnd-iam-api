@@ -16,10 +16,15 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import com.mnd.iam.domain.authentication.service.SignInRefusedException.Reason;
 import com.mnd.iam.domain.identity.dto.ProvisionedIdentity;
 import com.mnd.iam.domain.identity.dto.VerifiedIdentity;
+import com.mnd.iam.domain.authentication.dto.InviteContext;
 import com.mnd.iam.domain.identity.service.IdentityResolutionContract;
+import com.mnd.iam.domain.rbac.dto.InviteAcceptance;
+import com.mnd.iam.domain.rbac.service.InvitationContract;
+import com.mnd.iam.domain.rbac.service.InviteRefusedException;
 import com.mnd.iam.testsupport.LogCapture;
 import com.mnd.iam.testsupport.MutableClock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -35,8 +40,40 @@ class FederatedSignInServiceTest {
   private final IdentityResolutionContract identities = mock(IdentityResolutionContract.class);
   private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T08:00:00Z"));
 
+  private final InvitationContract invitations = mock(InvitationContract.class);
+
   private FederatedSignInService service(boolean selfRegistration) {
-    return new FederatedSignInService(identities, selfRegistration, clock);
+    return new FederatedSignInService(identities, invitations, selfRegistration, clock);
+  }
+
+  @Test
+  void anInvitationCreatesTheIdentityInOneStepAndNeverTheSubjectIsLogged() {
+    InviteContext invite = new InviteContext("raw-invite-token", "lan@example.test", true, "Lan", "Nguyen");
+    when(invitations.acceptDuringSignIn(any(), eq("raw-invite-token")))
+        .thenReturn(new InviteAcceptance("ai-9", List.of("role-1"), true));
+
+    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com", invite);
+
+    assertThat(identity.getName()).isEqualTo("ai-9");
+    logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-9 created=true");
+    logs.assertNotContains(SUBJECT, "raw-invite-token", "lan@example.test");
+    verify(identities, never()).resolveVerifiedIdentity(any(), any());
+  }
+
+  @Test
+  void aRefusedInvitationRefusesTheSignInWithItsPublicReasonAndAWarning() {
+    InviteContext invite = new InviteContext("raw-invite-token", "lan@example.test", true, null, null);
+    when(invitations.acceptDuringSignIn(any(), any())).thenThrow(new InviteRefusedException(InviteRefusedException.Reason.EXPIRED));
+
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, invite))
+        .isInstanceOfSatisfying(SignInRefusedException.class, e -> {
+          assertThat(e.reason()).isEqualTo(Reason.INVITE_REFUSED);
+          assertThat(e.publicCode()).isEqualTo("invite_expired");
+        });
+    logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=inviteRefused code=invite_expired");
+    logs.assertNotContains(SUBJECT, "raw-invite-token");
+    // Even with self-registration on, a refused invitation does not fall back to creating an identity.
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
   }
 
   @Test

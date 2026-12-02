@@ -264,7 +264,7 @@ class RestApiChainPostgresTest {
   void pathsWithoutARuleAreDeniedAndDoNotLeakAcrossChains() {
     String token = personToken(identity());
     assertThat(call("GET", "/keys", token, null).statusCode()).isEqualTo(403);
-    assertThat(call("POST", "/invites", token, "{}").statusCode()).isEqualTo(403);
+    assertThat(call("POST", "/invites/accept", token, "{}").statusCode()).isEqualTo(403);
     assertThat(call("POST", "/auth/login", token, "{}").statusCode()).isEqualTo(403);
     assertThat(call("GET", "/system/anything", token, null).statusCode()).isEqualTo(403);
     assertThat(call("GET", "/keys", null, null).statusCode()).isEqualTo(401);

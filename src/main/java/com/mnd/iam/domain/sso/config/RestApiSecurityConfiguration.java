@@ -73,6 +73,7 @@ public class RestApiSecurityConfiguration {
         .cors(Customizer.withDefaults());
     http.authorizeHttpRequests(authorize -> authorize
         .requestMatchers(HttpMethod.GET, "/iam/me").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/invites").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**")
             .hasAuthority(RestApiJwt.PERSON)

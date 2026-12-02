@@ -77,7 +77,7 @@ class RestRouteMatrixPostgresTest {
     for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.getHandlerMethods().entrySet()) {
       Set<String> patterns = entry.getKey().getPathPatternsCondition().getPatternValues();
       for (String pattern : patterns) {
-        if (PREFIXES.stream().anyMatch(pattern::startsWith)) {
+        if (PREFIXES.stream().anyMatch(prefix -> pattern.startsWith(prefix) || pattern.equals(prefix.substring(0, prefix.length() - 1)))) {
           entry.getKey().getMethodsCondition().getMethods()
               .forEach(method -> fromCode.add(method.name() + " " + pattern));
         }

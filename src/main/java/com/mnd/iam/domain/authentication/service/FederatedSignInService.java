@@ -16,7 +16,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import com.mnd.iam.domain.authentication.dto.InviteContext;
 import com.mnd.iam.domain.identity.service.IdentityResolutionContract;
+import com.mnd.iam.domain.rbac.dto.InviteAcceptance;
+import com.mnd.iam.domain.rbac.dto.InviteeSignIn;
+import com.mnd.iam.domain.rbac.service.InvitationContract;
+import com.mnd.iam.domain.rbac.service.InviteRefusedException;
 
 /**
  * Turns an upstream-verified subject into this service's identity (E03-T03, plan P2): an exact
@@ -35,17 +40,20 @@ public class FederatedSignInService {
   private static final Logger audit = AuditLoggers.get("authentication", "login");
 
   private final IdentityResolutionContract identities;
+  private final InvitationContract invitations;
   private final boolean selfRegistration;
   private final Clock clock;
 
   @Autowired
-  public FederatedSignInService(IdentityResolutionContract identities,
+  public FederatedSignInService(IdentityResolutionContract identities, InvitationContract invitations,
       @Value("${iam.self-registration.enabled:false}") boolean selfRegistration) {
-    this(identities, selfRegistration, Clock.systemUTC());
+    this(identities, invitations, selfRegistration, Clock.systemUTC());
   }
 
-  FederatedSignInService(IdentityResolutionContract identities, boolean selfRegistration, Clock clock) {
+  FederatedSignInService(IdentityResolutionContract identities, InvitationContract invitations, boolean selfRegistration,
+      Clock clock) {
     this.identities = identities;
+    this.invitations = invitations;
     this.selfRegistration = selfRegistration;
     this.clock = clock;
   }
@@ -57,10 +65,21 @@ public class FederatedSignInService {
    * @throws SignInRefusedException when the sign-in is refused
    */
   public OidcUser signIn(String provider, String subject, String issuer) {
+    return signIn(provider, subject, issuer, null);
+  }
+
+  /**
+   * As {@link #signIn(String, String, String)}, with an invitation (ADR-004 D6-D8): the invitation is accepted in the
+   * same step, creating the identity of a new subject; without a valid one an unknown subject is still refused.
+   */
+  public OidcUser signIn(String provider, String subject, String issuer, InviteContext invite) {
     String shownProvider = LogSafe.id(provider);
     log.debug("auth.login.resolve provider={}", shownProvider);
     if (provider == null || provider.isBlank() || subject == null || subject.isBlank()) {
       throw refuse(shownProvider, Reason.INVALID_SUBJECT);
+    }
+    if (invite != null) {
+      return signInWithInvite(provider, subject, issuer, invite);
     }
     Optional<VerifiedIdentity> existing = identities.resolveVerifiedIdentity(provider, subject);
     if (existing.isPresent()) {
@@ -77,6 +96,18 @@ public class FederatedSignInService {
       // A deactivated identity (never revived) or a concurrent first sign-in of the same subject.
       boolean deactivated = e.getMessage() != null && e.getMessage().contains("deactivated");
       throw refuse(shownProvider, deactivated ? Reason.DEACTIVATED : Reason.CONFLICT);
+    }
+  }
+
+  private OidcUser signInWithInvite(String provider, String subject, String issuer, InviteContext invite) {
+    try {
+      InviteAcceptance accepted = invitations.acceptDuringSignIn(new InviteeSignIn(provider, subject, issuer,
+          invite.email(), invite.emailVerified(), invite.givenName(), invite.familyName()), invite.token());
+      return succeeded(accepted.authIdentityId(), provider, accepted.identityCreated());
+    } catch (InviteRefusedException refused) {
+      audit.warn("auth.login.failed provider={} reason={} code={}", LogSafe.id(provider), Reason.INVITE_REFUSED.logValue(),
+          refused.reason().code());
+      throw new SignInRefusedException(Reason.INVITE_REFUSED, refused.reason().code());
     }
   }
 

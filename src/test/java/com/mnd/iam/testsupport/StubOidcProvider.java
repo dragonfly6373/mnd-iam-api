@@ -35,9 +35,14 @@ public final class StubOidcProvider implements AutoCloseable {
   private final String clientId;
   private final Map<String, Pending> codes = new ConcurrentHashMap<>();
   private volatile String nextSubject = "stub-subject";
+  private volatile String nextEmail;
+  private volatile boolean nextEmailVerified;
+  private volatile String nextGivenName;
+  private volatile String nextFamilyName;
   private volatile String idTokenIssued;
 
-  private record Pending(String subject, String nonce) {}
+  private record Pending(String subject, String nonce, String email, boolean emailVerified, String givenName,
+      String familyName) {}
 
   public StubOidcProvider(String clientId) throws IOException, JOSEException {
     this.clientId = clientId;
@@ -59,6 +64,14 @@ public final class StubOidcProvider implements AutoCloseable {
     this.nextSubject = subject;
   }
 
+  /** The email claims of the next completed sign-ins ({@code null} email: none); stays until changed. */
+  public void nextEmail(String email, boolean verified, String givenName, String familyName) {
+    this.nextEmail = email;
+    this.nextEmailVerified = verified;
+    this.nextGivenName = givenName;
+    this.nextFamilyName = familyName;
+  }
+
   /** The last ID token this stub issued (so a test can assert it was never stored). */
   public String lastIdToken() {
     return idTokenIssued;
@@ -76,7 +89,7 @@ public final class StubOidcProvider implements AutoCloseable {
   private void authorize(HttpExchange exchange) throws IOException {
     Map<String, String> query = form(exchange.getRequestURI().getRawQuery());
     String code = UUID.randomUUID().toString();
-    codes.put(code, new Pending(nextSubject, query.get("nonce")));
+    codes.put(code, new Pending(nextSubject, query.get("nonce"), nextEmail, nextEmailVerified, nextGivenName, nextFamilyName));
     String location = query.get("redirect_uri") + "?code=" + code + "&state="
         + java.net.URLEncoder.encode(query.get("state"), StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Location", location);
@@ -97,6 +110,15 @@ public final class StubOidcProvider implements AutoCloseable {
           .issueTime(new Date()).expirationTime(new Date(System.currentTimeMillis() + 300_000));
       if (pending.nonce() != null) {
         claims.claim("nonce", pending.nonce());
+      }
+      if (pending.email() != null) {
+        claims.claim("email", pending.email()).claim("email_verified", pending.emailVerified());
+        if (pending.givenName() != null) {
+          claims.claim("given_name", pending.givenName());
+        }
+        if (pending.familyName() != null) {
+          claims.claim("family_name", pending.familyName());
+        }
       }
       SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(),
           claims.build());

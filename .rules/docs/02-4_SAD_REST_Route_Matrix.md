@@ -7,6 +7,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | Method | Path | Caller | Authority and checks |
 | --- | --- | --- | --- |
 | `GET` | `/iam/me` | person | own identity, MFA state, permissions (E02-T03); `phoneVerified` is `false` until E04-T03 |
+| `POST` | `/invites` | person | `store.roles.grant` in the invited roles' one store and every invited permission (E02-T04); returns the token once; acceptance is not a route (ADR-004 D6) |
 | `GET` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage` or `store.roles.grant` in the store |
 | `POST` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage`; permissions a subset of the caller's |
 | `PUT` | `/iam/stores/{storeId}/roles/{roleId}` | person | `store.roles.manage`; subset guard |
@@ -26,7 +27,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | Prefix | Owner | Today |
 | --- | --- | --- |
 | `/keys/**` | E05-T01 | denied (`403`); API-key authentication joins through `RestApiChainCustomizer` |
-| `/invites/**` | E02-T04 | denied |
+| `/invites/**` except `POST /invites` | E02-T04 | denied; acceptance runs inside `/oauth2/authorize` with `invite_token` |
 | `/auth/**` except the three MFA enrollment routes above (`POST /auth/mfa` sign-in step, OTP, step-up) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
 
 Operator routes for machine-client provisioning (`MachineClientContract`) and signing-key operations (`SigningKeyContract`) are **not** routed: no platform permission is assigned to them and the 15 platform codes are a parity copy of store-api's (adding one is a store-api change). They stay runbook-only; deciding the permission is open (E03-T06 OD1).

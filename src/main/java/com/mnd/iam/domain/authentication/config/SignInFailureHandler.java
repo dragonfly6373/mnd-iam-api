@@ -32,7 +32,9 @@ final class SignInFailureHandler implements AuthenticationFailureHandler {
       audit.warn("auth.login.failed path={} reason=upstreamRejected error={}", LogSafe.id(request.getRequestURI()),
           LogSafe.id(code));
     }
-    response.sendRedirect(request.getContextPath() + "/login?error");
+    String code = exception.getCause() instanceof SignInRefusedException refusal ? refusal.publicCode() : null;
+    // The public code is one of a fixed set of invite_* values; the page maps it to a message and shows nothing else.
+    response.sendRedirect(request.getContextPath() + "/login?error" + (code == null ? "" : "=" + code));
   }
 
   /** Marks an exception that carries a refusal this service has already logged. */

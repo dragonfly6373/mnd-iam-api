@@ -72,6 +72,9 @@ public final class BrowserSession {
     return response.request().uri().resolve(response.headers().firstValue("Location").orElseThrow()).toString();
   }
 
+  /** A browser and the response of its last step (the upstream callback). */
+  public record Result(BrowserSession browser, HttpResponse<String> callback) {}
+
   /** A back-channel GET (no cookies); extra headers as name, value pairs. */
   public static HttpResponse<String> getWith(String url, String... headers) {
     try {
