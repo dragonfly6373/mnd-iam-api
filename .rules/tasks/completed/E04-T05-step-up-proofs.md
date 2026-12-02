@@ -32,3 +32,6 @@
 - **Changes:** `mfa.{dto.StepUpMethod/StepUpProof/StepUpOtpRequest/StepUpBodies, model.AuthStepUpProof/AuthVerification, repository.AuthStepUpProofRepository/AuthVerificationRepository, service.StepUpContract/StepUpService, api.StepUpController}` (removed `UnavailableStepUpService` and its test), `common.exception.ForbiddenException(ApiErrorCode, String)`, `MachineClientContract.SCOPE_STEP_UP_CONSUME`, chain-3 rules, route matrix.
 - **Cross-module:** `/contracts/iam-requests/IAM-REQ-2026-12-02-step-up-consume.md` tells store-api how to consume a proof (payment refund, store settings).
 - **Next:** stop (four tasks done); remaining roadmap items are blocked or need a user decision.
+
+### 2026-12-03 (orchestrator, host evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 5628c49 (orchestrator, 2026-12-03); V013 missing from ApplicationPostgresTest's expected list was fixed by the orchestrator (411 run, 0 failures, 0 errors, 0 skipped, incl. BaselineSchemaPostgresTest on PostgreSQL 18).

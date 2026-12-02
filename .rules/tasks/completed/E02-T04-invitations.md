@@ -35,3 +35,6 @@ Staff invitations with the store-api shape (issue, SHA-256 digest of a 256-bit t
 - **Changes:** `rbac.{model.Invite/InviteRbacRole(+Id), repository.InviteRepository/InviteRbacRoleRepository, dto.InviteRequest/InviteIssued/InviteeSignIn/InviteAcceptance, service.InvitationContract/Service/InviteRefusedException, api.InviteController}`, `identity.service.UserProfileContract.isEmailInUse/createStaffProfile`, `authentication.{dto.InviteContext, config.FederatedUserConfiguration (reads `invite_token` from the saved request), config.SignInFailureHandler, service.FederatedSignInService.signIn(…, invite), SignInRefusedException.publicCode}`, login page messages, `StubOidcProvider.nextEmail`, route matrix.
 - **Cross-module:** `/contracts/iam-requests/IAM-REQ-2026-12-02-invite-acceptance-in-authorization-flow.md` tells the admin app and store-api how to start an acceptance.
 - **Next:** E04-T02 (OTP engine).
+
+### 2026-12-03 (orchestrator, host evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 5628c49 (orchestrator, 2026-12-03); V013 missing from ApplicationPostgresTest's expected list was fixed by the orchestrator (411 run, 0 failures, 0 errors, 0 skipped, incl. BaselineSchemaPostgresTest on PostgreSQL 18).

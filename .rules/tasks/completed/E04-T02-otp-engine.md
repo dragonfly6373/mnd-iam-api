@@ -32,3 +32,6 @@
 - **Verified:** `OtpChallengePostgresTest` 10, `DevOtpSinkTest` 3; the per-structure runs listed in the E02-T04 ledger pass with it (mfa 29). `AuthorizationServerStartupPostgresTest` prod case now sets `iam.otp.dev-sink.enabled=false` (the test properties enable the sink; with `prod` the sink refuses to start, which is intended).
 - **Changes:** `V013`, `mfa.{dto.OtpPurpose/IssuedOtpChallenge/VerifiedOtpChallenge, model.AuthOtpChallenge/OtpDeliveryOutbox, repository.AuthOtpChallengeRepository/OtpDeliveryOutboxRepository, service.OtpChallengeContract/Service, PhoneOtpDelivery, OtpDeliveryUnavailableException, DevOtpSink, OtpOutboxSweepJob}`, `common.exception.TooManyRequestsException`, properties and `.env.example`.
 - **Next:** E04-T05 (step-up proofs) if the sources settle P4, else stop.
+
+### 2026-12-03 (orchestrator, host evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 5628c49 (orchestrator, 2026-12-03); V013 missing from ApplicationPostgresTest's expected list was fixed by the orchestrator (411 run, 0 failures, 0 errors, 0 skipped, incl. BaselineSchemaPostgresTest on PostgreSQL 18).

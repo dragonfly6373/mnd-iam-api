@@ -44,3 +44,6 @@
 - **ASSUMPTIONs (need user confirmation, ADR-004):** the `acr` values `urn:mnd:iam:acr:fed` / `urn:mnd:iam:acr:mfa`; the session id is kept when the factor is added; `prompt=none` with a pending step is not specially handled (the request is redirected to the MFA page); no mandatory enrollment (D5).
 - **Behaviour change:** `platform_permissions` are empty without an MFA session even for an enabled factor (ADR-004 D4); `TokenClaimsPostgresTest` no longer fakes an enabled factor.
 - **Next:** E02-T04 (F14 = A).
+
+### 2026-12-03 (orchestrator, host evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 5628c49 (orchestrator, 2026-12-03); V013 missing from ApplicationPostgresTest's expected list was fixed by the orchestrator (411 run, 0 failures, 0 errors, 0 skipped, incl. BaselineSchemaPostgresTest on PostgreSQL 18).
