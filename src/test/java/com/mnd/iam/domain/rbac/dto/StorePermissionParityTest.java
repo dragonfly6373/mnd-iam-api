@@ -10,9 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** E02-T01: the store permission catalog equals store-api's {@code StorePermission} (refreshed in E02-T05, see the fixture header). */
-class StorePermissionParityTest {
+public class StorePermissionParityTest {
 
-  static List<String> fixtureLines(String resource) throws IOException {
+  public static List<String> fixtureLines(String resource) throws IOException {
     try (InputStream in = StorePermissionParityTest.class.getResourceAsStream(resource)) {
       assertThat(in).as(resource).isNotNull();
       return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
