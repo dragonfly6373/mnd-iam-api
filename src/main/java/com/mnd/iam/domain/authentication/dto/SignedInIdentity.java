@@ -3,6 +3,7 @@ package com.mnd.iam.domain.authentication.dto;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
@@ -33,7 +34,10 @@ public final class SignedInIdentity {
     Map<String, Object> claims = Map.of("sub", authIdentityId, PROVIDER_CLAIM, provider,
         AUTH_TIME_CLAIM, signedInAt.toString());
     OidcIdToken placeholder = new OidcIdToken("redacted", signedInAt, signedInAt.plusSeconds(1), claims);
-    return new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER")), placeholder, "sub");
+    // The factor with its time is what the library turns into auth_time of the ID token (needed with a session id).
+    return new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER"),
+        FactorGrantedAuthority.withAuthority(FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY).issuedAt(signedInAt)
+            .build()), placeholder, "sub");
   }
 
   /** Whether the principal is a sign-in of this service. */

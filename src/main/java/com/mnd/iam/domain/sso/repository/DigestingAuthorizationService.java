@@ -148,6 +148,14 @@ public final class DigestingAuthorizationService implements OAuth2AuthorizationS
     addToken(p, refreshToken);
     byte[] previousRefresh = storedRefreshDigest(authorization.getId());
     jdbc.update(UPSERT, p.toArray());
+    boolean refreshRevoked = refreshToken != null && refreshToken.isInvalidated();
+    boolean accessRevoked = accessToken != null && accessToken.isInvalidated();
+    if (refreshRevoked || accessRevoked) {
+      // The library marks tokens invalidated when a client revokes them (E03-T07) and on authorization-code replay.
+      audit.info("sso.token.invalidated authorization={} registeredClientId={} refresh={} access={}",
+          LogSafe.id(authorization.getId()), LogSafe.id(authorization.getRegisteredClientId()), refreshRevoked,
+          accessRevoked);
+    }
     recordRotation(authorization.getId(), previousRefresh,
         refreshToken == null ? null : digestOf(refreshToken.getToken().getTokenValue()));
     log.debug("sso.authorization.saved id={} registeredClientId={} grantType={}", LogSafe.id(authorization.getId()),

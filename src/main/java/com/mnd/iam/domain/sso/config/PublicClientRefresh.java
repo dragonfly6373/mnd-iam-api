@@ -43,10 +43,22 @@ final class PublicClientRefresh {
   /** Converts a secret-less refresh request into an unauthenticated public-client token. */
   static final class Converter implements AuthenticationConverter {
 
+    private final String revocationPath;
+
+    Converter(String revocationPath) {
+      this.revocationPath = revocationPath;
+    }
+
+
     @Override
     public Authentication convert(HttpServletRequest request) {
-      if (!"POST".equals(request.getMethod())
-          || !AuthorizationGrantType.REFRESH_TOKEN.getValue().equals(request.getParameter(OAuth2ParameterNames.GRANT_TYPE))
+      // A refresh request at the token endpoint, or a revocation request (RFC 7009 §2.1: a public client is
+      // identified by its client_id alone).
+      boolean refresh = AuthorizationGrantType.REFRESH_TOKEN.getValue()
+          .equals(request.getParameter(OAuth2ParameterNames.GRANT_TYPE));
+      boolean revocation = revocationPath.equals(request.getRequestURI())
+          && request.getParameter(OAuth2ParameterNames.TOKEN) != null;
+      if (!"POST".equals(request.getMethod()) || !(refresh || revocation)
           || request.getHeader(HttpHeaders.AUTHORIZATION) != null
           || request.getParameter(OAuth2ParameterNames.CLIENT_SECRET) != null) {
         return null; // not ours: a confidential client authenticates the usual way
@@ -78,8 +90,10 @@ final class PublicClientRefresh {
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
       OAuth2ClientAuthenticationToken token = (OAuth2ClientAuthenticationToken) authentication;
       RegisteredClient client = clients.findByClientId(token.getPrincipal().toString());
+      boolean refresh = AuthorizationGrantType.REFRESH_TOKEN.getValue()
+          .equals(token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE));
       if (client == null || !client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE)
-          || !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
+          || (refresh && !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN))) {
         log.warn("sso.client.public_refresh.rejected clientId={} reason=notAPublicRefreshClient",
             LogSafe.id(token.getPrincipal().toString()));
         throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_CLIENT));
@@ -99,8 +113,9 @@ final class PublicClientRefresh {
     return ClientAuthenticationMethod.NONE.equals(token.getClientAuthenticationMethod())
         && token.getCredentials() == null
         && token.getAdditionalParameters() != null
-        && AuthorizationGrantType.REFRESH_TOKEN.getValue().equals(
-            token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE));
+        && (AuthorizationGrantType.REFRESH_TOKEN.getValue().equals(
+            token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE))
+            || token.getAdditionalParameters().containsKey(OAuth2ParameterNames.TOKEN));
   }
 
   /** The provider list position: before the library's PKCE-only provider. */

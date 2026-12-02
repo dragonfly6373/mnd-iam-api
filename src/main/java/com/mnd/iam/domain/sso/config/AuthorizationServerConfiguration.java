@@ -8,6 +8,7 @@ import com.mnd.iam.domain.sso.repository.TokenDigester;
 import com.mnd.iam.domain.sso.service.ClientPolicy;
 import com.mnd.iam.domain.sso.service.IssuerVerifier;
 import com.mnd.iam.domain.sso.service.SigningKeySettings;
+import com.mnd.iam.domain.sso.service.TokenRevocationContract;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -66,18 +67,21 @@ public class AuthorizationServerConfiguration {
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
   @Order(1)
   SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings,
-      RegisteredClientRepository registeredClients, UserInfoMapper userInfoMapper) {
+      RegisteredClientRepository registeredClients, UserInfoMapper userInfoMapper,
+      TokenRevocationContract revocation) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
       http.securityMatcher(new AndRequestMatcher(server.getEndpointsMatcher(), new NegatedRequestMatcher(disabled)));
       server.tokenEndpoint(token -> token.errorResponseHandler(new TokenErrorResponseHandler()));
       // A public client may use its refresh token without a secret (E03-T04).
       server.clientAuthentication(client -> client
-          .authenticationConverter(new PublicClientRefresh.Converter())
+          .authenticationConverter(new PublicClientRefresh.Converter(settings.getTokenRevocationEndpoint()))
           .authenticationProviders(providers -> PublicClientRefresh.register(providers, registeredClients)));
       server.authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints)));
       server.oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo.userInfoMapper(userInfoMapper))
+          .logoutEndpoint(logout -> logout.authenticationProviders(providers -> providers.replaceAll(
+              provider -> new LogoutTokenRevocation(provider, revocation))))
           .providerConfigurationEndpoint(provider -> provider.providerConfigurationCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints))));
     });
