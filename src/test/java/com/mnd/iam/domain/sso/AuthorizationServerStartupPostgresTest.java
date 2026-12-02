@@ -119,7 +119,7 @@ class AuthorizationServerStartupPostgresTest {
 
   @Test
   void refusesToStartWithAnHttpIssuerInProd() throws Exception {
-    assertThatThrownBy(() -> start(database(), "--spring.profiles.active=prod",
+    assertThatThrownBy(() -> start(database(), "--spring.profiles.active=prod", "--iam.otp.dev-sink.enabled=false",
         "--iam.sso.issuer=http://iam.example.com"))
         .hasStackTraceContaining("must use https with the prod profile");
   }
