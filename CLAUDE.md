@@ -47,6 +47,7 @@ IAM_DB_PASSWORD=... IAM_ISSUER_URI=http://localhost:8081 IAM_TOKEN_DIGEST_KEY=$(
 tools/schema-parity/dump-store-api-iam-schema.sh ../mnd-store-api/src/main/resources/db/migration <commit>   # regenerate the store-api schema snapshot (Docker)
 ```
 
+- Convention: every new Flyway migration must also be added to `ApplicationPostgresTest`'s expected list of applied versions (V013 was missed once and failed the host verify).
 - Tests tagged `@Tag("postgres")` need Docker. Without Docker they are reported as **skipped** (`@Testcontainers(disabledWithoutDocker = true)`), never as passed: before you claim a gate passed, check the `Skipped` count.
 - Environment variables are listed in `.env.example`. `SPRING_PROFILES_ACTIVE=prod` switches logs to JSON at `NOTICE` and above and turns the banner off.
 
