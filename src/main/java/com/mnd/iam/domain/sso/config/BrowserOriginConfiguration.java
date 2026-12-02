@@ -34,6 +34,8 @@ public class BrowserOriginConfiguration {
   static final List<String> PATHS = List.of("/oauth2/token", "/oauth2/revoke", "/oauth2/jwks", "/userinfo",
       "/.well-known/**");
 
+  static final List<String> REST_PATHS = List.of("/iam/**", "/keys/**", "/invites/**", "/system/**", "/auth/**");
+
   @Bean
   CorsConfigurationSource corsConfigurationSource(@Value("${iam.cors.allowed-origins:}") String origins) {
     List<String> allowed = verify(origins);
@@ -45,6 +47,15 @@ public class BrowserOriginConfiguration {
     configuration.setMaxAge(3600L);
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     PATHS.forEach(path -> source.registerCorsConfiguration(path, configuration));
+    // Chain 3 (E03-T08): the REST API called by the admin and market apps. Same origins; writes and the step-up header.
+    CorsConfiguration rest = new CorsConfiguration();
+    rest.setAllowedOrigins(allowed);
+    rest.setAllowedMethods(List.of(HttpMethod.GET.name(), HttpMethod.POST.name(), HttpMethod.PUT.name(),
+        HttpMethod.DELETE.name(), HttpMethod.OPTIONS.name()));
+    rest.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Step-Up-Token"));
+    rest.setAllowCredentials(false);
+    rest.setMaxAge(3600L);
+    REST_PATHS.forEach(path -> source.registerCorsConfiguration(path, rest));
     log.info("sso.cors.configured origins={}", allowed.size());
     return source;
   }

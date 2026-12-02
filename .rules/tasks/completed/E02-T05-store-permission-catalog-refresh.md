@@ -5,7 +5,7 @@
 - **Branch:** `sandbox/main`
 - **Parent Plan:** [02 Authorization](../02-authorization.md); master index [README](../README.md)
 - **Canonical References:** [drift inventory](../../docs/STORE_API_IAM_DRIFT_2026-12-02.md) §2.2
-- **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D12; [E02-T01 brief](../active/E02-T01-store-roles.md) (parity method)
+- **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D12; [E02-T01 brief](E02-T01-store-roles.md) (parity method)
 - **Prerequisites:** E02-T01 service slice (approved)
 - **Status:** approved (autopilot, user decision 2026-12-02)
 

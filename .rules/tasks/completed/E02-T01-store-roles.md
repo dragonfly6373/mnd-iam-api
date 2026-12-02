@@ -8,7 +8,7 @@
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D12, D13, D21; [ADR-003](../../adr/003-store-directory.md) D0, D4, D6
 - **Source evidence (read-only, store-api `d2e6085`):** store-api [ADR-028](../../reference/mnd-store-api/adr/028-store-scoped-rbac.md) §3, §3.6, §3.7; [ADR-038](../../reference/mnd-store-api/adr/038-admin-client-staff-api-access.md) D4; `modules/iam/dto/StorePermission`, `service/DefaultStoreRoles`, `service/StoreRoleProvisioningContract`, `service/StoreRoleProvisioningService`, `service/StoreRoleService`, `service/StoreRbacStartupVerifier`, `api/StoreRoleController`
 - **Prerequisites:** E01-T01 (ready for review: `store_role`, `store_role_permission`, `user_rbac_role` exist in V001/V002); E01-T02 (ready for review: identity contracts); E01-T03 (approved: `StoreDirectory`, `StoreDirectoryContract`, V007). **Routes** need E03-T08 (not started).
-- **Status:** blocked on E03-T08 for the routes (OD3-A); the service slice is ready for review (2026-11-21)
+- **Status:** approved (autopilot, user decision 2026-12-02); service slice and routes done
 
 ## Objective
 
@@ -86,7 +86,7 @@ No new migration is expected: V001, V002, and V007 already hold the tables.
   - Two concurrent revokes of the last two owners leave exactly one owner (PostgreSQL test of the row lock).
 - [x] **Soft delete:** deleted roles, permission rows, and grants are excluded from every read and every count. Re-adding a removed permission or re-granting a revoked role restores its row.
 - [x] **Startup verifier:** a template with an unknown code, or a stored unknown `store_role_permission.permission`, logs `ERROR` with the value and its source, then one `CRITICAL` `rbac.startup.failed` line, then fails startup (test with a seeded bad row).
-- [ ] **Routes (OD3):** `/iam/stores/{storeId}/roles/**` follow the source SAD §10 route table. API-key principals get `403`. Delivered after E03-T08.
+- [x] **Routes (OD3):** `/iam/stores/{storeId}/roles/**` follow the source SAD §10 route table. API-key principals get `403`. Delivered with E03-T08 (2026-12-02, autopilot run 3): `rbac.api.StoreRoleController`; route matrix in [02-4](../../docs/02-4_SAD_REST_Route_Matrix.md). API keys: the whole prefix is person-only; keys do not exist until E05.
 - [x] **Gates:** `BoundaryTest` passes, and `rbac` uses identity only through its contract. `BaselineSchemaPostgresTest` stays green, and no baseline table changes. `./mvnw -B verify` passes.
 - [x] **Logging:**
   - Role created, updated, or deleted, and grant or revoke, log `NOTICE` on `audit.rbac.store_role` with store, role, role code, user, and actor ids through `LogSafe.id` (log-capture tests).
@@ -106,7 +106,7 @@ No new migration is expected: V001, V002, and V007 already hold the tables.
 - [x] Role and grant service: the actor check, guards, last-owner lock, and their tests.
 - [x] Startup verifier and its test.
 - [x] Run `./mvnw -B verify`. Update the schema SAD, epic 02, ADR index integration matrix (`StoreRoleProvisioningContract`), `CLAUDE.md` tree, and this ledger.
-- [ ] After E03-T08: `StoreRoleController`, its MockMvc tests, and the route matrix (OD3).
+- [x] After E03-T08: `StoreRoleController` and the route matrix (tests: `RestApiChainPostgresTest`, `RestRouteMatrixPostgresTest`; MockMvc replaced by real-HTTP tests).
 
 ## Session Notes & Progress Ledger
 ### 2026-11-21 (Session 1)
@@ -159,3 +159,7 @@ No new migration is expected: V001, V002, and V007 already hold the tables.
 
 ### 2026-12-02 (orchestrator evidence)
 - **Verified:** PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 errors, 0 skipped on PostgreSQL 18 (Testcontainers), including BaselineSchemaPostgresTest and the V009-V011 schema parity. Covers the PostgreSQL tests of this brief on PostgreSQL 18.
+
+### 2026-12-02 (autopilot run 3, routes)
+- **Verified:** `StoreRoleController` (`/iam/stores/{storeId}/roles/**`) behind chain 3 (E03-T08); `RestApiChainPostgresTest` (list, create, 403 without permission) and `RestRouteMatrixPostgresTest` pass on scratch `app_test` (PostgreSQL 16). Host-only: `./run.sh verify`.
+- **Decision:** task approved by autopilot and archived.

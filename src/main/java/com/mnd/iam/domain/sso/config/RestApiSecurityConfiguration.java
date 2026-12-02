@@ -1,0 +1,119 @@
+package com.mnd.iam.domain.sso.config;
+
+import com.mnd.iam.common.api.ApiError;
+import com.mnd.iam.common.api.ApiErrorCode;
+import com.mnd.iam.common.api.ApiResponse;
+import com.mnd.iam.common.logging.LogSafe;
+import com.mnd.iam.domain.sso.service.TokenRevocationContract;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.SecurityContext;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Security chain 3 of ADR-001 D13 (E03-T08): the REST API for {@code /iam/**}, {@code /keys/**}, {@code /invites/**},
+ * {@code /system/**}, and {@code /auth/**}. Stateless, CSRF off, bearer JWTs issued by this service verified as a
+ * resource server ({@link RestApiJwt}). The route matrix is {@code .rules/docs/02-4_SAD_REST_Route_Matrix.md};
+ * {@code RestRouteMatrixTest} keeps it equal to this configuration and to the controllers.
+ *
+ * <p>Route rules here only separate persons from machines and check the one scope a machine route needs. Permission
+ * checks (store and platform codes, escalation guards, step-up) stay in the owning services, which take the caller's
+ * identity id, as in the source system. A request with no credential is {@code 401}; a credential without the
+ * authority is {@code 403}; a path of these prefixes that has no rule is denied. API keys (E05-T01) join through a
+ * {@link RestApiChainCustomizer}.
+ */
+@Configuration(proxyBeanMethods = false)
+public class RestApiSecurityConfiguration {
+
+  /** The path prefixes of chain 3. */
+  static final List<String> PREFIXES = List.of("/iam/**", "/keys/**", "/invites/**", "/system/**", "/auth/**");
+
+  /** The scope of the store-api machine client (ADR-003 D5). */
+  static final String STORE_DIRECTORY_SCOPE = "SCOPE_iam.store_directory.write";
+
+  private static final Logger log = LoggerFactory.getLogger(RestApiSecurityConfiguration.class);
+
+  @Bean
+  @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+  @Order(3)
+  SecurityFilterChain restApiSecurityFilterChain(HttpSecurity http, JWKSource<SecurityContext> keys,
+      AuthorizationServerSettings settings, TokenRevocationContract revocation, JsonMapper json,
+      ObjectProvider<RestApiChainCustomizer> customizers) throws Exception {
+    PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+    http.securityMatcher(new OrRequestMatcher(PREFIXES.stream().map(paths::matcher).toArray(RequestMatcher[]::new)));
+    http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .csrf(AbstractHttpConfigurer::disable)
+        .formLogin(AbstractHttpConfigurer::disable)
+        .httpBasic(AbstractHttpConfigurer::disable)
+        .logout(AbstractHttpConfigurer::disable)
+        .requestCache(AbstractHttpConfigurer::disable)
+        .cors(Customizer.withDefaults());
+    http.authorizeHttpRequests(authorize -> authorize
+        .requestMatchers(HttpMethod.GET, "/iam/me").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**")
+            .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.PUT, "/system/store-directory/*")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STORE_DIRECTORY_SCOPE)))
+        .anyRequest().denyAll());
+    http.oauth2ResourceServer(resourceServer -> resourceServer
+        .jwt(jwt -> jwt.decoder(RestApiJwt.decoder(keys, settings.getIssuer()))
+            .jwtAuthenticationConverter(RestApiJwt.converter(revocation)))
+        .authenticationEntryPoint((request, response, exception) -> {
+          // A credential that fails is a security event (WARNING); no credential at all is routine.
+          boolean presented = request.getHeader(HttpHeaders.AUTHORIZATION) != null;
+          if (presented) {
+            log.warn("sso.rest.request.unauthenticated status=401 method={} path={} reason=invalidToken",
+                request.getMethod(), LogSafe.id(request.getRequestURI()));
+          } else {
+            log.info("sso.rest.request.unauthenticated status=401 method={} path={} reason=noCredential",
+                request.getMethod(), LogSafe.id(request.getRequestURI()));
+          }
+          response.setHeader(HttpHeaders.WWW_AUTHENTICATE, presented && exception instanceof InvalidBearerTokenException
+              ? "Bearer error=\"invalid_token\"" : "Bearer");
+          write(response, json, HttpStatus.UNAUTHORIZED, "Authentication required");
+        })
+        .accessDeniedHandler((request, response, exception) -> {
+          log.warn("sso.rest.request.denied status=403 method={} path={} reason=routeAuthority", request.getMethod(),
+              LogSafe.id(request.getRequestURI()));
+          write(response, json, HttpStatus.FORBIDDEN, "Forbidden");
+        }));
+    for (RestApiChainCustomizer customizer : customizers.orderedStream().toList()) {
+      customizer.customize(http);
+    }
+    return http.build();
+  }
+
+  private static void write(HttpServletResponse response, JsonMapper json, HttpStatus status, String message)
+      throws IOException {
+    response.setStatus(status.value());
+    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    response.getWriter().write(json.writeValueAsString(
+        ApiResponse.failure(List.of(new ApiError(ApiErrorCode.VALIDATION_ERROR, message)))));
+  }
+}

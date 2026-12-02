@@ -58,7 +58,7 @@ Record each decision that resolves a conflict between normative documents here, 
 - **2026-11-20:** E01-T02 identity domain ready for review. Next: E01-T03 on the user's approval.
 - **2026-11-21:** ADR-003 approved (D0: iam-api calls no other mnd service). E01-T03 store directory ready for review; all of E01 is ready for review. Next: E02-T01 or E03-T01 on the user's approval.
 - **2026-11-21:** E01-T03 approved and retired to `completed/`. Next: E02-T01 or E03-T01 on the user's approval.
-- **2026-11-21:** E02-T01 activated ([brief](active/E02-T01-store-roles.md)); waiting for the user's approval and OD1–OD4 before implementation.
+- **2026-11-21:** E02-T01 activated ([brief](completed/E02-T01-store-roles.md)); waiting for the user's approval and OD1–OD4 before implementation.
 - **2026-11-21:** E02-T01 service slice ready for review (catalog and template parity, provisioning with store registration, role and grant service, startup verifier). Routes wait for E03-T08. Next: E02-T02 or E03-T01 on the user's approval.
 - **2026-11-21:** the user verified E02-T01's service slice. Next: E03-T01 (critical path to M1) or E02-T02, on the user's approval.
 - **2026-11-21:** E03-T01 activated ([brief](completed/E03-T01-authorization-server-foundation.md)); waiting for the user's approval and OD1–OD6 before implementation.
@@ -73,3 +73,4 @@ Record each decision that resolves a conflict between normative documents here, 
 - **2026-12-02 (autopilot run 2):** host evidence of run 1 recorded; store-api answered the IAM request (see [07-cutover](07-cutover.md)). Done and approved by autopilot: E02-T02 (platform roles), E02-T03 (permission resolution), E03-T05 (claims contract v1; unblocks store-api E20-T01), E03-T06 (machine clients). Next on the critical path: E03-T07 (revocation and logout), E03-T08 (REST chain; store-api E20-T03 waits on it). E07-T02/T03 still blocked on the open user decisions (P6, data-copy path, OD-Z1).
 - **2026-12-02 (autopilot run 3):** run 2 merged to `main` (`83f8a03`); host `./run.sh verify` PASSED there (344 run, 0 failures, 0 skipped, PostgreSQL 18); evidence recorded in the ledgers of E02-T02, E02-T03, E03-T05, E03-T06. ASSUMPTIONs of runs 1 and 2 remain unconfirmed.
 - **2026-12-02 (autopilot run 3):** E03-T07 (revocation and logout; `V012`) done and approved. Next: E03-T08.
+- **2026-12-02 (autopilot run 3):** E03-T08 (REST chain, `/iam/me`, role routes, store-directory push) done and approved; E02-T01 routes done, brief archived; store-api told that E20-T03 can start (`/contracts/iam-requests/IAM-REQ-2026-12-02-store-directory-push-ready.md`). Next: E02-T04.

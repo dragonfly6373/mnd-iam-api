@@ -1,0 +1,29 @@
+# REST-API Route Matrix (E03-T08, chain 3)
+
+Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `/iam/**`, `/keys/**`, `/invites/**`, `/system/**`, `/auth/**`: stateless, CSRF off, bearer access tokens of this issuer (signature against the published keys, issuer, expiry, `claims_version`; an ID token is refused). A person's token must not be older than the identity's revocation cutoff ([spec](02-3_SAD_Revocation_and_Logout.md)). Caller kinds: **person** (an access token without `client_kind`) and **machine** (client credentials, `client_kind` set). No credential or a bad one is `401` (a bad one is also `WARNING`); the wrong kind or scope is `403`; any path of these prefixes that is not listed is `403` for an authenticated caller. Permission checks (store and platform codes, escalation guards, step-up) are the services', with the token subject as the actor.
+
+`RestRouteMatrixPostgresTest` parses the table below and keeps it equal to the controllers' mappings and to the chain's rules: update both together.
+
+| Method | Path | Caller | Authority and checks |
+| --- | --- | --- | --- |
+| `GET` | `/iam/me` | person | own identity, MFA state, permissions (E02-T03); `phoneVerified` is `false` until E04-T03 |
+| `GET` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage` or `store.roles.grant` in the store |
+| `POST` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage`; permissions a subset of the caller's |
+| `PUT` | `/iam/stores/{storeId}/roles/{roleId}` | person | `store.roles.manage`; subset guard |
+| `DELETE` | `/iam/stores/{storeId}/roles/{roleId}` | person | `store.roles.manage`; last-owner guard |
+| `PUT` | `/iam/stores/{storeId}/roles/{roleId}/users/{userId}` | person | `store.roles.grant`; subset guard |
+| `DELETE` | `/iam/stores/{storeId}/roles/{roleId}/users/{userId}` | person | `store.roles.grant`; last-owner guard |
+| `GET` | `/system/iam/platform-roles` | person | `platform.roles.grant` (effective: active staff, MFA) |
+| `POST` | `/system/iam/platform-roles/{roleId}/assignments` | person | `platform.roles.grant` and a `PLATFORM_ROLE_CHANGE` proof in `X-Step-Up-Token` (refused until E04-T05) |
+| `DELETE` | `/system/iam/platform-roles/{roleId}/assignments/{userId}` | person | the same |
+| `PUT` | `/system/store-directory/{storeId}` | machine | scope `iam.store_directory.write` (store-api's client, ADR-003 D5); body `{status, changedAt}` |
+
+## Not routed yet
+
+| Prefix | Owner | Today |
+| --- | --- | --- |
+| `/keys/**` | E05-T01 | denied (`403`); API-key authentication joins through `RestApiChainCustomizer` |
+| `/invites/**` | E02-T04 | denied |
+| `/auth/**` (MFA, OTP, step-up) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
+
+Operator routes for machine-client provisioning (`MachineClientContract`) and signing-key operations (`SigningKeyContract`) are **not** routed: no platform permission is assigned to them and the 15 platform codes are a parity copy of store-api's (adding one is a store-api change). They stay runbook-only; deciding the permission is open (E03-T06 OD1).
