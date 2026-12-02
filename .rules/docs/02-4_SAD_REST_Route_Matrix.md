@@ -21,6 +21,9 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `POST` | `/auth/step-up/completion` | person | body `{challengeId, code}`; returns the proof `stepUpToken` once (5 minutes, single use) |
 | `POST` | `/auth/step-up/totp` | person | body `{action, targetRef, code}`; TOTP instead of a phone code (no recovery codes); `409` without an enabled factor |
 | `POST` | `/system/step-up/consume` | machine | scope `iam.step_up.consume` (plan P4-A); body `{authIdentityId, action, targetRef, proof}`; `403 STEP_UP_REQUIRED` for a missing, unknown, expired, used, or mismatched proof |
+| `POST` | `/auth/phone-verification` | person | body `{phoneNumber, kind: ACCOUNT or CONTACT}`, header `X-Step-Up-Token` (an `ACCOUNT_PHONE_CHANGE` proof, needed only to replace a verified account phone); sends a code (Zalo); `400` not a Vietnamese mobile, `403 STEP_UP_REQUIRED`, `409` already the account phone, `429`, `503` (E04-T03) |
+| `POST` | `/auth/phone-verification/completion` | person | body `{challengeId, code}`; records the phone; an account phone replaces the old one, revokes trusted devices and (for a replacement) all tokens; `409` when another identity owns it |
+| `POST` | `/system/phone-verification/lookup` | machine | scope `iam.phone_verification.read`; body `{authIdentityId, phoneNumber, kind}`; answers `{verified, phone{verificationId, phoneNumber, kind, verifiedAt}}` |
 | `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
 | `POST` | `/auth/mfa/enrollment/confirmation` | person | body `{factorId, code}`; enables the factor, returns ten recovery codes once; `410` after 10 minutes |
 | `POST` | `/auth/mfa/recovery-codes/rotation` | person | needs an enabled factor; returns ten fresh codes once |
@@ -32,6 +35,6 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | --- | --- | --- |
 | `/keys/**` | E05-T01 | denied (`403`); API-key authentication joins through `RestApiChainCustomizer` |
 | `/invites/**` except `POST /invites` | E02-T04 | denied; acceptance runs inside `/oauth2/authorize` with `invite_token` |
-| `/auth/**` except the three MFA enrollment routes above (`POST /auth/mfa` sign-in step, OTP, step-up) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
+| `/auth/**` except the routes above (`POST /auth/mfa` sign-in step, device verification) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
 
 Operator routes for machine-client provisioning (`MachineClientContract`) and signing-key operations (`SigningKeyContract`) are **not** routed: no platform permission is assigned to them and the 15 platform codes are a parity copy of store-api's (adding one is a store-api change). They stay runbook-only; deciding the permission is open (E03-T06 OD1).

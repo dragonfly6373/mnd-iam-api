@@ -91,7 +91,8 @@ class RestRouteMatrixPostgresTest {
   void everyRouteIs401WithoutACredentialAnd403ForTheWrongKindAndPassesTheChainForTheRightOne() throws Exception {
     String person = person();
     MachineClientCredentials client = machines.registerServiceClient("test", "matrix-" + UUID.randomUUID(),
-        Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, MachineClientContract.SCOPE_STEP_UP_CONSUME));
+        Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, MachineClientContract.SCOPE_STEP_UP_CONSUME,
+            MachineClientContract.SCOPE_PHONE_VERIFICATION_READ));
     String machine = machine(client);
     for (Route route : documented()) {
       String path = route.path().replaceAll("\\{[^}]+}", "x");

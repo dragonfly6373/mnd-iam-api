@@ -24,6 +24,9 @@ public interface MachineClientContract {
   /** The scope a downstream service uses for {@code POST /system/step-up/consume} (E04-T05, plan P4-A; ASSUMPTION: name). */
   String SCOPE_STEP_UP_CONSUME = "iam.step_up.consume";
 
+  /** The scope a downstream service uses for {@code POST /system/phone-verification/lookup} (E04-T03; ASSUMPTION: name). */
+  String SCOPE_PHONE_VERIFICATION_READ = "iam.phone_verification.read";
+
   /**
    * Registers a service client (grant {@code client_credentials}, scopes as given).
    *

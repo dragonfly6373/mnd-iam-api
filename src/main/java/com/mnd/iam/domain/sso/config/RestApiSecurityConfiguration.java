@@ -54,6 +54,7 @@ public class RestApiSecurityConfiguration {
   /** The scope of the store-api machine client (ADR-003 D5). */
   static final String STORE_DIRECTORY_SCOPE = "SCOPE_iam.store_directory.write";
   static final String STEP_UP_CONSUME_SCOPE = "SCOPE_iam.step_up.consume";
+  static final String PHONE_VERIFICATION_READ_SCOPE = "SCOPE_iam.phone_verification.read";
 
   private static final Logger log = LoggerFactory.getLogger(RestApiSecurityConfiguration.class);
 
@@ -86,6 +87,12 @@ public class RestApiSecurityConfiguration {
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STEP_UP_CONSUME_SCOPE)))
+        .requestMatchers(HttpMethod.POST, "/auth/phone-verification", "/auth/phone-verification/completion")
+            .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/system/phone-verification/lookup")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(PHONE_VERIFICATION_READ_SCOPE)))
         .requestMatchers(HttpMethod.PUT, "/system/store-directory/*")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),

@@ -39,4 +39,11 @@ public interface StepUpContract {
    * mismatched proof fails with {@code 403} and is not consumed.
    */
   void consume(String authIdentityId, StepUpAction action, String targetRef, String proof);
+
+  /**
+   * Checks, without consuming, that the proof would be accepted now (same {@code 403} and {@code WARNING} as
+   * {@link #consume} when not). For a caller that must do slow or fallible work before it consumes (a send that may be
+   * rate limited keeps the proof usable); it must then call {@link #consume} itself.
+   */
+  void assertUsable(String authIdentityId, StepUpAction action, String targetRef, String proof);
 }

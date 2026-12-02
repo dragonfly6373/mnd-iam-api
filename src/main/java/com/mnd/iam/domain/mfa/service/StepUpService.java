@@ -136,16 +136,41 @@ class StepUpService implements StepUpContract {
     AuthStepUpProof locked = proofs.findByProofHashForUpdate(hash(proof.trim()))
         .orElseThrow(() -> rejected(authIdentityId, action, "unknown"));
     OffsetDateTime now = OffsetDateTime.now(clock);
-    String reason = locked.getConsumedAt() != null ? "consumed"
-        : !now.isBefore(locked.getExpiresAt()) ? "expired"
-        : !locked.getAuthIdentityId().equals(authIdentityId) || locked.getAction() != action
-            || !locked.getTargetRef().equals(target) ? "mismatch" : null;
+    String reason = rejectionReason(locked, authIdentityId, action, target, now);
     if (reason != null) {
       throw rejected(authIdentityId, action, reason);
     }
     locked.consume(now);
     proofs.saveAndFlush(locked);
     audit.info("stepUp.proof.consumed identity={} proof={} action={}", LogSafe.id(authIdentityId), locked.getId(), action);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public void assertUsable(String authIdentityId, StepUpAction action, String targetRef, String proof) {
+    if (authIdentityId == null || action == null || proof == null || proof.isBlank()) {
+      throw rejected(authIdentityId, action, "missing");
+    }
+    String target;
+    try {
+      target = canonicalTarget(action, targetRef);
+    } catch (ApiException invalid) {
+      throw rejected(authIdentityId, action, "invalidTarget");
+    }
+    AuthStepUpProof found = proofs.findByProofHash(hash(proof.trim()))
+        .orElseThrow(() -> rejected(authIdentityId, action, "unknown"));
+    String reason = rejectionReason(found, authIdentityId, action, target, OffsetDateTime.now(clock));
+    if (reason != null) {
+      throw rejected(authIdentityId, action, reason);
+    }
+  }
+
+  private static String rejectionReason(AuthStepUpProof found, String authIdentityId, StepUpAction action, String target,
+      OffsetDateTime now) {
+    return found.getConsumedAt() != null ? "consumed"
+        : !now.isBefore(found.getExpiresAt()) ? "expired"
+        : !found.getAuthIdentityId().equals(authIdentityId) || found.getAction() != action
+            || !found.getTargetRef().equals(target) ? "mismatch" : null;
   }
 
   private StepUpProof issueProof(String authIdentityId, StepUpAction action, String target, StepUpMethod method,
