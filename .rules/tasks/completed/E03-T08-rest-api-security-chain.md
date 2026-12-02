@@ -28,7 +28,7 @@ Chain 3 (`sso.config.RestApiSecurityConfiguration`, `@Order(3)`) for `/iam/**`, 
 - [x] `GET /iam/me`, store-role and platform-role routes work through the services' checks.
 - [x] CORS preflight for the allow-list on chain 3 (`iam.cors.allowed-origins`), no credentials.
 - [x] Logging: `WARNING` on invalid token and on route denial, `INFO` on no credential; no token logged (asserted).
-- [x] Build: full `./run.sh test` on scratch `app_test` (PostgreSQL 16): 360 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: full `./run.sh test` on scratch `app_test` (PostgreSQL 16): 360 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). `./run.sh verify` on PostgreSQL 18: PASSED on host `./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped (incl. `BaselineSchemaPostgresTest`); container `./run.sh test-fast` (JDK 25): 171/0.
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 3)
@@ -37,3 +37,6 @@ Chain 3 (`sso.config.RestApiSecurityConfiguration`, `@Order(3)`) for `/iam/**`, 
 - **Cross-module:** `/contracts/iam-requests/IAM-REQ-2026-12-02-store-directory-push-ready.md` tells store-api that E20-T03 can start (route, payload, auth, outcomes).
 - **Blockers/Decisions:** OD2 and OD4 need user confirmation.
 - **Next:** E02-T04 (invitations).
+
+### 2026-12-02 (autopilot run 4)
+- **Verified:** host `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped, incl. `BaselineSchemaPostgresTest`. Container `./run.sh test-fast` (JDK 25): 171/0. Run 3 is merged: `main` = `sandbox/main` = `d5d6746`.

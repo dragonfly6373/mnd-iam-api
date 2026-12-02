@@ -15,7 +15,7 @@
 ## Decisions
 - **OD1.** `iam.mfa.encryption-secret` (`IAM_MFA_ENCRYPTION_SECRET`, at least 32 bytes) keeps store-api's name and derivation; without it enrollment and verification answer `503`.
 - **OD2 (parity, recorded).** After five failures the factor is locked for 15 minutes; a failure after the lock expired locks again at once (the failure count only resets on success), as in store-api.
-- **OD3 (ASSUMPTION, needs user confirmation).** The MFA step of sign-in (chain 2: after the federated sign-in, an identity with an enabled factor must present a code before the session counts as `mfa`; `amr` claim and `mfa_enabled` semantics at token issue) is a product and security-flow choice the sources do not settle for this issuer (store-api issued its own challenge token). Not built; `TotpContract.verifyLogin` is ready for it. Until then platform permissions rely on `MfaStatusContract.hasEnabledFactor` (ADR-036), not on a per-session MFA proof.
+- **OD3 (ANSWERED: option A, user decision 2026-12-02; design in [ADR-004](../../adr/004-sign-in-mfa-step-and-invite-acceptance.md)). Original text:** The MFA step of sign-in (chain 2: after the federated sign-in, an identity with an enabled factor must present a code before the session counts as `mfa`; `amr` claim and `mfa_enabled` semantics at token issue) is a product and security-flow choice the sources do not settle for this issuer (store-api issued its own challenge token). Not built; `TotpContract.verifyLogin` is ready for it. Until then platform permissions rely on `MfaStatusContract.hasEnabledFactor` (ADR-036), not on a per-session MFA proof.
 - **OD4.** New common exceptions `UnauthorizedException` (`401`) and `GoneException` (`410`).
 
 ## Acceptance Criteria
@@ -26,7 +26,7 @@
 - [x] Enabled factor cannot be re-enrolled (`409`); expired enrollment `410` and replaceable.
 - [x] Routes in the matrix and covered by `RestRouteMatrixPostgresTest`.
 - [ ] TOTP as a step in the sign-in flow; `amr`/`acr` on success (OD3, open).
-- [x] Build: full `./run.sh test` on scratch `app_test` (PostgreSQL 16): 375 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only); `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: full `./run.sh test` on scratch `app_test` (PostgreSQL 16): 375 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only); `./run.sh verify` on PostgreSQL 18: PASSED on host `./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped (incl. `BaselineSchemaPostgresTest`); container `./run.sh test-fast` (JDK 25): 171/0.
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 3)
@@ -34,3 +34,6 @@
 - **Changes:** `mfa.{service.TotpContract/Service/Codec, repository.TotpFactorRepository, dto.TotpEnrollment/RecoveryCodes/TotpConfirmationRequest, api.MfaEnrollmentController}`, `common.exception.{UnauthorizedException, GoneException}`, `iam.mfa.encryption-secret`, `.env.example`, route matrix.
 - **Blockers/Decisions:** OD3 needs the user (sign-in flow design); OD2 parity note.
 - **Next:** E04-T02 (OTP engine; Zalo ZNS needs provider credentials, a stub adapter and the outbox can be built) or E02-T04.
+
+### 2026-12-02 (autopilot run 4)
+- **Verified:** host `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped, incl. `BaselineSchemaPostgresTest`. Container `./run.sh test-fast` (JDK 25): 171/0. Run 3 is merged: `main` = `sandbox/main` = `d5d6746`.

@@ -36,3 +36,4 @@ The `rbac` domain with the source system's behavior: per-store roles made of `St
 - **2026-12-02:** E02-T05 done and approved (autopilot): 28-code store catalog, regenerated fixtures, generator script `tools/rbac-parity/generate-store-roles-fixtures.sh`.
 - **2026-12-02 (autopilot run 2):** E02-T02 service slice done and approved: 15-code platform catalog and 2 templates with parity fixtures, resolution (MFA-gated), role service with step-up port (fail-closed until E04-T05), startup sync and `iam.rbac.bootstrap.platform-admins` (ASSUMPTION). Routes wait for E03-T08.
 - **2026-12-02 (autopilot run 2):** E02-T03 resolution contract done and approved; `GET /iam/me` view with the route (E03-T08, ASSUMPTION).
+- **2026-12-02 (autopilot run 4):** user decision 2026-12-02: F14 (E02-T04) = option A: a brand-new invitee accepts inside the authorization flow (`/oauth2/authorize` carrying the invite token; [ADR-004](../adr/004-sign-in-mfa-step-and-invite-acceptance.md)).

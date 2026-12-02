@@ -70,7 +70,7 @@ Found while comparing with the source system (F8, F9, F12–F16):
 - Step-up proofs, new-device login, trusted devices, and contact-phone verification (store-api ADR-029): E04-T03 to E04-T05.
 - Platform roles that need MFA (store-api ADR-036): E02-T02.
 - `GET /iam/me` with the source response, which the admin app depends on (F13): E02-T03.
-- Brand-new invitees accepting through the sign-in flow (F14): E02-T04.
+- Brand-new invitees accepting through the sign-in flow (F14): E02-T04. **User decision 2026-12-02: option A** (accept inside the authorization flow; [ADR-004](../adr/004-sign-in-mfa-step-and-invite-acceptance.md)). The MFA step of sign-in (E04-T01 OD3) is also decided there (option A).
 - Issuer-first cutover with no code change in store-api or the admin app (F12): E07-T03; subject continuity checked first (plan P6).
 - The source's known issues (SAD §14), each marked kept or fixed in E06.
 

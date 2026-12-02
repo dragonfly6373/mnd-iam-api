@@ -24,7 +24,7 @@ Client revocation at `/oauth2/revoke` (also for public clients), `TokenRevocatio
 - [x] `revokeAllForIdentity`: authorizations and sessions gone, cutoff raised, idempotent, `NOTICE sso.tokens.revoked` (asserted).
 - [x] RP-initiated logout ends the session and the client's refresh tokens, not another client's; a hint of another client is `400`.
 - [x] Revocation delay documented (spec §2).
-- [x] Build: full `./run.sh test` with the PostgreSQL group on `app_test` (PostgreSQL 16): 349 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: full `./run.sh test` with the PostgreSQL group on `app_test` (PostgreSQL 16): 349 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). `./run.sh verify` on PostgreSQL 18: PASSED on host `./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped (incl. `BaselineSchemaPostgresTest`); container `./run.sh test-fast` (JDK 25): 171/0.
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 3)
@@ -33,3 +33,6 @@ Client revocation at `/oauth2/revoke` (also for public clients), `TokenRevocatio
 - **Changes:** `V012`, `sso.{service.TokenRevocationContract/Service, repository.TokenRevocationRepository, dto.RevocationReason/Result, config.LogoutTokenRevocation}`, `authentication.{service.SignInSessionContract/Service, repository.SignInSessionRepository, config.SessionRegistryConfiguration}`, `PublicClientRefresh`, `DigestingAuthorizationService` (audit), spec `02-3_SAD_Revocation_and_Logout.md`.
 - **Blockers/Decisions:** OD1 needs user confirmation.
 - **Next:** E03-T08.
+
+### 2026-12-02 (autopilot run 4)
+- **Verified:** host `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` at `d5d6746` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 375 run, 0 failures, 0 errors, 0 skipped, incl. `BaselineSchemaPostgresTest`. Container `./run.sh test-fast` (JDK 25): 171/0. Run 3 is merged: `main` = `sandbox/main` = `d5d6746`.

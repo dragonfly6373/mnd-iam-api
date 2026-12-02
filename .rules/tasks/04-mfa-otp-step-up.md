@@ -29,3 +29,4 @@ The `mfa` domain with the source system's behavior, moved into the authorization
 - **2026-11-20:** epic drafted from the extraction plan. Not started.
 - **2026-11-20:** E00-T04 review against ADR-001: E04-T01 notes Spring Security 7 multi-factor support.
 - **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
+- **2026-12-02 (autopilot run 4):** user decision 2026-12-02: E04-T01 OD3 = A (MFA step in the sign-in flow; [ADR-004](../adr/004-sign-in-mfa-step-and-invite-acceptance.md)); E04-T02 = YES: build the OTP engine now in store-api's format with a stub / development-profile sink adapter (codes never logged) and an outbox; the real Zalo ZNS adapter stays a host-only follow-up that needs credentials; E04-T05 may then replace `UnavailableStepUpService` if the sources settle it.

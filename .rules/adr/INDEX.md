@@ -4,9 +4,9 @@
 
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
-**Total ADRs:** 3
-**Last Updated:** 2026-11-21 (ADR-003 approved and implemented)
-**Next number:** 004
+**Total ADRs:** 4
+**Last Updated:** 2026-12-02 (ADR-004 approved)
+**Next number:** 005
 
 ---
 
@@ -48,6 +48,17 @@ This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd
 3. The machine endpoint comes with E03-T06/T08; role provisioning registers the store (E02-T01).
 
 **Status:** approved 2026-11-20 (Q1 → D1-B under D0); port, contract, and `V007` implemented in E01-T03 (done 2026-11-21); the machine endpoint waits for E03-T06/T08.
+
+### ADR 004: MFA Step in the Sign-In Flow and Invitation Acceptance Inside the Authorization Flow (APPROVED)
+**File:** [004-sign-in-mfa-step-and-invite-acceptance.md](./004-sign-in-mfa-step-and-invite-acceptance.md)
+
+**Scope:** chain 2 MFA page, chain 1 gate, `amr`/`acr` claims, invitations
+
+**Key Decisions:**
+1. A TOTP or recovery-code step in chain 2 before the code is issued for identities with an enabled factor; `amr` `["fed","otp"]`, own `acr` values; platform codes need an MFA session (user decision 2026-12-02, E04-T01 OD3 = A).
+2. A brand-new invitee accepts inside `/oauth2/authorize` carrying `invite_token`: identity, profile, roles and invite consumed in one locked transaction (user decision 2026-12-02, F14 = A).
+
+**Status:** approved 2026-12-02; implemented by E04-T01 and E02-T04 (run 4).
 
 <!-- Entry format:
 ### ADR NNN: <Title> (<PROPOSED | APPROVED | DEFERRED | REJECTED | SUPERSEDED by NNN>)
