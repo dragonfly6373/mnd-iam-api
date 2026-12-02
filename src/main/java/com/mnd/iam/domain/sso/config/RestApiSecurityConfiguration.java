@@ -53,6 +53,7 @@ public class RestApiSecurityConfiguration {
 
   /** The scope of the store-api machine client (ADR-003 D5). */
   static final String STORE_DIRECTORY_SCOPE = "SCOPE_iam.store_directory.write";
+  static final String STEP_UP_CONSUME_SCOPE = "SCOPE_iam.step_up.consume";
 
   private static final Logger log = LoggerFactory.getLogger(RestApiSecurityConfiguration.class);
 
@@ -79,6 +80,12 @@ public class RestApiSecurityConfiguration {
             .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/mfa/enrollment", "/auth/mfa/enrollment/confirmation",
             "/auth/mfa/recovery-codes/rotation").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/auth/step-up", "/auth/step-up/completion", "/auth/step-up/totp")
+            .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/system/step-up/consume")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STEP_UP_CONSUME_SCOPE)))
         .requestMatchers(HttpMethod.PUT, "/system/store-directory/*")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),

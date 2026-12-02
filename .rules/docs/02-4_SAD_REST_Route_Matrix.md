@@ -17,6 +17,10 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `GET` | `/system/iam/platform-roles` | person | `platform.roles.grant` (effective: active staff, MFA) |
 | `POST` | `/system/iam/platform-roles/{roleId}/assignments` | person | `platform.roles.grant` and a `PLATFORM_ROLE_CHANGE` proof in `X-Step-Up-Token` (refused until E04-T05) |
 | `DELETE` | `/system/iam/platform-roles/{roleId}/assignments/{userId}` | person | the same |
+| `POST` | `/auth/step-up` | person | body `{action, targetRef}`; sends a step-up code to the verified account phone (`409` without one); `429` over the OTP limits, `503` when delivery fails (E04-T05) |
+| `POST` | `/auth/step-up/completion` | person | body `{challengeId, code}`; returns the proof `stepUpToken` once (5 minutes, single use) |
+| `POST` | `/auth/step-up/totp` | person | body `{action, targetRef, code}`; TOTP instead of a phone code (no recovery codes); `409` without an enabled factor |
+| `POST` | `/system/step-up/consume` | machine | scope `iam.step_up.consume` (plan P4-A); body `{authIdentityId, action, targetRef, proof}`; `403 STEP_UP_REQUIRED` for a missing, unknown, expired, used, or mismatched proof |
 | `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
 | `POST` | `/auth/mfa/enrollment/confirmation` | person | body `{factorId, code}`; enables the factor, returns ten recovery codes once; `410` after 10 minutes |
 | `POST` | `/auth/mfa/recovery-codes/rotation` | person | needs an enabled factor; returns ten fresh codes once |

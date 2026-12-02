@@ -1,16 +1,41 @@
 package com.mnd.iam.domain.mfa.service;
 
 import com.mnd.iam.domain.mfa.dto.StepUpAction;
+import com.mnd.iam.domain.mfa.dto.StepUpOtpRequest;
+import com.mnd.iam.domain.mfa.dto.StepUpProof;
 
 /**
- * Step-up for critical changes (store-api ADR-029 §2.6): a human session earns a short-lived,
- * single-use proof bound to one action and target, and the owning service consumes it before the
- * mutation. Only {@code consume} exists until E04-T05 builds the proof issuance.
+ * Step-up for critical changes (store-api ADR-029 §2.6; E04-T05): a human session earns a short-lived, single-use proof
+ * bound to one identity, action, and target, and the owning service consumes it before the mutation. API keys and
+ * machine clients cannot step up. A rejection is {@code 403 STEP_UP_REQUIRED} on the caller's side and a {@code WARNING}
+ * in the log; the proof and the code are never logged.
  */
 public interface StepUpContract {
 
   /**
-   * Validates and consumes a proof in the caller's transaction. A missing, unknown, expired, used, or
+   * Sends a {@code STEP_UP} code to the identity's verified account phone for {@code action} and {@code targetRef}.
+   *
+   * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) without a verified account phone
+   */
+  StepUpOtpRequest requestOtp(String authIdentityId, StepUpAction action, String targetRef);
+
+  /**
+   * Completes a phone step-up: verifies the code of {@code challengeId} and returns the proof, once.
+   *
+   * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) when the account phone changed since the send
+   */
+  StepUpProof completeOtp(String authIdentityId, String challengeId, String code);
+
+  /**
+   * Completes a TOTP step-up (recovery codes are not accepted; the login factor's replay guard and lockout apply).
+   *
+   * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) without an enabled factor
+   * @throws com.mnd.iam.common.exception.BadRequestException ({@code 400}) for a wrong code
+   */
+  StepUpProof completeTotp(String authIdentityId, StepUpAction action, String targetRef, String code);
+
+  /**
+   * Validates and consumes a proof in the caller's transaction, under a row lock. A missing, unknown, expired, used, or
    * mismatched proof fails with {@code 403} and is not consumed.
    */
   void consume(String authIdentityId, StepUpAction action, String targetRef, String proof);

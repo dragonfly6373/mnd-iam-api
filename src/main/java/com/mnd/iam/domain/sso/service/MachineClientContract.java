@@ -21,6 +21,9 @@ public interface MachineClientContract {
   /** The scope the store-api machine client uses for {@code PUT /system/store-directory/{storeId}} (ADR-003 D5). */
   String SCOPE_STORE_DIRECTORY_WRITE = "iam.store_directory.write";
 
+  /** The scope a downstream service uses for {@code POST /system/step-up/consume} (E04-T05, plan P4-A; ASSUMPTION: name). */
+  String SCOPE_STEP_UP_CONSUME = "iam.step_up.consume";
+
   /**
    * Registers a service client (grant {@code client_credentials}, scopes as given).
    *
