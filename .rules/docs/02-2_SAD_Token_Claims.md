@@ -1,0 +1,50 @@
+# SAD: Token and UserInfo Claims (contract version 1)
+
+Written in E03-T05 (2026-12-02, autopilot). Implements charter OD3-B: identity, MFA state, platform codes, and one active store's permission codes in a 5-minute access token. Code: `sso.service.TokenClaimsContract`, `sso.config.TokenClaimsCustomizer`, `sso.config.UserInfoMapper`. Tests: `TokenClaimsServiceTest`, `TokenClaimsPostgresTest`.
+
+## 1. Scope
+
+- **Access token of a signed-in person** (grants `authorization_code` and `refresh_token`): the claims below. Machine grants (`client_credentials`) get none of them until E03-T06.
+- **ID token:** unchanged (library defaults: `iss`, `sub`, `aud`, `iat`, `exp`, `nonce`, `auth_time` when set). It carries no permissions.
+- **UserInfo** (`GET /userinfo`): profile claims by scope (section 4).
+
+## 2. Access-token claims
+
+| Claim | Type | Value |
+| --- | --- | --- |
+| `iss`, `aud`, `iat`, `nbf`, `exp`, `jti`, `scope` | library | As issued by the authorization server. `exp - iat` = the client's access-token lifetime (5 minutes). |
+| `sub` | string | The `auth_identity` id. |
+| `claims_version` | number | `1`. Adding a claim does not change it; renaming or removing one, or changing a meaning, does. |
+| `amr` | string[] | `["fed"]` (federated sign-in). `mfa` will be added by E04 when a session performs MFA. |
+| `mfa_enabled` | boolean | The identity has an enabled MFA factor (store-api's `mfaEnabled`). Platform codes are effective only then. |
+| `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without MFA or a platform role. |
+| `store_id` | string | The active store. Present only when one is active. |
+| `store_permissions` | string[] | Sorted codes the identity holds in `store_id`. Present with `store_id`; never empty. |
+
+No email, name, phone, role id, role name, or provider subject is in the token. Values are natural JSON types (strings, booleans, numbers, string arrays) because the authorization store's Jackson allow-list refuses other types (E03-T04 F41).
+
+## 3. Active store and the store switch
+
+- A client names the store with the request parameter `store_id` on the **authorization request** (kept with the authorization) or on a **refresh request** (a store switch: it re-issues the token for that store).
+- A refresh without `store_id` uses the authorization request's store, so a switch lasts for one token unless the client sends `store_id` on every refresh. (ASSUMPTION, needs user confirmation: persisting the switch needs a hook the library does not give; the alternative is a custom grant converter.)
+- No `store_id` anywhere: the identity's only store becomes active; with several stores no store is active (the token has the platform part only) and the client switches with a refresh. (ASSUMPTION, needs user confirmation.)
+- A `store_id` that is malformed (not `[A-Za-z0-9_.:-]{1,128}`, or repeated) or in which the identity holds no permission is refused with `invalid_request` (`400`), logged at `WARNING sso.claims.store_refused` (identity, never the store id). This also covers a grant revoked since the authorization: the next refresh fails instead of issuing a token without permissions.
+- Permissions are resolved again at every issuance (`PermissionResolutionContract`), so a revoked grant leaves new tokens at the next refresh and leaves old ones within 5 minutes (plan R3).
+
+## 4. UserInfo
+
+`sub` always. Scope `profile` adds `name`, `given_name`, `family_name`, `picture` (from the staff `user` profile). Scope `email` adds `email`. A person without a staff profile (a customer) gets `sub` only. No phone number (E04), no roles, no permissions (use the token or `GET /iam/me`). Values are never logged.
+
+## 5. Size budget
+
+An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenClaimsServiceTest.theLargestPossibleTokenStaysUnderTheByteBudget` signs a token for the largest possible user (all 28 store codes and all 15 platform codes, the active store only) and fails when the catalog grows past the budget. Plan R2.
+
+## 6. Not in version 1
+
+- **Account holder id** (input §4.2): needs the provider subject, which the session principal deliberately does not keep. Omitted until a consumer needs it (ASSUMPTION, needs user confirmation); adding it later does not change the version.
+- Step-up and trusted-device state (E04), API-key principals (E05), machine-client claims such as a POS store binding (E03-T06).
+- `GET /iam/me` (E03-T08, with the route).
+
+## 7. Logging
+
+`INFO sso.claims.built` (counts and a flag), `WARNING sso.claims.store_refused`, `INFO sso.claims.rejected` (malformed id), `INFO sso.userinfo.released` (count). Never a token, code list, email, or store id.

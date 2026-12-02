@@ -1,0 +1,38 @@
+# E03-T05 Token and UserInfo Claims
+
+## Metadata
+- **Owner:** not assigned and Claude (autopilot run 2)
+- **Branch:** sandbox/main
+- **Parent Plan:** [03-sso-authorization-server](../03-sso-authorization-server.md); master index [README](../README.md)
+- **Canonical References:** [claims contract](../../docs/02-2_SAD_Token_Claims.md); charter OD3-B; plan R2, R3
+- **Local Specs & ADRs:** ADR-001 D13
+- **Prerequisites:** E03-T04, E02-T03 (done)
+- **Status:** approved (autopilot, user decision 2026-12-02)
+
+## Objective
+Write the claims contract and implement it: the access-token customizer (store switch on refresh), the UserInfo mapper, and a byte-budget test. Unblocks store-api E20-T01. Excluded: machine-client claims (E03-T06), `GET /iam/me` (E03-T08), MFA `amr` (E04).
+
+## Decisions
+- **OD1 (ASSUMPTION, needs user confirmation).** The active store comes from a `store_id` parameter on the authorization or refresh request; a switch lasts one token unless repeated (contract §3).
+- **OD2 (ASSUMPTION).** With no `store_id`, a single-store identity gets that store; several stores mean none active.
+- **OD3 (ASSUMPTION).** `amr = ["fed"]`, `mfa_enabled` boolean; no `acr`.
+- **OD4 (ASSUMPTION).** The account holder id is omitted from version 1 (contract §6).
+- **OD5 (ASSUMPTION).** Byte budget 4096 bytes.
+- **OD6.** A store the identity does not hold is `invalid_request` (`400`) with `WARNING`, including after a grant is revoked.
+
+## Acceptance Criteria
+- [x] Contract written: `.rules/docs/02-2_SAD_Token_Claims.md`.
+- [x] Claims equal the E02-T03 resolution for the active store (`TokenClaimsPostgresTest.anAccessTokenCarriesTheContractAndEqualsTheResolution`).
+- [x] Largest possible token under the byte budget (`TokenClaimsServiceTest`).
+- [x] No personal data beyond the contract: the token has no email or name; UserInfo releases profile claims by scope and `sub` only for a customer (asserted).
+- [x] Store switch re-issues the token; a non-member store is refused with `WARNING` (asserted); a revoked grant is refused at the next refresh.
+- [x] Logging: `INFO`/`WARNING` as in contract §7; no token, email, or refresh token logged (asserted).
+- [x] Build: `./run.sh test` with the PostgreSQL group on a scratch database (PostgreSQL 16); `./run.sh verify` on PostgreSQL 18: host-only pending.
+
+## Session Notes & Progress Ledger
+### 2026-12-02 (Session 1, autopilot run 2)
+- **Verified:** `TokenClaimsPostgresTest` 7, `TokenClaimsServiceTest` 6; full `./run.sh test` with the PostgreSQL group on `app_test` (PostgreSQL 16.15): 337 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only).
+- **Changes:** `sso.service.{TokenClaimsContract, TokenClaimsService, InvalidActiveStoreException}`, `sso.config.{TokenClaimsCustomizer, UserInfoMapper}` and the UserInfo hook in `AuthorizationServerConfiguration`; `identity.{dto.UserProfileView, service.UserProfileContract, UserProfileService}`; test helper `BrowserSession.getWith`.
+- **Finding:** the OIDC UserInfo path is `/userinfo` (not `/oauth2/userinfo`); the SADD's table is wrong.
+- **Blockers/Decisions:** OD1 to OD5 need user confirmation. The claims contract is now stable enough for store-api E20-T01.
+- **Next:** E03-T06.

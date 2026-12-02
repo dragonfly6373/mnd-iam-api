@@ -66,7 +66,7 @@ public class AuthorizationServerConfiguration {
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
   @Order(1)
   SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings,
-      RegisteredClientRepository registeredClients) {
+      RegisteredClientRepository registeredClients, UserInfoMapper userInfoMapper) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
       http.securityMatcher(new AndRequestMatcher(server.getEndpointsMatcher(), new NegatedRequestMatcher(disabled)));
@@ -77,7 +77,8 @@ public class AuthorizationServerConfiguration {
           .authenticationProviders(providers -> PublicClientRefresh.register(providers, registeredClients)));
       server.authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints)));
-      server.oidc(oidc -> oidc.providerConfigurationEndpoint(provider -> provider.providerConfigurationCustomizer(
+      server.oidc(oidc -> oidc.userInfoEndpoint(userInfo -> userInfo.userInfoMapper(userInfoMapper))
+          .providerConfigurationEndpoint(provider -> provider.providerConfigurationCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints))));
     });
     http.cors(withDefaults());

@@ -48,4 +48,20 @@ public final class BrowserSession {
   public static String location(HttpResponse<?> response) {
     return response.request().uri().resolve(response.headers().firstValue("Location").orElseThrow()).toString();
   }
+
+  /** A back-channel GET (no cookies); extra headers as name, value pairs. */
+  public static HttpResponse<String> getWith(String url, String... headers) {
+    try {
+      HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).GET();
+      for (int i = 0; i + 1 < headers.length; i += 2) {
+        request.header(headers[i], headers[i + 1]);
+      }
+      return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
 }
