@@ -3,11 +3,11 @@
 ## Metadata
 - **Owner:** not assigned and Claude Code
 - **Branch:** `main` (no commits yet)
-- **Parent Plan:** [00 Bootstrap](../00-bootstrap.md); [extraction plan](../../plans/iam-sso-extraction-plan.md); master index [README](../README.md)
+- **Parent Plan:** [00 Bootstrap](00-bootstrap.md); [extraction plan](../../plans/iam-sso-extraction-plan.md); master index [README](../README.md)
 - **Canonical References:** `CONTEXT.md` §1 (invariants, logging), §4.B (verification)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) (approved)
 - **Prerequisites:** E00-T02 (ADR-001 approved 2026-11-20)
-- **Status:** ready for review (2026-11-20)
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -60,3 +60,8 @@ An empty, buildable, testable `com.mnd.iam` service with only what ADR-001 appro
   - With the database down, readiness answers only after Hikari's default 30 s connection timeout; recorded for E06-T04.
   - Flyway logs `WARNING No migrations found` until E01-T01 adds `V001`.
 - **Next:** user review; then E01-T01 (baseline schema) on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** all criteria ticked; the scaffold's gates run in `./run.sh test` with the PostgreSQL group on a scratch database of the sandbox server (PostgreSQL 16.15 at postgres-db, `-Diam.test.postgres.url`): 222 tests, 0 failures; 16 skipped in that run, of which `ApplicationPostgresTest` (6) was then converted to the shared configuration and passed 6/6. Host-only pending: `BaselineSchemaPostgresTest` (10, needs `pg_dump` in a container) and a PostgreSQL 18 run (`./run.sh verify`).
+- **Next:** none; the brief moves to `completed/`.

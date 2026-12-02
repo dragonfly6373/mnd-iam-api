@@ -3,12 +3,12 @@
 ## Metadata
 - **Owner:** not assigned and Claude Code
 - **Branch:** `main` (no commits yet)
-- **Parent Plan:** [00 Bootstrap](../00-bootstrap.md); master index [README](../README.md)
+- **Parent Plan:** [00 Bootstrap](00-bootstrap.md); master index [README](../README.md)
 - **Canonical References:** [input SADD](../../input/IAM-SSO-SADD-2026-11-20.md) (not authority); [draft charter](../../docs/00_Project_Charter.md)
 - **Source-system evidence:** snapshot in [reference/mnd-store-api](../../reference/mnd-store-api/README.md) (IAM SAD, ADR-002/025/026/028/029/036/038/039, OTP plan; commit `6d16d42`); otherwise read-only in `../mnd-store-api`: IAM migrations under `src/main/resources/db/migration`; `modules/iam` (`IamSecurityContract`, `StorePermission`, `PlatformPermission`, `StepUpContract`, `PhoneVerificationContract`); ADR-025 (unified identity), ADR-028 (store-scoped RBAC), ADR-029 (Zalo OTP and step-up), ADR-036 (platform roles), ADR-038 (staff API access; D8 secret keys)
 - **Local Specs & ADRs:** none yet (ADR-001 follows this task)
 - **Prerequisites:** none
-- **Status:** ready for review (2026-11-20); OD1–OD11 answered
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -101,7 +101,7 @@ At the user's request, a draft [extraction plan](../../plans/iam-sso-extraction-
 - [x] Draft the extraction plan and epics on the recommended answers (2026-11-20, user request).
 - [x] Receive answers to OD1–OD11 (2026-11-20: all recommended).
 - [x] Update the charter and write the processing summary.
-- [ ] Hand over to E00-T02 (ADR-001).
+- [x] Hand over to E00-T02 (ADR-001).
 
 ## Session Notes & Progress Ledger
 ### 2026-11-20 (Session 1)
@@ -131,3 +131,8 @@ At the user's request, a draft [extraction plan](../../plans/iam-sso-extraction-
 - **Changes:** approval record above; `CONTEXT.md` §1 (preamble, runtime baseline, two invariants) and `.rules/docs/00_Project_Charter.md` updated to the answers, under the user's instruction to proceed as recommended; new `.rules/docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md`; plan §2 records the answers; roadmap, bootstrap epic, `CLAUDE.md`, and `README.md` status lines updated. Nothing committed.
 - **Blockers/Decisions:** none. The input file stays in `.rules/input/` until ADR-001 is approved (CONTEXT §3 lifecycle).
 - **Next:** user review of this task; then activation of E00-T02 (ADR-001) on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** documentation task; every criterion ticked in the brief; the last step (hand over to E00-T02) is done: ADR-001 is approved and E00-T02 is retired in the same step. Local links are checked at the end of this commit.
+- **Next:** none; the brief moves to `completed/`.

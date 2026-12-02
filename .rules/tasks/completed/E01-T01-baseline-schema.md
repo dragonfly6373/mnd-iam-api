@@ -8,7 +8,7 @@
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D6, D15
 - **Source evidence (read-only):** `../mnd-store-api/src/main/resources/db/migration` at commit `d2e6085`: V001 (12 tables + `user`), V030 (store roles), V031 (OTP, account-phone index, Zalo OA token), V032 (trusted devices), V033 (step-up proofs), V042 (platform roles; step-up action check), V044 (step-up action check); data-only grants V036, V039, V044, V046–V051, V053
 - **Prerequisites:** E00-T03 scaffold (ready for review; `./mvnw -B verify` passes); ADR-001 approved
-- **Status:** ready for review (2026-11-20)
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -52,3 +52,8 @@ Flyway migrations `V001`–`V006` in `src/main/resources/db/migration` that recr
 - **Changes:** `src/main/resources/db/migration/V001`–`V006` (generated; `.gitkeep` removed); `src/test/java/com/mnd/iam/migration/BaselineSchemaPostgresTest.java`; `src/test/resources/schema-parity/{iam-tables.txt, store-api-iam-schema.sql}`; `tools/schema-parity/dump-store-api-iam-schema.sh`; `ApplicationPostgresTest` now expects the six applied versions; new `.rules/docs/02-1_SAD_Identity_Schema.md`; `CLAUDE.md`, `CONTEXT.md` §3 tree; epic and roadmap status.
 - **Blockers/Decisions:** D1–D4 taken as recorded above; nothing applied to any shared database. The reference snapshot in `.rules/reference/mnd-store-api` is from `6d16d42`; the migrations were read at `d2e6085` (newer).
 - **Next:** user review; then E01-T02 (identity domain) on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** all criteria ticked. `./run.sh test` with the PostgreSQL group on a scratch database of the sandbox server (PostgreSQL 16.15 at postgres-db, `-Diam.test.postgres.url`): 222 tests, 0 failures; 16 skipped in that run, of which `ApplicationPostgresTest` (6) was then converted to the shared configuration and passed 6/6. Host-only pending: `BaselineSchemaPostgresTest` (10, needs `pg_dump` in a container) and a PostgreSQL 18 run (`./run.sh verify`). The schema-parity criterion was verified on the host on 2026-11-20 (ledger above) and is re-run there after this run.
+- **Next:** none; the brief moves to `completed/`.

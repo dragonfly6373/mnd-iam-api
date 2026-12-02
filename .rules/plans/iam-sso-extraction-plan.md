@@ -5,7 +5,7 @@
 ## 1. Scope & References
 
 - **Owner:** not assigned and Claude Code
-- **Parent Roadmap/Epic:** [Epic Implementation Index](../tasks/README.md); [00 Bootstrap](../tasks/00-bootstrap.md) (E00-T04 owns the confirmation of this plan)
+- **Parent Roadmap/Epic:** [Epic Implementation Index](../tasks/README.md); [00 Bootstrap](../tasks/completed/00-bootstrap.md) (E00-T04 owns the confirmation of this plan)
 - **Objective:** Replace the in-process IAM module of `mnd-store-api` with `mnd-iam-api`, a standalone OAuth2/OIDC authorization server and identity service, without losing data, identifiers, permission codes, or security behavior, and with a reversible cutover.
 - **Boundaries:**
   - In this repository: the `com.mnd.iam` service, its schema (`V001` onward), its specs, and the *proposal* for store-api changes.
@@ -13,7 +13,7 @@
   - Not in scope until an ADR adds them: Redis, Redis Streams, a message broker, an API gateway service, a notification service (input §1–2, §5.2, §6; E00-T01 F5, F15).
 - **Canonical References:**
   - Input (not authority): [IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md)
-  - Findings and decisions: [E00-T01 brief](../tasks/active/E00-T01-process-iam-sso-sadd.md) (F1–F16, OD1–OD11)
+  - Findings and decisions: [E00-T01 brief](../tasks/completed/E00-T01-process-iam-sso-sadd.md) (F1–F16, OD1–OD11)
   - Source-system evidence: [reference/mnd-store-api](../reference/mnd-store-api/README.md): [IAM SAD](../reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md) (§9 login, §10 roles, §11 API keys, §12 MFA, §13 route matrix, §14 known issues, §15 logging), store-api ADR-025, 026, 028, 029, 036, 038, 039
 - **Associated ADRs:** [ADR-001](../adr/001-stack-and-extraction-model.md) stack and extraction model (approved 2026-11-20).
 
@@ -79,7 +79,7 @@ E07: T01 (proposal) after E03-T05 · T02 (data copy) after E01-T02 · T03 (issue
 
 Each epic brief holds the task details: [01](../tasks/01-identity-core.md), [02](../tasks/02-authorization.md), [03](../tasks/03-sso-authorization-server.md), [04](../tasks/04-mfa-otp-step-up.md), [05](../tasks/05-api-keys.md), [06](../tasks/06-operations.md), [07](../tasks/07-cutover.md).
 
-- **Phase 0: Bootstrap** ([E00](../tasks/00-bootstrap.md))
+- **Phase 0: Bootstrap** ([E00](../tasks/completed/00-bootstrap.md))
   - [ ] E00-T01 decisions OD1–OD11, charter, processing summary
   - [ ] E00-T02 ADR-001
   - [ ] E00-T03 scaffold

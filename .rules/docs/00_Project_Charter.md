@@ -1,6 +1,6 @@
 # Project Charter
 
-**Status:** CONFIRMED (2026-11-20) through the E00-T01 decisions OD1–OD11 ([approval record](../tasks/active/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20)). Stack, library lines, and domain list: [ADR-001](../adr/001-stack-and-extraction-model.md) (approved 2026-11-20): Java 25, Spring Boot 4.2.x, Spring Security 7 authorization server, Jetty 12.1, PostgreSQL, Flyway, Thymeleaf. Source: the input [IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md), as dispositioned in the [processing summary](IAM_SSO_SADD_PROCESSING_SUMMARY.md).
+**Status:** CONFIRMED (2026-11-20) through the E00-T01 decisions OD1–OD11 ([approval record](../tasks/completed/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20)). Stack, library lines, and domain list: [ADR-001](../adr/001-stack-and-extraction-model.md) (approved 2026-11-20): Java 25, Spring Boot 4.2.x, Spring Security 7 authorization server, Jetty 12.1, PostgreSQL, Flyway, Thymeleaf. Source: the input [IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md), as dispositioned in the [processing summary](IAM_SSO_SADD_PROCESSING_SUMMARY.md).
 
 ## 1. Purpose
 

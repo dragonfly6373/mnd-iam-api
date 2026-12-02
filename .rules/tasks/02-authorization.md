@@ -31,3 +31,4 @@ The `rbac` domain with the source system's behavior: per-store roles made of `St
 - **2026-11-21:** ADR-003 approved: E02-T01 validates store ids through the `StoreDirectory` port and registers the store on provisioning (D6). IAM never calls store-api (D0).
 - **2026-11-21:** E02-T01 activated ([brief](active/E02-T01-store-roles.md)); waiting for approval and OD1–OD4. Routes stay blocked on E03-T08.
 - **2026-11-21:** E02-T01 approved (OD1-A, OD2-B, OD3-A, OD4-A). The service slice is built and ready for review (`./mvnw -B verify`: 98 tests, 0 skipped). The task checkbox stays open until the routes land after E03-T08.
+- **2026-12-02:** autopilot run 1 ("user decision 2026-12-02") approved the E02-T01 service slice (already verified by the user on 2026-11-21; its PostgreSQL tests pass again on a scratch database). The brief stays in `active/` because the routes (OD3-A) wait for E03-T08, as recorded in the brief.

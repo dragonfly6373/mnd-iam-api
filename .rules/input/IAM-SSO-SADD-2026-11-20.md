@@ -1,7 +1,7 @@
 # INPUT (not authority): IAM & SSO Microservice SADD
 
 - **Received:** 2026-11-20, pasted by the user in chat (origin: a NotebookLM notebook with 7 sources, share link `notebooklm.link.google/PiTwsVMTanmi`, which requires Google sign-in).
-- **Status:** PROCESSED (2026-11-20) in E00-T01 ([brief](../tasks/active/E00-T01-process-iam-sso-sadd.md)); see the [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md). Kept because ADR-001 links to it (roadmap conflict decision CD1). **Not authority:** use the charter, [ADR-001](../adr/001-stack-and-extraction-model.md), and the [plan](../plans/iam-sso-extraction-plan.md).
+- **Status:** PROCESSED (2026-11-20) in E00-T01 ([brief](../tasks/completed/E00-T01-process-iam-sso-sadd.md)); see the [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md). Kept because ADR-001 links to it (roadmap conflict decision CD1). **Not authority:** use the charter, [ADR-001](../adr/001-stack-and-extraction-model.md), and the [plan](../plans/iam-sso-extraction-plan.md).
 - The text below is kept as received. Diagram and table layout was flattened by the paste and is lightly re-wrapped; wording is unchanged.
 
 ---

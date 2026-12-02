@@ -3,11 +3,11 @@
 ## Metadata
 - **Owner:** not assigned and Claude Code
 - **Branch:** `main` (no commits yet)
-- **Parent Plan:** [00 Bootstrap](../00-bootstrap.md); master index [README](../README.md)
+- **Parent Plan:** [00 Bootstrap](00-bootstrap.md); master index [README](../README.md)
 - **Canonical References:** [extraction plan](../../plans/iam-sso-extraction-plan.md); epic briefs [01](../01-identity-core.md)–[07](../07-cutover.md)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) (approved)
 - **Prerequisites:** E00-T02 (ADR-001 approved 2026-11-20)
-- **Status:** ready for review (2026-11-20); roadmap confirmed by the user
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -62,3 +62,8 @@ The plan and the draft epics E01–E07 were written on 2026-11-20 from the recom
 - **Changes:** plan and epics 01–07 CONFIRMED; roadmap index without draft markers, with the next-task order and conflict decision CD1; input file and input README marked processed; bootstrap epic, `CLAUDE.md`, `README.md` status lines.
 - **Blockers/Decisions:** none.
 - **Next:** user review of E00-T01, E00-T02, E00-T04; activation of E00-T03 on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** documentation task; roadmap confirmed by the user 2026-11-20; all criteria ticked.
+- **Next:** none; the brief moves to `completed/`.

@@ -1,8 +1,8 @@
 # Input Processing Summary: IAM & SSO Microservice SADD
 
 - **Input file:** [`.rules/input/IAM-SSO-SADD-2026-11-20.md`](../input/IAM-SSO-SADD-2026-11-20.md) (received 2026-11-20, pasted from a NotebookLM notebook)
-- **Processed by:** E00-T01 ([brief](../tasks/active/E00-T01-process-iam-sso-sadd.md)), 2026-11-20
-- **Decisions:** OD1–OD11, all answered with the recommended option by the user on 2026-11-20 ([approval record](../tasks/active/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20))
+- **Processed by:** E00-T01 ([brief](../tasks/completed/E00-T01-process-iam-sso-sadd.md)), 2026-11-20
+- **Decisions:** OD1–OD11, all answered with the recommended option by the user on 2026-11-20 ([approval record](../tasks/completed/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20))
 - **Outputs:** [charter](00_Project_Charter.md); `CONTEXT.md` §1; [extraction plan](../plans/iam-sso-extraction-plan.md); draft epics [01](../tasks/01-identity-core.md)–[07](../tasks/07-cutover.md); ADR-001 to follow (E00-T02)
 - **Input file status:** processed and kept, because the approved ADR-001 links to it (roadmap conflict decision CD1, 2026-11-20).
 

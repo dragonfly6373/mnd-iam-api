@@ -18,7 +18,7 @@ This index and its epic briefs are the implementation roadmap. They do not claim
 
 | Phase | Epic | Owner | Entry Dependencies |
 | --- | --- | --- | --- |
-| 0 | [00 Bootstrap](00-bootstrap.md) | project | None |
+| 0 | [00 Bootstrap](completed/00-bootstrap.md) | project | None |
 | 1 | [01 Identity Core](01-identity-core.md) | identity | E00 |
 | 1 | [02 Authorization](02-authorization.md) | rbac | E01-T02, E01-T03; HTTP routes need E03-T08 |
 | 2 | [03 SSO Authorization Server](03-sso-authorization-server.md) | sso, authentication | E01-T01, E01-T02; T05 needs E02-T03 |
@@ -61,6 +61,7 @@ Record each decision that resolves a conflict between normative documents here, 
 - **2026-11-21:** E02-T01 activated ([brief](active/E02-T01-store-roles.md)); waiting for the user's approval and OD1–OD4 before implementation.
 - **2026-11-21:** E02-T01 service slice ready for review (catalog and template parity, provisioning with store registration, role and grant service, startup verifier). Routes wait for E03-T08. Next: E02-T02 or E03-T01 on the user's approval.
 - **2026-11-21:** the user verified E02-T01's service slice. Next: E03-T01 (critical path to M1) or E02-T02, on the user's approval.
-- **2026-11-21:** E03-T01 activated ([brief](active/E03-T01-authorization-server-foundation.md)); waiting for the user's approval and OD1–OD6 before implementation.
+- **2026-11-21:** E03-T01 activated ([brief](completed/E03-T01-authorization-server-foundation.md)); waiting for the user's approval and OD1–OD6 before implementation.
 - **2026-11-21:** E03-T01 authorization-server foundation ready for review. Next: E03-T02 (signing keys and JWKS, critical path to M1) on the user's approval.
 - **2026-11-21:** E03-T02 activated ([brief](active/E03-T02-signing-keys-and-jwks.md)); waiting for the user's approval and OD1–OD7 before implementation.
+- **2026-12-02:** AUTOPILOT run 1 ("user decision 2026-12-02": every approval gate is pre-approved for this module on branch `sandbox/main`, except anything on `main`). Review backlog approved and retired to `completed/`: E00-T01..T04 (epic 00 archived), E01-T01, E01-T02, E03-T01. Evidence: `./run.sh test` with the PostgreSQL group on a scratch database of the sandbox server (PostgreSQL 16.15; no Docker here), 222 tests, 0 failures. Host-only pending: `BaselineSchemaPostgresTest` (needs `pg_dump` in a container) and a PostgreSQL 18 run of `./run.sh verify`. E02-T01 stays in `active/` for its routes (E03-T08); its service slice is approved.

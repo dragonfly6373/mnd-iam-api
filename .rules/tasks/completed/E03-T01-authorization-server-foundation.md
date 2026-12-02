@@ -7,7 +7,7 @@
 - **Canonical References:** [charter](../../docs/00_Project_Charter.md); [schema SAD](../../docs/02-1_SAD_Identity_Schema.md) (baseline tables that must not change); source [IAM SAD](../../reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md) §9 (current OIDC login, evidence only)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D3 (authorization-server module), D6 (Flyway, `ddl-auto=validate`), D10 (tests), D11 (logging), D12 (packages), D13 (three chains), D15 (new tables through this repository's migrations), D16 (tokens; keys are E03-T02), D17 (PostgreSQL only); [ADR-003](../../adr/003-store-directory.md) D0 (no outbound calls to mnd services)
 - **Prerequisites:** E00-T03 scaffold (ready for review); E01-T01 baseline schema `V001`–`V006` (ready for review); E01-T02 identity domain (ready for review; the epic's entry dependency, not used by this task's code). None is user-approved yet; the user's request to activate this task is taken as acceptance of that state.
-- **Status:** ready for review (2026-11-21); brief and OD1–OD6 approved by the user
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -153,3 +153,8 @@ No baseline table changes. No HTTP route of this service other than the authoriz
   - **D-f. `localhost` redirect URIs.** The module treats only IP literals (`127.x`, `[::1]`) as loopback for redirect-URI port matching, so a `localhost` redirect URI needs an exact registered match. The E03-T09 `login-test` registration (TL4) lists exact URIs, so it is unaffected.
 - **Blockers/Decisions:** none. Handoffs: F31 to E03-T03, F32 to E03-T02.
 - **Next:** user review of this task. Then E03-T02 (signing keys and JWKS, critical path) on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** all criteria ticked; endpoint and startup PostgreSQL tests pass in `./run.sh test` with the PostgreSQL group on a scratch database of the sandbox server (PostgreSQL 16.15 at postgres-db, `-Diam.test.postgres.url`): 222 tests, 0 failures; 16 skipped in that run, of which `ApplicationPostgresTest` (6) was then converted to the shared configuration and passed 6/6. Host-only pending: `BaselineSchemaPostgresTest` (10, needs `pg_dump` in a container) and a PostgreSQL 18 run (`./run.sh verify`).
+- **Next:** none; the brief moves to `completed/`.

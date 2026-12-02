@@ -8,7 +8,7 @@
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D12, D15, D18
 - **Source evidence (read-only, store-api `d2e6085`):** `modules/iam/model/{AccountHolder, AuthIdentity, ProviderIdentity, User, UserPreference}`; their repositories; `common/persistence/{AuditedSoftDeleteEntity, AuditTimestampListener, SoftDeleteRepository}`; `IamAuthenticationService.resolveVerifiedIdentity`; `IamSecurityService.resolveActiveAccountHolder`; `IamUserLookupContract`; `InviteeIdentityProvisioner`
 - **Prerequisites:** E01-T01 (ready for review; schema in place)
-- **Status:** ready for review (2026-11-20)
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -63,3 +63,8 @@ Contracts:
 - **Changes:** `common/logging/LogSafe`; `common/persistence/{Auditable, SoftDeletable, AuditTimestampListener, AuditedSoftDeleteEntity, SoftDeleteRepository}`; `domain/identity/model/{AccountHolder, AuthIdentity, ProviderIdentity, User, UserPreference}`; `domain/identity/repository/*` (5); `domain/identity/dto/{VerifiedIdentity, AccountHolderContext, IdentityProvenance, ProvisionedIdentity, UserPreferenceView}`; `domain/identity/service/{IdentityResolutionContract, IdentityResolutionService, UserLookupContract, UserLookupService, UserPreferenceContract, UserPreferenceService}` (implementations package-private); tests `testsupport/{RequiresDocker, PostgresTestConfiguration}`, `domain/identity/service/IdentityDomainPostgresTest`, `LoggingModelTest` (+1); `CLAUDE.md` architecture; extraction plan P6 (F17).
 - **Blockers/Decisions:** D1–D4 as recorded. F17 is passed to plan P6 (subject continuity) for E07. Jakarta Validation is still not needed; its ADR waits for the first route task.
 - **Next:** user review; then E01-T03 (store directory port; plan decision P1) on the user's approval.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** all criteria ticked; identity PostgreSQL tests (including the provisioning race) pass in `./run.sh test` with the PostgreSQL group on a scratch database of the sandbox server (PostgreSQL 16.15 at postgres-db, `-Diam.test.postgres.url`): 222 tests, 0 failures; 16 skipped in that run, of which `ApplicationPostgresTest` (6) was then converted to the shared configuration and passed 6/6. Host-only pending: `BaselineSchemaPostgresTest` (10, needs `pg_dump` in a container) and a PostgreSQL 18 run (`./run.sh verify`).
+- **Next:** none; the brief moves to `completed/`.

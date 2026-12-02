@@ -3,11 +3,11 @@
 ## Metadata
 - **Owner:** not assigned and Claude Code
 - **Branch:** `main` (no commits yet)
-- **Parent Plan:** [00 Bootstrap](../00-bootstrap.md); [extraction plan](../../plans/iam-sso-extraction-plan.md); master index [README](../README.md)
-- **Canonical References:** [charter](../../docs/00_Project_Charter.md) (confirmed); [processing summary](../../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md); [E00-T01 approval record](../active/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20)
+- **Parent Plan:** [00 Bootstrap](00-bootstrap.md); [extraction plan](../../plans/iam-sso-extraction-plan.md); master index [README](../README.md)
+- **Canonical References:** [charter](../../docs/00_Project_Charter.md) (confirmed); [processing summary](../../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md); [E00-T01 approval record](../completed/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) (APPROVED 2026-11-20); [ADR index](../../adr/INDEX.md)
 - **Prerequisites:** E00-T01 (OD1–OD11 answered 2026-11-20; ready for review)
-- **Status:** ready for review (2026-11-20); ADR-001 approved
+- **Status:** approved (autopilot, user decision 2026-12-02)
 
 ## Objective
 
@@ -50,3 +50,8 @@ Write `.rules/adr/001-stack-and-extraction-model.md` from the user's answers to 
 - **Changes:** ADR-001 status APPROVED with the approval record (§5) and answered Q1–Q4; `INDEX.md`; `CONTEXT.md` §1 runtime baseline and domain list, and the charter, updated as ADR-001 §3 states (the user approved that consequence with the ADR); E00-T03 and E00-T04 prerequisites marked met; roadmap, bootstrap epic, plan, `CLAUDE.md`, `README.md` status lines.
 - **Blockers/Decisions:** none.
 - **Next:** user review; then E00-T04 (confirm the roadmap) or E00-T03 (scaffold), on the user's choice.
+
+### 2026-12-02 (Autopilot review, run 1)
+- **Decision:** approved under the "user decision 2026-12-02" autopilot rule (pre-approved gates, branch `sandbox/main` only).
+- **Verified:** documentation task; ADR-001 approved 2026-11-20 and cited by every later task; all criteria ticked.
+- **Next:** none; the brief moves to `completed/`.

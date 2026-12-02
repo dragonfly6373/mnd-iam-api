@@ -3,7 +3,7 @@
 **Status:** APPROVED (2026-11-20)
 **Date:** 2026-11-20
 **Scope:** whole service: runtime, libraries, package layout, data model, token model, infrastructure, sign-in, cutover
-**Inputs:** [IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md) (input); [E00-T01](../tasks/active/E00-T01-process-iam-sso-sadd.md) findings F1–F16 and the [approval record](../tasks/active/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20) of OD1–OD11; [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md); [extraction plan](../plans/iam-sso-extraction-plan.md)
+**Inputs:** [IAM & SSO SADD](../input/IAM-SSO-SADD-2026-11-20.md) (input); [E00-T01](../tasks/completed/E00-T01-process-iam-sso-sadd.md) findings F1–F16 and the [approval record](../tasks/completed/E00-T01-process-iam-sso-sadd.md#approval-record-2026-11-20) of OD1–OD11; [processing summary](../docs/IAM_SSO_SADD_PROCESSING_SUMMARY.md); [extraction plan](../plans/iam-sso-extraction-plan.md)
 **Related ADRs:** none in this repository. Source-system evidence: store-api ADR-028, 029, 036, 038, 039 (cited as "store-api ADR-NNN").
 **Related tasks:** E00-T02 (this record), E00-T03 (scaffold), E00-T04 (roadmap)
 
