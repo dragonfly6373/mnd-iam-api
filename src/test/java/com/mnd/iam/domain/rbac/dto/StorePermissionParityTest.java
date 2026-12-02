@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** E02-T01: the store permission catalog equals store-api's {@code StorePermission} at {@code d2e6085}. */
+/** E02-T01: the store permission catalog equals store-api's {@code StorePermission} (refreshed in E02-T05, see the fixture header). */
 class StorePermissionParityTest {
 
   static List<String> fixtureLines(String resource) throws IOException {
@@ -24,7 +24,7 @@ class StorePermissionParityTest {
   @Test
   void codesEqualTheSourceCatalogInOrder() throws IOException {
     List<String> expected = fixtureLines("/rbac/store-permissions.txt");
-    assertThat(expected).hasSize(20);
+    assertThat(expected).hasSize(28);
     assertThat(Arrays.stream(StorePermission.values()).map(StorePermission::code).toList())
         .containsExactlyElementsOf(expected);
   }

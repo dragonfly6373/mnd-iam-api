@@ -1,6 +1,6 @@
 # Agent Governance & Continuity Protocol
 
-> **`.rules/RULES.md`**: this copy of [CONTEXT.md](../CONTEXT.md) is for agents that start inside `.rules/`, as in `mnd-store-api/.rules/RULES.md`; its links are relative to `.rules/`. It adds the reference map (§3) and records the directory tree as of E03-T01 (2026-11-21). **If the two files disagree, `CONTEXT.md` governs.** Update this file when `CONTEXT.md` or the verified directory tree changes.
+> **`.rules/RULES.md`**: this copy of [CONTEXT.md](../CONTEXT.md) is for agents that start inside `.rules/`, as in `mnd-store-api/.rules/RULES.md`; its links are relative to `.rules/`. It adds the reference map (§3) and records the directory tree as of E03-T04 (2026-12-02). **If the two files disagree, `CONTEXT.md` governs.** Update this file when `CONTEXT.md` or the verified directory tree changes.
 
 Adapted on 2026-11-20 from the `mnd-store-api` protocol. The charter below was confirmed on 2026-11-20 by the E00-T01 decisions OD1–OD11 ([charter](docs/00_Project_Charter.md)); library versions and the domain list are fixed by [ADR-001](adr/001-stack-and-extraction-model.md) (approved 2026-11-20).
 
@@ -68,21 +68,24 @@ mnd-iam-api/
 |   |                 #   config/logging, config/security (the last, deny-by-default chain; E03-T01)
 |   |-- health/       # Health probes, independent of domains
 |   `-- domain/       # identity, authentication, sso, rbac, mfa, apikey (ADR-001 D12)
-|                     #   sso: config (chain 1), repository (client, authorization, digest stores), service (issuer check)
+|                     #   sso: config (chain 1, tokens, CORS), repository (client, authorization, digest, signing-key stores),
+|                     #        service (issuer check, signing keys, client policy)
+|                     #   authentication: config (chain 2), service (federated sign-in), api (sign-in page)
 |-- src/main/resources/
 |   |-- application.properties, application-prod.properties
-|   |-- logback-spring.xml
+|   |-- logback-spring.xml, templates/ (Thymeleaf sign-in page; E03-T03)
 |   `-- db/migration/ # Flyway SQL: V001-V006 baseline from store-api (E01-T01), then this repo's own
-|                     #   (V007 store directory, E01-T03; V008 authorization server, E03-T01)
+|                     #   (V007 store directory, E01-T03; V008 authorization server, E03-T01; V009 signing keys, E03-T02; V010 Spring Session, E03-T03; V011 refresh-token rotation, E03-T04)
 |-- src/test/java/com/mnd/iam/    # Tests: architecture (boundary), testsupport (LogCapture), ...
 |-- src/test/java/com/mnd/archfixture/  # Boundary-rule fixtures (good/bad), outside the scanned package
 |-- src/test/resources/schema-parity/   # Expected store-api IAM schema snapshot and table list
 |-- src/test/resources/config/          # Test-only issuer and token digest key (E03-T01); never used outside tests
 |-- tools/schema-parity/          # Regenerates the snapshot from store-api's migrations (Docker)
+|-- tools/rbac-parity/            # Regenerates the store permission fixtures from store-api's source (E02-T05)
 `-- .rules/           # Governance, specs, decisions, and work tracking (see below)
 ```
 
-Scaffold delivered by E00-T03 (2026-11-20); tree last verified after E03-T01 (2026-11-21). Update this tree after each verified package move.
+Scaffold delivered by E00-T03 (2026-11-20); tree last verified after E03-T04 and E02-T05 (2026-12-02). Update this tree after each verified package move.
 
 ### `.rules/` Structure
 

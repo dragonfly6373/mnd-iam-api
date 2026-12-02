@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** E02-T01: the default role templates equal store-api's {@code DefaultStoreRoles} at {@code d2e6085}. */
+/** E02-T01: the default role templates equal store-api's {@code DefaultStoreRoles} (refreshed in E02-T05, see the fixture header). */
 class DefaultStoreRolesParityTest {
 
   private final DefaultStoreRoles defaults = new DefaultStoreRoles();

@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * The code-defined store permission catalog (store-api ADR-028 §3.1, ADR-038 D4), copied from
- * store-api {@code StorePermission} at {@code d2e6085}. Consumers check these codes, never role ids.
+ * store-api {@code StorePermission} at {@code d2e6085} and refreshed to 28 codes on 2026-12-02 (E02-T05, see the fixture header). Consumers check these codes, never role ids.
  *
  * <p>Codes are append-only and must stay equal to the source's: {@code StorePermissionParityTest}
  * compares them with {@code src/test/resources/rbac/store-permissions.txt}. Removing or renaming a
@@ -86,7 +86,30 @@ public enum StorePermission {
    * in the store or a membership in one of its groups). Fields beyond the D7 base set follow the
    * store's customer field policy; contact fields also need {@link #CUSTOMER_CONTACT_READ}.
    */
-  CUSTOMER_READ("customer.read");
+  CUSTOMER_READ("customer.read"),
+  /** Booking module (store-api ADR-043, E02-T17): read the store's bookings, slots, and capacity. */
+  BOOKING_READ("booking.read"),
+  /** Booking module (ADR-043): create and change the store's bookable services, slots, and bookings. */
+  BOOKING_MANAGE("booking.manage"),
+  /** Local market (ADR-047, E02-T18): read the stall and cluster data the store's stalls can see. */
+  LOCALMARKET_READ("localmarket.read"),
+  /** Local market (ADR-047): manage the store's stalls and their listings. */
+  LOCALMARKET_MANAGE("localmarket.manage"),
+  /**
+   * ADR-052 D3 (E02-T22): write prices and price lists. Prices are shared across stores, so a write
+   * changes them for every store; defaults grant it to {@code owner} only.
+   */
+  PRICING_MANAGE("pricing.manage"),
+  /** ADR-038 (E02-T19 area): act on orders (not only read them). Defaults grant it to {@code owner} and {@code manager}. */
+  ORDER_MANAGE("order.manage"),
+  /**
+   * ADR-038 D4, D6, D8 (E02-T19): manage publishable API keys and their sales-channel links from the
+   * store's staff routes. Never reaches a secret key (D8). Defaults grant it to {@code owner} only.
+   */
+  STORE_API_KEYS_MANAGE("store.api_keys.manage"),
+  /** Promotions (store-api E02-T20 area): manage promotions and campaigns. Defaults grant it to {@code owner} only. */
+  PROMOTION_MANAGE("promotion.manage");
+
 
   private final String code;
 
