@@ -44,6 +44,7 @@ public class SignInSecurityConfiguration {
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers(LOGIN_PAGE, "/oauth2/authorization/**", LOGIN_PAGE + "/oauth2/code/**").permitAll()
             .requestMatchers(MfaStepGateFilter.MFA_PAGE).authenticated()
+            .requestMatchers(MfaStepGateFilter.DEVICE_PAGE, MfaStepGateFilter.DEVICE_PAGE + "/send").authenticated()
             .anyRequest().denyAll())
         .formLogin(form -> form.disable())
         .httpBasic(basic -> basic.disable())

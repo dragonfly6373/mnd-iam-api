@@ -34,6 +34,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.ExceptionTranslationFilter;
 import com.mnd.iam.domain.authentication.config.MfaStepGateFilter;
 import com.mnd.iam.domain.mfa.service.MfaStatusContract;
+import com.mnd.iam.domain.mfa.service.TrustedDeviceContract;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
@@ -71,7 +72,7 @@ public class AuthorizationServerConfiguration {
   @Order(1)
   SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings,
       RegisteredClientRepository registeredClients, UserInfoMapper userInfoMapper,
-      TokenRevocationContract revocation, MfaStatusContract mfa) {
+      TokenRevocationContract revocation, MfaStatusContract mfa, TrustedDeviceContract devices) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
       http.securityMatcher(new AndRequestMatcher(server.getEndpointsMatcher(), new NegatedRequestMatcher(disabled)));
@@ -89,7 +90,7 @@ public class AuthorizationServerConfiguration {
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints))));
     });
     // A person with an enabled TOTP factor passes the MFA page before a code is issued (E04-T01, ADR-004).
-    http.addFilterBefore(new MfaStepGateFilter(mfa, settings.getAuthorizationEndpoint()), ExceptionTranslationFilter.class);
+    http.addFilterBefore(new MfaStepGateFilter(mfa, devices, settings.getAuthorizationEndpoint()), ExceptionTranslationFilter.class);
     http.cors(withDefaults());
     http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
     // UserInfo and logout read this service's own access tokens.

@@ -1,7 +1,9 @@
 package com.mnd.iam.domain.authentication.config;
 
 import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
+import com.mnd.iam.domain.mfa.dto.DeviceCheck;
 import com.mnd.iam.domain.mfa.service.MfaStatusContract;
+import com.mnd.iam.domain.mfa.service.TrustedDeviceContract;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,12 +31,17 @@ public final class MfaStepGateFilter extends OncePerRequestFilter {
 
   private static final Logger log = LoggerFactory.getLogger(MfaStepGateFilter.class);
 
+  /** The new-device page of chain 2 (E04-T04). */
+  public static final String DEVICE_PAGE = "/login/device";
+
   private final MfaStatusContract mfa;
+  private final TrustedDeviceContract devices;
   private final String authorizationPath;
   private final RequestCache requests = new HttpSessionRequestCache();
 
-  public MfaStepGateFilter(MfaStatusContract mfa, String authorizationPath) {
+  public MfaStepGateFilter(MfaStatusContract mfa, TrustedDeviceContract devices, String authorizationPath) {
     this.mfa = mfa;
+    this.devices = devices;
     this.authorizationPath = authorizationPath;
   }
 
@@ -48,13 +55,31 @@ public final class MfaStepGateFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication instanceof OAuth2AuthenticationToken token && token.isAuthenticated()
-        && SignedInIdentity.isSignedIn(token.getPrincipal())
-        && !SignedInIdentity.hasTotp(token.getAuthorities())
-        && mfa.hasEnabledFactor(SignedInIdentity.authIdentityId(token.getPrincipal()))) {
-      requests.saveRequest(request, response);
-      log.info("auth.mfa.required");
-      response.sendRedirect(request.getContextPath() + MFA_PAGE);
-      return;
+        && SignedInIdentity.isSignedIn(token.getPrincipal()) && !SignedInIdentity.hasTotp(token.getAuthorities())) {
+      String identity = SignedInIdentity.authIdentityId(token.getPrincipal());
+      if (mfa.hasEnabledFactor(identity)) {
+        requests.saveRequest(request, response);
+        log.info("auth.mfa.required");
+        response.sendRedirect(request.getContextPath() + MFA_PAGE);
+        return;
+      }
+      // No factor: the new-device check (ADR-029 D1, D2). A TOTP step satisfies it, so it never runs after one.
+      String presented = DeviceCookie.read(request);
+      DeviceCheck check = devices.check(identity, presented, request.getHeader("User-Agent"));
+      switch (check.outcome()) {
+        case TRUSTED -> {
+          if (presented != null) {
+            DeviceCookie.write(request, response, presented);
+          }
+        }
+        case REGISTERED -> DeviceCookie.write(request, response, check.newDeviceToken());
+        case CHALLENGE_REQUIRED -> {
+          requests.saveRequest(request, response);
+          log.info("auth.device.required");
+          response.sendRedirect(request.getContextPath() + DEVICE_PAGE);
+          return;
+        }
+      }
     }
     chain.doFilter(request, response);
   }

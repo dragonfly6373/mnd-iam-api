@@ -24,6 +24,8 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `POST` | `/auth/phone-verification` | person | body `{phoneNumber, kind: ACCOUNT or CONTACT}`, header `X-Step-Up-Token` (an `ACCOUNT_PHONE_CHANGE` proof, needed only to replace a verified account phone); sends a code (Zalo); `400` not a Vietnamese mobile, `403 STEP_UP_REQUIRED`, `409` already the account phone, `429`, `503` (E04-T03) |
 | `POST` | `/auth/phone-verification/completion` | person | body `{challengeId, code}`; records the phone; an account phone replaces the old one, revokes trusted devices and (for a replacement) all tokens; `409` when another identity owns it |
 | `POST` | `/system/phone-verification/lookup` | machine | scope `iam.phone_verification.read`; body `{authIdentityId, phoneNumber, kind}`; answers `{verified, phone{verificationId, phoneNumber, kind, verifiedAt}}` |
+| `GET` | `/auth/devices` | person | the caller's active trusted devices (no token, no hash) (E04-T04) |
+| `DELETE` | `/auth/devices/{deviceId}` | person | revokes one of the caller's devices; `404` for an unknown or another identity's device |
 | `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
 | `POST` | `/auth/mfa/enrollment/confirmation` | person | body `{factorId, code}`; enables the factor, returns ten recovery codes once; `410` after 10 minutes |
 | `POST` | `/auth/mfa/recovery-codes/rotation` | person | needs an enabled factor; returns ten fresh codes once |

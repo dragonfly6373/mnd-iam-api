@@ -87,6 +87,8 @@ public class RestApiSecurityConfiguration {
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STEP_UP_CONSUME_SCOPE)))
+        .requestMatchers(HttpMethod.GET, "/auth/devices").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.DELETE, "/auth/devices/*").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/phone-verification", "/auth/phone-verification/completion")
             .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/system/phone-verification/lookup")

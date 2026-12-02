@@ -27,6 +27,12 @@ public final class BrowserSession {
     }
   }
 
+  /** The value of a cookie the browser holds for this URL, or null. */
+  public String cookie(String url, String name) {
+    return ((CookieManager) client.cookieHandler().orElseThrow()).getCookieStore().get(URI.create(url)).stream()
+        .filter(cookie -> cookie.getName().equals(name)).map(java.net.HttpCookie::getValue).findFirst().orElse(null);
+  }
+
   /** POST a form with this browser's cookies (the page's CSRF token must be part of the body). */
   public HttpResponse<String> submit(String url, String body) {
     try {
