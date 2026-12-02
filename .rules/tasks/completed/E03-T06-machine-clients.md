@@ -24,7 +24,7 @@
 - [x] Client creation and secret rotation are `NOTICE` audit events on `audit.sso.machine_client`, without the secret (asserted); the old secret fails at once with `invalid_client`.
 - [x] Scopes outside the registration are refused (`invalid_scope`).
 - [x] Boundary and logging: `sso` uses only `rbac.service.StoreDirectory`; no secret logged (asserted).
-- [x] Build: PostgreSQL group on a scratch database (PostgreSQL 16); `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: PostgreSQL group on a scratch database (PostgreSQL 16); `./run.sh verify` on PostgreSQL 18: PASSED on host (see the 2026-12-02 run 3 ledger entry).
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 2)
@@ -32,3 +32,6 @@
 - **Changes:** `sso.service.{MachineClientContract, MachineClientService}`, `sso.dto.MachineClientCredentials`, `TokenClaimsCustomizer` (machine branch), `TokenClaimsContract.CLAIMS_VERSION`; claims contract section 2 and 6 updated.
 - **Blockers/Decisions:** OD1 and OD3 need user confirmation.
 - **Next:** E03-T07 (revocation and logout) and E03-T08 (REST chain).
+
+### 2026-12-02 (autopilot run 3, host evidence)
+- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The ASSUMPTION markers of this task are not confirmed and stay.

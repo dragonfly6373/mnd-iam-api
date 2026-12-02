@@ -25,7 +25,7 @@ The `rbac` platform-role service slice: `PlatformPermission` (15 codes) and `Def
 - [x] Grant and revoke: caller check first (`403`), subset guard, staff target (`404`), step-up consumed only on a real change, replay consumes nothing, last manager `409` with rollback, two concurrent revokes leave one manager.
 - [x] Boundary test green (`./run.sh test`, architecture group).
 - [x] Logging: `NOTICE` audit on grant, revoke, and template sync (asserted); `WARNING` on a platform-permission denial, a refused step-up, and a bootstrap admin without MFA (asserted); no proof or email logged (asserted).
-- [x] Build: PostgreSQL group on a scratch database of the sandbox PostgreSQL 16 (`-Diam.test.postgres.url`), see the ledger. `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: PostgreSQL group on a scratch database of the sandbox PostgreSQL 16 (`-Diam.test.postgres.url`), see the ledger. `./run.sh verify` on PostgreSQL 18: PASSED on host (see the 2026-12-02 run 3 ledger entry).
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 2)
@@ -34,3 +34,6 @@ The `rbac` platform-role service slice: `PlatformPermission` (15 codes) and `Def
 - **Changes:** `rbac.{dto,model,repository,service}` platform classes; `mfa.{dto.StepUpAction, model.AuthMfaFactor, repository.AuthMfaFactorRepository, service.{StepUpContract, UnavailableStepUpService, MfaStatusContract, MfaStatusService}}`; fixtures `src/test/resources/rbac/{platform-permissions,default-platform-roles}.txt`; tests `PlatformRolePostgresTest`, `UnavailableStepUpServiceTest`, two parity tests. No migration.
 - **Blockers/Decisions:** OD1 to OD3 need user confirmation. Handoffs: E02-T03 (public resolution contract over `PlatformPermissionResolver`), E03-T08 (routes), E04-T05 (replace `UnavailableStepUpService`).
 - **Next:** E02-T03.
+
+### 2026-12-02 (autopilot run 3, host evidence)
+- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The ASSUMPTION markers of this task are not confirmed and stay.

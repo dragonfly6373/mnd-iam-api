@@ -22,7 +22,7 @@
 - [x] Platform codes only with an active staff user and an enabled MFA factor.
 - [x] API-key principals get `403`: enforced at the route (E03-T08); the contract takes only an auth identity id.
 - [x] Logging: `INFO rbac.permissions.resolved` with counts only (asserted); no codes or emails in the line (asserted).
-- [x] Build: PostgreSQL group on a scratch database (PostgreSQL 16); `./run.sh verify` on PostgreSQL 18: host-only pending.
+- [x] Build: PostgreSQL group on a scratch database (PostgreSQL 16); `./run.sh verify` on PostgreSQL 18: PASSED on host (see the 2026-12-02 run 3 ledger entry).
 
 ## Session Notes & Progress Ledger
 ### 2026-12-02 (Session 1, autopilot run 2)
@@ -30,3 +30,6 @@
 - **Changes:** `rbac.dto.ResolvedPermissions`, `rbac.service.{PermissionResolutionContract, PermissionResolutionService}`, `StoreRoleRepository.findStorePermissionsHeld`, `UserLookupContract.hasDeletedUserProfile` (+ service, repository), test `PermissionResolutionPostgresTest`.
 - **Blockers/Decisions:** OD1 needs user confirmation.
 - **Next:** E03-T05.
+
+### 2026-12-02 (autopilot run 3, host evidence)
+- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The ASSUMPTION markers of this task are not confirmed and stay.
