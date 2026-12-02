@@ -55,6 +55,7 @@ public class RestApiSecurityConfiguration {
   static final String STORE_DIRECTORY_SCOPE = "SCOPE_iam.store_directory.write";
   static final String STEP_UP_CONSUME_SCOPE = "SCOPE_iam.step_up.consume";
   static final String PHONE_VERIFICATION_READ_SCOPE = "SCOPE_iam.phone_verification.read";
+  static final String API_KEY_INTROSPECT_SCOPE = "SCOPE_iam.api_keys.introspect";
 
   private static final Logger log = LoggerFactory.getLogger(RestApiSecurityConfiguration.class);
 
@@ -95,6 +96,14 @@ public class RestApiSecurityConfiguration {
         .requestMatchers(HttpMethod.DELETE, "/auth/devices/*").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/phone-verification", "/auth/phone-verification/completion")
             .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/system/api-keys/introspection")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(API_KEY_INTROSPECT_SCOPE)))
+        .requestMatchers(HttpMethod.GET, "/system/api-keys/*/active-publishable")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(API_KEY_INTROSPECT_SCOPE)))
         .requestMatchers(HttpMethod.POST, "/system/phone-verification/lookup")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),

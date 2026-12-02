@@ -27,6 +27,9 @@ public interface MachineClientContract {
   /** The scope a downstream service uses for {@code POST /system/phone-verification/lookup} (E04-T03; ASSUMPTION: name). */
   String SCOPE_PHONE_VERIFICATION_READ = "iam.phone_verification.read";
 
+  /** The scope a downstream service uses for {@code /system/api-keys/**} (E05-T02, plan P5-A; ASSUMPTION: name). */
+  String SCOPE_API_KEY_INTROSPECT = "iam.api_keys.introspect";
+
   /**
    * Registers a service client (grant {@code client_credentials}, scopes as given).
    *

@@ -1,6 +1,8 @@
 package com.mnd.iam.domain.apikey.service;
 
+import com.mnd.iam.domain.apikey.dto.ApiKeyIntrospection;
 import com.mnd.iam.domain.apikey.dto.ApiKeyPrincipal;
+import com.mnd.iam.domain.apikey.dto.CredentialSource;
 import com.mnd.iam.domain.apikey.dto.ApiKeyType;
 import com.mnd.iam.domain.apikey.dto.ApiKeyView;
 import com.mnd.iam.domain.apikey.dto.CreatedApiKey;
@@ -45,4 +47,11 @@ public interface ApiKeyContract {
    * It does not authenticate a credential and does not touch {@code last_used_at}.
    */
   boolean isActivePublishableKey(String keyId);
+
+  /**
+   * Introspection for a downstream service (plan P5-A): validates the credential like {@link #authenticate} and applies the
+   * ADR-053 header rule (a secret key found in {@code X-API-Key} is refused with the reason {@code invalidApiKeyHeader}).
+   * A missing source means {@link CredentialSource#BEARER}.
+   */
+  ApiKeyIntrospection introspect(String credential, CredentialSource source);
 }

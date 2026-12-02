@@ -93,7 +93,7 @@ class RestRouteMatrixPostgresTest {
     String person = person();
     MachineClientCredentials client = machines.registerServiceClient("test", "matrix-" + UUID.randomUUID(),
         Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, MachineClientContract.SCOPE_STEP_UP_CONSUME,
-            MachineClientContract.SCOPE_PHONE_VERIFICATION_READ));
+            MachineClientContract.SCOPE_PHONE_VERIFICATION_READ, MachineClientContract.SCOPE_API_KEY_INTROSPECT));
     String machine = machine(client);
     String creator = "ident_" + UUID.randomUUID();
     jdbc.update("INSERT INTO auth_identity (id) VALUES (?)", creator);
@@ -115,6 +115,11 @@ class RestRouteMatrixPostgresTest {
       HttpResponse<String> passed = call(route.method(), path, right);
       boolean chainChallenge = passed.statusCode() == 401 && passed.headers().firstValue("WWW-Authenticate").isPresent();
       assertThat(chainChallenge).as(label + " right kind passes the chain (a service-level 401 has no challenge header)").isFalse();
+      if (!route.caller().equals("person")) {
+        // Machine and key routes have no service-level 403: the scope or authority must satisfy the chain.
+        assertThat(passed.statusCode() == 403 && passed.body().contains("\"message\":\"Forbidden\"")).as(label
+            + " right kind and scope is not refused by the chain: " + passed.body()).isFalse();
+      }
     }
   }
 
@@ -143,7 +148,9 @@ class RestRouteMatrixPostgresTest {
   private String machine(MachineClientCredentials client) throws Exception {
     String basic = Base64.getEncoder().encodeToString((client.clientId() + ":" + client.clientSecret()).getBytes());
     HttpResponse<String> response = BrowserSession.postForm("http://localhost:" + port + "/oauth2/token",
-        "grant_type=client_credentials&scope=" + MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, "Authorization",
+        "grant_type=client_credentials&scope=" + String.join("+", MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE,
+            MachineClientContract.SCOPE_STEP_UP_CONSUME, MachineClientContract.SCOPE_PHONE_VERIFICATION_READ,
+            MachineClientContract.SCOPE_API_KEY_INTROSPECT), "Authorization",
         "Basic " + basic);
     Map<String, Object> body = json.readValue(response.body(), new TypeReference<>() {});
     return (String) body.get("access_token");

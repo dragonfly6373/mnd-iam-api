@@ -5,7 +5,9 @@ import com.mnd.iam.common.exception.ForbiddenException;
 import com.mnd.iam.common.exception.ResourceNotFoundException;
 import com.mnd.iam.common.logging.AuditLoggers;
 import com.mnd.iam.common.logging.LogSafe;
+import com.mnd.iam.domain.apikey.dto.ApiKeyIntrospection;
 import com.mnd.iam.domain.apikey.dto.ApiKeyPrincipal;
+import com.mnd.iam.domain.apikey.dto.CredentialSource;
 import com.mnd.iam.domain.apikey.dto.ApiKeyType;
 import com.mnd.iam.domain.apikey.dto.ApiKeyView;
 import com.mnd.iam.domain.apikey.dto.CreatedApiKey;
@@ -24,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,9 +56,13 @@ class ApiKeyService implements ApiKeyContract {
   private final ApiKeyRepository keys;
   private final UserLookupContract identities;
 
-  ApiKeyService(ApiKeyRepository keys, UserLookupContract identities) {
+  private final long cacheTtlSeconds;
+
+  ApiKeyService(ApiKeyRepository keys, UserLookupContract identities,
+      @Value("${iam.api-keys.introspection-cache-ttl:PT1M}") java.time.Duration cacheTtl) {
     this.keys = keys;
     this.identities = identities;
+    this.cacheTtlSeconds = Math.max(0, cacheTtl.toSeconds());
   }
 
   @Override
@@ -151,6 +158,21 @@ class ApiKeyService implements ApiKeyContract {
     return keys.findByIdAndDeletedAtIsNull(keyId.trim())
         .filter(key -> ApiKeyType.PUBLISHABLE.stored().equals(key.getType()) && key.getRevokedAt() == null)
         .map(key -> identities.isActiveAuthIdentity(key.getCreatedBy())).orElse(false);
+  }
+
+  @Override
+  @Transactional
+  public ApiKeyIntrospection introspect(String credential, CredentialSource source) {
+    Optional<ApiKeyPrincipal> principal = authenticate(credential);
+    if (principal.isEmpty()) {
+      return ApiKeyIntrospection.inactive(null, cacheTtlSeconds);
+    }
+    ApiKeyPrincipal key = principal.get();
+    if (source == CredentialSource.API_KEY_HEADER && key.type() == ApiKeyType.SECRET) {
+      log.warn("apikey.introspection.rejected reason=invalidApiKeyHeader key={}", LogSafe.id(key.keyId()));
+      return ApiKeyIntrospection.inactive("invalidApiKeyHeader", cacheTtlSeconds);
+    }
+    return new ApiKeyIntrospection(true, key.keyId(), key.type(), key.creatorId(), null, cacheTtlSeconds);
   }
 
   private static void reject(String reason, String keyId) {
