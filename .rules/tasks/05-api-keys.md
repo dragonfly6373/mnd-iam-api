@@ -25,3 +25,4 @@ The `apikey` domain with the source system's behavior: publishable and secret ke
 - **2026-11-20:** epic drafted from the extraction plan. Not started.
 - **2026-11-20:** E00-T04 review against ADR-001: E05-T01 needs E03-T08.
 - **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
+- **Amendments (2026-12-02, [drift inventory](../docs/STORE_API_IAM_DRIFT_2026-12-02.md) §2.5):** E05-T02 exposes the ADR-053 header decision table (publishable key only in `X-API-Key`; a person's bearer wins; a secret key in the header is `401 invalidApiKeyHeader`); E05-T03 uses `store.api_keys.manage` (ADR-038 D6).

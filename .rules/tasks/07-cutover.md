@@ -27,3 +27,4 @@ Move every client and service from store-api's in-process IAM to `mnd-iam-api` w
 - **2026-11-20:** epic drafted from the extraction plan. Not started.
 - **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
 - **2026-11-21:** ADR-003 approved: E07-T01 gains the store-api store-lifecycle push; E07-T02 copies stores into `store_directory`.
+- **Amendments (2026-12-02, [drift inventory](../docs/STORE_API_IAM_DRIFT_2026-12-02.md)):** E07-T01 also lists the store-api items of §4; **E07-T02 needs E01-T04 and E02-T05** (V062 constraint and the 28-code store catalog) before any copy. E06-T01 documents `iam.cors.allowed-origins`, `iam.self-registration.enabled`, and `iam.otp.local-sink.enabled` (`06-operations.md`).

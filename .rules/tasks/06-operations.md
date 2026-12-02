@@ -27,3 +27,4 @@ Cross-cutting work that runs beside E01–E05: configuration and secrets, the er
 - **2026-11-20:** epic drafted from the extraction plan. Not started.
 - **2026-11-20:** E00-T04 review against ADR-001: E06-T04 names PostgreSQL 18.
 - **2026-11-20:** roadmap confirmed by the user (E00-T04). No task activated.
+- **Amendment (2026-12-02):** E06-T01 also covers `iam.cors.allowed-origins` (empty by default), `iam.self-registration.enabled` (`false`), `iam.otp.local-sink.enabled` (`false`, refused with `prod`); see the [drift inventory](../docs/STORE_API_IAM_DRIFT_2026-12-02.md).
