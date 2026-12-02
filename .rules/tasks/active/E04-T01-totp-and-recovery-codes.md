@@ -1,0 +1,36 @@
+# E04-T01 TOTP and Recovery Codes
+
+## Metadata
+- **Owner:** not assigned and Claude (autopilot run 3)
+- **Branch:** sandbox/main
+- **Parent Plan:** [04-mfa-otp-step-up](../04-mfa-otp-step-up.md); master index [README](../README.md)
+- **Canonical References:** store-api SAD §12 (reference copy `.rules/reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md`); [route matrix](../../docs/02-4_SAD_REST_Route_Matrix.md)
+- **Source evidence (read-only, named by this brief):** `../mnd-store-api` `modules/iam/service/MfaService.java` (metadata keys, AES-GCM format, TOTP loop, lockout, recovery-code hashing), `model/AuthMfaFactor.java` (`metadata` column)
+- **Prerequisites:** E03-T03, E03-T08 (done)
+- **Status:** service slice and enrollment routes approved (autopilot, user decision 2026-12-02); the sign-in step stays open (see OD3)
+
+## Objective
+`mfa.service.TotpContract`: enrollment, confirmation, recovery codes (ten, 128-bit, SHA-256 hashes), login verification (one TOTP or one recovery code), step-up TOTP check, lockout; routes `POST /auth/mfa/enrollment`, `/enrollment/confirmation`, `/recovery-codes/rotation`. Stored in store-api's exact format (metadata JSON keys, `iv.ciphertext` AES-256-GCM under SHA-256 of `IAM_MFA_ENCRYPTION_SECRET`, recovery hash = Base64url(SHA-256(normalized code))) so factors copied by E07-T02 keep working. Excluded: the MFA step inside the sign-in flow and `amr`/`acr` on tokens (OD3), `POST /auth/mfa`, MFA reset (E04-T06), step-up proofs (E04-T05).
+
+## Decisions
+- **OD1.** `iam.mfa.encryption-secret` (`IAM_MFA_ENCRYPTION_SECRET`, at least 32 bytes) keeps store-api's name and derivation; without it enrollment and verification answer `503`.
+- **OD2 (parity, recorded).** After five failures the factor is locked for 15 minutes; a failure after the lock expired locks again at once (the failure count only resets on success), as in store-api.
+- **OD3 (ASSUMPTION, needs user confirmation).** The MFA step of sign-in (chain 2: after the federated sign-in, an identity with an enabled factor must present a code before the session counts as `mfa`; `amr` claim and `mfa_enabled` semantics at token issue) is a product and security-flow choice the sources do not settle for this issuer (store-api issued its own challenge token). Not built; `TotpContract.verifyLogin` is ready for it. Until then platform permissions rely on `MfaStatusContract.hasEnabledFactor` (ADR-036), not on a per-session MFA proof.
+- **OD4.** New common exceptions `UnauthorizedException` (`401`) and `GoneException` (`410`).
+
+## Acceptance Criteria
+- [x] Replayed TOTP code and older counters rejected; one step of drift accepted; RFC 6238 vectors (`TotpCodecTest`).
+- [x] Concurrent use of one recovery code consumes it once (`TotpServicePostgresTest`).
+- [x] Secrets encrypted with AES-GCM; secret, URI, and codes only in the enrollment response, redacted in `toString`, never logged (asserted).
+- [x] Five failures lock for 15 minutes (`WARNING auth.mfa.locked`, audit `audit.mfa.factor`); enrollment and rotation are `NOTICE`.
+- [x] Enabled factor cannot be re-enrolled (`409`); expired enrollment `410` and replaceable.
+- [x] Routes in the matrix and covered by `RestRouteMatrixPostgresTest`.
+- [ ] TOTP as a step in the sign-in flow; `amr`/`acr` on success (OD3, open).
+- [x] Build: full `./run.sh test` on scratch `app_test` (PostgreSQL 16): 375 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only); `./run.sh verify` on PostgreSQL 18: host-only pending.
+
+## Session Notes & Progress Ledger
+### 2026-12-02 (Session 1, autopilot run 3)
+- **Verified:** `TotpCodecTest` 5, `TotpServicePostgresTest` 10, `RestRouteMatrixPostgresTest` 2 on scratch `app_test` (PostgreSQL 16).
+- **Changes:** `mfa.{service.TotpContract/Service/Codec, repository.TotpFactorRepository, dto.TotpEnrollment/RecoveryCodes/TotpConfirmationRequest, api.MfaEnrollmentController}`, `common.exception.{UnauthorizedException, GoneException}`, `iam.mfa.encryption-secret`, `.env.example`, route matrix.
+- **Blockers/Decisions:** OD3 needs the user (sign-in flow design); OD2 parity note.
+- **Next:** E04-T02 (OTP engine; Zalo ZNS needs provider credentials, a stub adapter and the outbox can be built) or E02-T04.

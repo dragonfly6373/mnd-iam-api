@@ -16,6 +16,9 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `GET` | `/system/iam/platform-roles` | person | `platform.roles.grant` (effective: active staff, MFA) |
 | `POST` | `/system/iam/platform-roles/{roleId}/assignments` | person | `platform.roles.grant` and a `PLATFORM_ROLE_CHANGE` proof in `X-Step-Up-Token` (refused until E04-T05) |
 | `DELETE` | `/system/iam/platform-roles/{roleId}/assignments/{userId}` | person | the same |
+| `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
+| `POST` | `/auth/mfa/enrollment/confirmation` | person | body `{factorId, code}`; enables the factor, returns ten recovery codes once; `410` after 10 minutes |
+| `POST` | `/auth/mfa/recovery-codes/rotation` | person | needs an enabled factor; returns ten fresh codes once |
 | `PUT` | `/system/store-directory/{storeId}` | machine | scope `iam.store_directory.write` (store-api's client, ADR-003 D5); body `{status, changedAt}` |
 
 ## Not routed yet
@@ -24,6 +27,6 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | --- | --- | --- |
 | `/keys/**` | E05-T01 | denied (`403`); API-key authentication joins through `RestApiChainCustomizer` |
 | `/invites/**` | E02-T04 | denied |
-| `/auth/**` (MFA, OTP, step-up) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
+| `/auth/**` except the three MFA enrollment routes above (`POST /auth/mfa` sign-in step, OTP, step-up) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
 
 Operator routes for machine-client provisioning (`MachineClientContract`) and signing-key operations (`SigningKeyContract`) are **not** routed: no platform permission is assigned to them and the 15 platform codes are a parity copy of store-api's (adding one is a store-api change). They stay runbook-only; deciding the permission is open (E03-T06 OD1).

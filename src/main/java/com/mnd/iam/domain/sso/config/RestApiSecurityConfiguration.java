@@ -76,6 +76,8 @@ public class RestApiSecurityConfiguration {
         .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**")
             .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/auth/mfa/enrollment", "/auth/mfa/enrollment/confirmation",
+            "/auth/mfa/recovery-codes/rotation").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.PUT, "/system/store-directory/*")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),

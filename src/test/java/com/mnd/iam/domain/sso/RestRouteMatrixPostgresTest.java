@@ -100,18 +100,24 @@ class RestRouteMatrixPostgresTest {
       String right = route.caller().equals("person") ? person : machine;
       String wrong = route.caller().equals("person") ? machine : person;
       assertThat(status(route.method(), path, wrong)).as(label + " wrong kind").isEqualTo(403);
-      // The right kind passes the chain: the answer is the service's (200, 201, 204, 400, 403, 404, 409 ...), never 401.
-      assertThat(status(route.method(), path, right)).as(label + " right kind").isNotEqualTo(401);
+      // The right kind passes the chain: the answer is the service's (200 ... 409, or its own 401 for a bad code).
+      HttpResponse<String> passed = call(route.method(), path, right);
+      boolean chainChallenge = passed.statusCode() == 401 && passed.headers().firstValue("WWW-Authenticate").isPresent();
+      assertThat(chainChallenge).as(label + " right kind passes the chain (a service-level 401 has no challenge header)").isFalse();
     }
   }
 
   private int status(String method, String path, String token) throws Exception {
+    return call(method, path, token).statusCode();
+  }
+
+  private HttpResponse<String> call(String method, String path, String token) throws Exception {
     HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
         .method(method, HttpRequest.BodyPublishers.ofString("{}")).header("Content-Type", "application/json");
     if (token != null) {
       request.header("Authorization", "Bearer " + token);
     }
-    return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+    return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
   }
 
   private String person() {
