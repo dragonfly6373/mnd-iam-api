@@ -76,4 +76,11 @@ class UserLookupService implements UserLookupContract {
     log.info("identity.userLookup.identityChecked identity={} active={}", LogSafe.id(authIdentityId), active);
     return active;
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean hasDeletedUserProfile(String userId) {
+    log.debug("identity.userLookup.deletedProfile.start user={}", LogSafe.id(userId));
+    return userId != null && !userId.isBlank() && users.existsByIdAndDeletedAtIsNotNull(userId);
+  }
 }

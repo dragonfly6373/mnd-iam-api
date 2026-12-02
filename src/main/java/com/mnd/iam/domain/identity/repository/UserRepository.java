@@ -13,4 +13,6 @@ public interface UserRepository extends SoftDeleteRepository<User, String> {
   List<String> findActiveIdsByEmailIgnoreCase(@Param("email") String email);
 
   boolean existsByIdAndDeletedAtIsNull(String id);
+
+  boolean existsByIdAndDeletedAtIsNotNull(String id);
 }

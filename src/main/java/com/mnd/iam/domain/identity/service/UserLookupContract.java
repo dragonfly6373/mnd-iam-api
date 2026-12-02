@@ -24,4 +24,10 @@ public interface UserLookupContract {
    * "Assignment identity").
    */
   boolean isActiveAuthIdentity(String authIdentityId);
+
+  /**
+   * Whether a {@code user} profile exists for {@code userId} and is soft-deleted; false for a blank id or no
+   * profile. A deleted profile holds no store permissions (store-api resolution); an identity with no profile keeps them.
+   */
+  boolean hasDeletedUserProfile(String userId);
 }

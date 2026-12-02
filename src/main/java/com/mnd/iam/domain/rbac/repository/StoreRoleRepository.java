@@ -47,4 +47,26 @@ public interface StoreRoleRepository extends SoftDeleteRepository<StoreRole, Str
       + "and role.deletedAt is null "
       + "and permission.deletedAt is null")
   List<String> findPermissionCodesHeld(@Param("userId") String userId, @Param("storeId") String storeId);
+
+  /**
+   * Every (store, permission) pair the user holds through active roles, permissions, and grants. A
+   * soft-deleted-profile identity is filtered by the caller through the identity contract.
+   */
+  @Query("select distinct role.storeId as storeId, permission.id.permission as permission "
+      + "from UserRbacRole assignment, StoreRole role, StoreRolePermission permission "
+      + "where assignment.id.userId = :userId "
+      + "and assignment.id.rbacRoleId = role.id "
+      + "and permission.id.storeRoleId = role.id "
+      + "and assignment.deletedAt is null "
+      + "and role.deletedAt is null "
+      + "and permission.deletedAt is null")
+  List<StorePermissionRow> findStorePermissionsHeld(@Param("userId") String userId);
+
+  /** Projection of {@link #findStorePermissionsHeld}. */
+  interface StorePermissionRow {
+
+    String getStoreId();
+
+    String getPermission();
+  }
 }
