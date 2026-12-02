@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign in</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; justify-content: center; margin: 4rem 1rem; }
+    main { width: 100%; max-width: 22rem; }
+    a.provider { display: block; padding: .75rem 1rem; margin: .5rem 0; border: 1px solid #888; border-radius: .4rem;
+                 text-align: center; text-decoration: none; color: inherit; }
+    a.provider:focus, a.provider:hover { background: #eee; }
+    .error { color: #a00; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Sign in</h1>
+  <p th:if="${signedIn}">You are signed in. Return to the application that sent you here.</p>
+  <p class="error" role="alert" th:if="${failed}">Sign-in failed. Try again, or use another account.</p>
+  <ul style="list-style: none; padding: 0" th:if="${!providers.isEmpty()}">
+    <li th:each="provider : ${providers}">
+      <a class="provider" th:href="@{/oauth2/authorization/{id}(id=${provider.id})}" th:text="'Continue with ' + ${provider.name}">Continue</a>
+    </li>
+  </ul>
+  <p th:if="${providers.isEmpty()}">No sign-in method is available.</p>
+</main>
+</body>
+</html>

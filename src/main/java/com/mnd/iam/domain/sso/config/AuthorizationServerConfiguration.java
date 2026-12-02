@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -28,6 +29,8 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
@@ -45,8 +48,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * every disabled endpoint are kept out of this chain, so the last chain denies them.
  *
  * <p>Signing keys come from {@link SigningKeyConfiguration} (E03-T02). A token request that cannot
- * be signed gets {@code 503 temporarily_unavailable} from {@link TokenErrorResponseHandler}. Until
- * E03-T03 there is no sign-in page: an unauthenticated authorization request gets {@code 401}.
+ * be signed gets {@code 503 temporarily_unavailable} from {@link TokenErrorResponseHandler}. An
+ * unauthenticated browser request is sent to the sign-in page of chain 2 (E03-T03).
  */
 @Configuration(proxyBeanMethods = false)
 public class AuthorizationServerConfiguration {
@@ -73,9 +76,12 @@ public class AuthorizationServerConfiguration {
     http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
     // UserInfo and logout read this service's own access tokens.
     http.oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()));
-    // No sign-in page before E03-T03 (chain 2); it will redirect HTML requests there.
-    http.exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
-        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), AnyRequestMatcher.INSTANCE));
+    // A browser is sent to the sign-in page of chain 2 (E03-T03); the saved request is replayed after sign-in.
+    // Other callers (an access-token request to UserInfo, for example) get 401.
+    http.exceptionHandling(exceptions -> exceptions
+        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
+            new MediaTypeRequestMatcher(MediaType.TEXT_HTML))
+        .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), AnyRequestMatcher.INSTANCE));
     return http.build();
   }
 

@@ -73,6 +73,20 @@
       <artifactId>spring-boot-starter-security-oauth2-authorization-server</artifactId>
     </dependency>
 
+    <!-- Sign-in pages, federated sign-in, and the sign-in session (ADR-001 D7, D14, D18; E03-T03) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-thymeleaf</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-session-jdbc</artifactId>
+    </dependency>
+
     <!-- Tests (ADR-001 D10) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

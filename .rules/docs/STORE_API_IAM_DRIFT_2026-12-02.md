@@ -27,7 +27,7 @@
 
 ### 2.1 Schema (E01-T04)
 
-- `V062__iam_otp_local_mail_channel.sql`: drops and re-adds `CK_auth_otp_challenge_channel` as `CHECK (channel IN ('ZALO_ZNS','LOCAL_MAIL'))`. `LOCAL_MAIL` is written only under the store-api `dev` profile, so production data never carries it; the snapshot parity (`BaselineSchemaPostgresTest`) will still differ until a forward migration `V010` here applies the same constraint.
+- `V062__iam_otp_local_mail_channel.sql`: drops and re-adds `CK_auth_otp_challenge_channel` as `CHECK (channel IN ('ZALO_ZNS','LOCAL_MAIL'))`. `LOCAL_MAIL` is written only under the store-api `dev` profile, so production data never carries it; the snapshot parity (`BaselineSchemaPostgresTest`) will still differ until a forward migration here applies the same constraint.
 - **ASSUMPTION (needs user confirmation):** widen the constraint here as store-api did, so the E07-T02 data copy and the schema parity hold, but do not ship a `LOCAL_MAIL` delivery in prod builds (E04-T02 keeps the sink dev-only).
 - The parity snapshot (`src/test/resources/schema-parity/store-api-iam-schema.sql`) must be regenerated at the new store-api commit and the parity test updated deliberately; this needs Docker (host-only).
 - `provider_identity.provider` has no CHECK, so `zalo_mini_app` needs no migration.

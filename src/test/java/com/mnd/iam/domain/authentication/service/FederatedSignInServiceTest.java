@@ -1,0 +1,110 @@
+package com.mnd.iam.domain.authentication.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.mnd.iam.common.exception.ConflictException;
+import com.mnd.iam.common.logging.Severity;
+import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
+import com.mnd.iam.domain.authentication.service.SignInRefusedException.Reason;
+import com.mnd.iam.domain.identity.dto.ProvisionedIdentity;
+import com.mnd.iam.domain.identity.dto.VerifiedIdentity;
+import com.mnd.iam.domain.identity.service.IdentityResolutionContract;
+import com.mnd.iam.testsupport.LogCapture;
+import com.mnd.iam.testsupport.MutableClock;
+import java.time.Instant;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+
+/** E03-T03, plan P2: exact (provider, subject) matching, the self-registration flag, and the logs. */
+class FederatedSignInServiceTest {
+
+  private static final String AUDIT = "audit.authentication.login";
+  private static final String SUBJECT = "upstream-subject-123";
+
+  @RegisterExtension final LogCapture logs = new LogCapture();
+
+  private final IdentityResolutionContract identities = mock(IdentityResolutionContract.class);
+  private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T08:00:00Z"));
+
+  private FederatedSignInService service(boolean selfRegistration) {
+    return new FederatedSignInService(identities, selfRegistration, clock);
+  }
+
+  @Test
+  void aKnownSubjectSignsInAndIsAuditedWithoutTheSubject() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT))
+        .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
+    SignedInIdentity identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com");
+    assertThat(identity.getName()).isEqualTo("ai-1");
+    assertThat(identity.provider()).isEqualTo("google");
+    assertThat(identity.signedInAt()).isEqualTo(clock.instant());
+    assertThat(identity.getClaims()).containsOnlyKeys("sub");
+    logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-1 created=false");
+    logs.assertNotContains(SUBJECT);
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+  }
+
+  @Test
+  void anUnknownSubjectIsRefusedByDefaultWithAWarning() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service(false).signIn("google", SUBJECT, "https://accounts.google.com"))
+        .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_IDENTITY));
+    logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=unknownIdentity");
+    logs.assertNotContains(SUBJECT);
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+  }
+
+  @Test
+  void anUnknownSubjectIsProvisionedWhenSelfRegistrationIsOn() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+        .thenReturn(new ProvisionedIdentity("ai-2", "pi-2", "google", true));
+    SignedInIdentity identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com");
+    assertThat(identity.authIdentityId()).isEqualTo("ai-2");
+    logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-2 created=true");
+  }
+
+  @Test
+  void aDeactivatedIdentityIsRefusedAndNeverRevived() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+        .thenThrow(new ConflictException("This identity has been deactivated"));
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null))
+        .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DEACTIVATED));
+    logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=deactivated");
+  }
+
+  @Test
+  void aConcurrentFirstSignInIsAConflictNotAnError() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+        .thenThrow(new ConflictException("This identity is already being provisioned"));
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null))
+        .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.CONFLICT));
+    logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=concurrentProvisioning");
+  }
+
+  @Test
+  void aBlankSubjectOrProviderIsRefusedWithoutAnyLookup() {
+    assertThatThrownBy(() -> service(true).signIn("google", " ", null)).isInstanceOf(SignInRefusedException.class);
+    assertThatThrownBy(() -> service(true).signIn(null, SUBJECT, null)).isInstanceOf(SignInRefusedException.class);
+    verify(identities, never()).resolveVerifiedIdentity(any(), any());
+    logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=null reason=invalidSubject");
+  }
+
+  @Test
+  void aProviderNameCannotForgeLogLines() {
+    when(identities.resolveVerifiedIdentity(any(), any())).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service(false).signIn("google\n forged", SUBJECT, null))
+        .isInstanceOf(SignInRefusedException.class);
+    logs.assertNotContains(" ");
+  }
+}

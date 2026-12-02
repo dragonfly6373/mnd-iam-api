@@ -159,7 +159,7 @@ class AuthorizationServerEndpointsPostgresTest {
   }
 
   @Test
-  void anUnauthenticatedAuthorizationRequestIsRefusedUntilSignInExists() throws Exception {
+  void anUnauthenticatedAuthorizationRequestIsSentToTheSignInPage() throws Exception {
     String clientId = "spa-" + UUID.randomUUID();
     clients.save(RegisteredClient.withId(UUID.randomUUID().toString())
         .clientId(clientId)
@@ -169,11 +169,19 @@ class AuthorizationServerEndpointsPostgresTest {
         .scope("openid")
         .clientSettings(ClientSettings.builder().requireProofKey(true).build())
         .build());
-    // E03-T03 adds the sign-in page (chain 2); until then there is nowhere to send the user.
-    mvc.perform(get("/oauth2/authorize?response_type=code&client_id=" + clientId + "&scope=openid"
+    // E03-T03: a browser goes to the sign-in page of chain 2; SignInPostgresTest follows the whole flow.
+    MvcResult result = mvc.perform(get("/oauth2/authorize?response_type=code&client_id=" + clientId + "&scope=openid"
             + "&redirect_uri=http://localhost:5173/&state=s1"
             + "&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256")
             .accept(MediaType.TEXT_HTML))
+        .andExpect(status().isFound())
+        .andReturn();
+    assertThat(result.getResponse().getRedirectedUrl()).endsWith("/login");
+    // Non-browser callers (no text/html) still get 401, not a redirect.
+    mvc.perform(get("/oauth2/authorize?response_type=code&client_id=" + clientId + "&scope=openid"
+            + "&redirect_uri=http://localhost:5173/&state=s1"
+            + "&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256")
+            .accept(MediaType.APPLICATION_JSON))
         .andExpect(status().isUnauthorized());
   }
 
