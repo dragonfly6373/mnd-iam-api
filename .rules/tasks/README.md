@@ -68,3 +68,4 @@ Record each decision that resolves a conflict between normative documents here, 
 - **2026-12-02:** E03-T02 (signing keys and JWKS) approved by autopilot and archived; critical path continues with E03-T03 after the store-api drift inventory.
 - **2026-12-02:** store-api drift inventory written ([STORE_API_IAM_DRIFT_2026-12-02](../docs/STORE_API_IAM_DRIFT_2026-12-02.md)); plan amended (autopilot): new E01-T04, E02-T05, E03-T10 (blocked on OD-Z1/OD-Z2), E03-T11, E04-T07; E07-T02 also needs E01-T04 and E02-T05. M1 critical path otherwise unchanged.
 - **2026-12-02:** E03-T03 (primary sign-in) approved by autopilot and archived; Apple and Zalo web split into E03-T12/E03-T13 (blocked on provider secrets). Next on the critical path: E03-T04.
+- **2026-12-02:** E03-T04 (browser and mobile clients) approved by autopilot and archived. Next on the critical path: E07-T02 (needs E01-T04 and E02-T05 first), then E07-T03.

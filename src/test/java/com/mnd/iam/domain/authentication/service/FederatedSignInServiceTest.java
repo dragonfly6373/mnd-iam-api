@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.mnd.iam.common.exception.ConflictException;
 import com.mnd.iam.common.logging.Severity;
 import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import com.mnd.iam.domain.authentication.service.SignInRefusedException.Reason;
 import com.mnd.iam.domain.identity.dto.ProvisionedIdentity;
 import com.mnd.iam.domain.identity.dto.VerifiedIdentity;
@@ -42,11 +43,11 @@ class FederatedSignInServiceTest {
   void aKnownSubjectSignsInAndIsAuditedWithoutTheSubject() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT))
         .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
-    SignedInIdentity identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com");
+    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com");
     assertThat(identity.getName()).isEqualTo("ai-1");
-    assertThat(identity.provider()).isEqualTo("google");
-    assertThat(identity.signedInAt()).isEqualTo(clock.instant());
-    assertThat(identity.getClaims()).containsOnlyKeys("sub");
+    assertThat(SignedInIdentity.provider(identity)).isEqualTo("google");
+    assertThat(SignedInIdentity.signedInAt(identity)).isEqualTo(clock.instant());
+    assertThat(identity.getClaims()).containsOnlyKeys("sub", "iam_provider", "auth_time");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-1 created=false");
     logs.assertNotContains(SUBJECT);
     verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
@@ -67,8 +68,8 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
         .thenReturn(new ProvisionedIdentity("ai-2", "pi-2", "google", true));
-    SignedInIdentity identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com");
-    assertThat(identity.authIdentityId()).isEqualTo("ai-2");
+    OidcUser identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com");
+    assertThat(SignedInIdentity.authIdentityId(identity)).isEqualTo("ai-2");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-2 created=true");
   }
 

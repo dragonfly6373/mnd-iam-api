@@ -65,7 +65,7 @@ class ApplicationPostgresTest {
   void flywayAppliedTheBaselineOnStartup() {
     assertThat(flyway.info().pending()).isEmpty();
     assertThat(flyway.info().applied()).extracting(info -> info.getVersion().getVersion())
-        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008", "009", "010");
+        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011");
   }
 
   @Test

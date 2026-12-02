@@ -3,6 +3,8 @@ package com.mnd.iam.domain.sso.repository;
 import com.mnd.iam.common.logging.AuditLoggers;
 import com.mnd.iam.common.logging.LogSafe;
 import com.mnd.iam.common.logging.SeverityMarkers;
+import com.mnd.iam.domain.sso.service.ClientPolicy;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,18 +36,36 @@ public final class DigestingRegisteredClientRepository implements RegisteredClie
 
   private final RegisteredClientRepository delegate;
   private final PasswordEncoder encoder;
+  private final @Nullable ClientPolicy policy;
 
   /**
    * @param encoder a delegating encoder whose default produces <code>{bcrypt}</code> values
    */
   public DigestingRegisteredClientRepository(RegisteredClientRepository delegate, PasswordEncoder encoder) {
+    this(delegate, encoder, null);
+  }
+
+  /**
+   * @param policy the rules every saved client must meet (E03-T04); null applies none
+   */
+  public DigestingRegisteredClientRepository(RegisteredClientRepository delegate, PasswordEncoder encoder,
+      @Nullable ClientPolicy policy) {
     this.delegate = delegate;
     this.encoder = encoder;
+    this.policy = policy;
   }
 
   @Override
   public void save(RegisteredClient client) {
     log.debug("sso.client.save.start clientId={}", LogSafe.id(client.getClientId()));
+    if (policy != null) {
+      List<String> violations = policy.violations(client);
+      if (!violations.isEmpty()) {
+        log.warn("sso.client.save.rejected clientId={} reason=policyViolation problems={}",
+            LogSafe.id(client.getClientId()), violations.size());
+        throw new IllegalArgumentException("client registration refused: " + String.join("; ", violations));
+      }
+    }
     String secret = client.getClientSecret();
     RegisteredClient stored = client;
     String secretState = "none";

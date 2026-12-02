@@ -22,7 +22,7 @@ class LoginController {
       @org.springframework.web.bind.annotation.RequestParam(name = "error", required = false) String error) {
     model.addAttribute("providers", providers.list());
     model.addAttribute("failed", error != null);
-    model.addAttribute("signedIn", authentication != null && authentication.getPrincipal() instanceof SignedInIdentity);
+    model.addAttribute("signedIn", authentication != null && SignedInIdentity.isSignedIn(authentication.getPrincipal()));
     return "login";
   }
 }

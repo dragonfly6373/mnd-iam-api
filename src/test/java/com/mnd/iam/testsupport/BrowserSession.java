@@ -27,6 +27,23 @@ public final class BrowserSession {
     }
   }
 
+  /** POST a form (a back-channel call: no cookies are sent); extra headers as name, value pairs. */
+  public static HttpResponse<String> postForm(String url, String body, String... headers) {
+    try {
+      HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
+          .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(body));
+      for (int i = 0; i + 1 < headers.length; i += 2) {
+        request.header(headers[i], headers[i + 1]);
+      }
+      return HttpClient.newHttpClient().send(request.build(), HttpResponse.BodyHandlers.ofString());
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** The Location header of a redirect, resolved against the request URL. */
   public static String location(HttpResponse<?> response) {
     return response.request().uri().resolve(response.headers().firstValue("Location").orElseThrow()).toString();

@@ -241,8 +241,9 @@ class AuthorizationStoresPostgresTest {
         .refreshToken(new OAuth2RefreshToken(rotated, Instant.now(), Instant.now().plusSeconds(3600)))
         .build());
 
-    assertThat(authorizations.findByToken(t.refresh, OAuth2TokenType.REFRESH_TOKEN)).isNull();
     assertThat(authorizations.findByToken(rotated, OAuth2TokenType.REFRESH_TOKEN)).isNotNull();
+    // The replaced token no longer matches (and, being a reuse, revokes the family: see the next tests).
+    assertThat(authorizations.findByToken(t.refresh, OAuth2TokenType.REFRESH_TOKEN)).isNull();
   }
 
   @Test
@@ -312,6 +313,47 @@ class AuthorizationStoresPostgresTest {
     }
   }
 
+  @Test
+  void aRotatedOutRefreshTokenIsRememberedAndItsReuseRevokesTheAuthorization() {
+    RegisteredClient client = publicClient();
+    String first = "refresh-1-" + UUID.randomUUID();
+    String second = "refresh-2-" + UUID.randomUUID();
+    OAuth2Authorization original = OAuth2Authorization.withRegisteredClient(client)
+        .id(UUID.randomUUID().toString()).principalName("user")
+        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+        .authorizedScopes(Set.of("openid"))
+        .refreshToken(new OAuth2RefreshToken(first, Instant.now(), Instant.now().plusSeconds(600)))
+        .build();
+    authorizations.save(original);
+    OAuth2Authorization rotated = OAuth2Authorization.from(original)
+        .token(new OAuth2RefreshToken(second, Instant.now(), Instant.now().plusSeconds(600))).build();
+    authorizations.save(rotated);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth2_refresh_token_rotated WHERE authorization_id = ?",
+        Integer.class, original.getId())).isEqualTo(1);
+    // Saving the same token again records nothing new.
+    authorizations.save(rotated);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth2_refresh_token_rotated WHERE authorization_id = ?",
+        Integer.class, original.getId())).isEqualTo(1);
+    assertThat(authorizations.findByToken(second, OAuth2TokenType.REFRESH_TOKEN)).isNotNull();
+
+    assertThat(authorizations.findByToken(first, OAuth2TokenType.REFRESH_TOKEN)).isNull();
+    assertThat(authorizations.findById(original.getId())).as("the family is revoked").isNull();
+    assertThat(authorizations.findByToken(second, OAuth2TokenType.REFRESH_TOKEN)).isNull();
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM oauth2_refresh_token_rotated WHERE authorization_id = ?",
+        Integer.class, original.getId())).isZero();
+    logs.assertLogged(Severity.WARNING, DigestingAuthorizationService.class.getName(),
+        "sso.refresh_token.reuse_detected authorization=" + original.getId());
+    logs.assertLogged(Severity.NOTICE, "audit.sso.token", "sso.refresh_token.family_revoked authorization="
+        + original.getId() + " reason=reuse");
+    logs.assertNotContains(first, second);
+  }
+
+  @Test
+  void anUnknownRefreshTokenIsNotAReuse() {
+    assertThat(authorizations.findByToken("never-issued-" + UUID.randomUUID(), OAuth2TokenType.REFRESH_TOKEN)).isNull();
+    logs.assertNothingAtOrAbove(Severity.WARNING, "sso.refresh_token");
+  }
+
   private RegisteredClient publicClient() {
     RegisteredClient client = RegisteredClient.withId(UUID.randomUUID().toString())
         .clientId("spa-" + UUID.randomUUID())
@@ -321,6 +363,8 @@ class AuthorizationStoresPostgresTest {
         .redirectUri("http://127.0.0.1:5173/")
         .scope(OidcScopes.OPENID).scope("store.read")
         .clientSettings(ClientSettings.builder().requireProofKey(true).build())
+        .tokenSettings(org.springframework.security.oauth2.server.authorization.settings.TokenSettings.builder()
+            .reuseRefreshTokens(false).build())
         .build();
     clients.save(client);
     return client;

@@ -42,7 +42,7 @@ class FederatedUserConfiguration {
     };
   }
 
-  private static com.mnd.iam.domain.authentication.dto.SignedInIdentity signInOrFail(FederatedSignInService signIn,
+  private static OidcUser signInOrFail(FederatedSignInService signIn,
       String registration, String subject, String issuer) {
     try {
       return signIn.signIn(registration, subject, issuer);

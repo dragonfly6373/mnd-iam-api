@@ -4,6 +4,7 @@ import com.mnd.iam.common.exception.ConflictException;
 import com.mnd.iam.common.logging.AuditLoggers;
 import com.mnd.iam.common.logging.LogSafe;
 import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import com.mnd.iam.domain.authentication.service.SignInRefusedException.Reason;
 import com.mnd.iam.domain.identity.dto.IdentityProvenance;
 import com.mnd.iam.domain.identity.dto.ProvisionedIdentity;
@@ -55,7 +56,7 @@ public class FederatedSignInService {
    * @param issuer the upstream issuer, recorded as provenance when an identity is created
    * @throws SignInRefusedException when the sign-in is refused
    */
-  public SignedInIdentity signIn(String provider, String subject, String issuer) {
+  public OidcUser signIn(String provider, String subject, String issuer) {
     String shownProvider = LogSafe.id(provider);
     log.debug("auth.login.resolve provider={}", shownProvider);
     if (provider == null || provider.isBlank() || subject == null || subject.isBlank()) {
@@ -79,10 +80,10 @@ public class FederatedSignInService {
     }
   }
 
-  private SignedInIdentity succeeded(String authIdentityId, String provider, boolean created) {
+  private OidcUser succeeded(String authIdentityId, String provider, boolean created) {
     audit.info("auth.login.succeeded provider={} authIdentity={} created={}", LogSafe.id(provider), authIdentityId,
         created);
-    return new SignedInIdentity(authIdentityId, provider, clock.instant());
+    return SignedInIdentity.of(authIdentityId, provider, clock.instant());
   }
 
   private SignInRefusedException refuse(String provider, Reason reason) {

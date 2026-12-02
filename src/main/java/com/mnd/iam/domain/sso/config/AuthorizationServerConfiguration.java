@@ -5,7 +5,9 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import com.mnd.iam.domain.sso.repository.DigestingAuthorizationService;
 import com.mnd.iam.domain.sso.repository.DigestingRegisteredClientRepository;
 import com.mnd.iam.domain.sso.repository.TokenDigester;
+import com.mnd.iam.domain.sso.service.ClientPolicy;
 import com.mnd.iam.domain.sso.service.IssuerVerifier;
+import com.mnd.iam.domain.sso.service.SigningKeySettings;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,26 +65,38 @@ public class AuthorizationServerConfiguration {
   // Filter chains exist only in a servlet web application; contexts without one keep the stores.
   @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
   @Order(1)
-  SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings) {
+  SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings,
+      RegisteredClientRepository registeredClients) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
       http.securityMatcher(new AndRequestMatcher(server.getEndpointsMatcher(), new NegatedRequestMatcher(disabled)));
       server.tokenEndpoint(token -> token.errorResponseHandler(new TokenErrorResponseHandler()));
+      // A public client may use its refresh token without a secret (E03-T04).
+      server.clientAuthentication(client -> client
+          .authenticationConverter(new PublicClientRefresh.Converter())
+          .authenticationProviders(providers -> PublicClientRefresh.register(providers, registeredClients)));
       server.authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints)));
       server.oidc(oidc -> oidc.providerConfigurationEndpoint(provider -> provider.providerConfigurationCustomizer(
           builder -> builder.claims(AuthorizationServerConfiguration::removeDisabledEndpoints))));
     });
+    http.cors(withDefaults());
     http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
     // UserInfo and logout read this service's own access tokens.
     http.oauth2ResourceServer(resourceServer -> resourceServer.jwt(withDefaults()));
     // A browser is sent to the sign-in page of chain 2 (E03-T03); the saved request is replayed after sign-in.
     // Other callers (an access-token request to UserInfo, for example) get 401.
     http.exceptionHandling(exceptions -> exceptions
-        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
-            new MediaTypeRequestMatcher(MediaType.TEXT_HTML))
+        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"), htmlOnly())
         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), AnyRequestMatcher.INSTANCE));
     return http.build();
+  }
+
+  /** Only a request that explicitly accepts HTML is a browser; no Accept header, or a wildcard one, is not. */
+  static RequestMatcher htmlOnly() {
+    MediaTypeRequestMatcher html = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
+    html.setIgnoredMediaTypes(java.util.Set.of(MediaType.ALL));
+    return html;
   }
 
   /**
@@ -119,8 +133,12 @@ public class AuthorizationServerConfiguration {
   }
 
   @Bean
-  RegisteredClientRepository registeredClientRepository(JdbcOperations jdbc, PasswordEncoder clientSecretEncoder) {
-    return new DigestingRegisteredClientRepository(new JdbcRegisteredClientRepository(jdbc), clientSecretEncoder);
+  RegisteredClientRepository registeredClientRepository(JdbcOperations jdbc, PasswordEncoder clientSecretEncoder,
+      SigningKeySettings signingKeys, Environment environment) {
+    ClientPolicy policy = new ClientPolicy(ClientPolicy.maxAccessTokenTtl(signingKeys.retiredRetention()),
+        environment.matchesProfiles("prod"));
+    return new DigestingRegisteredClientRepository(new JdbcRegisteredClientRepository(jdbc), clientSecretEncoder,
+        policy);
   }
 
   @Bean

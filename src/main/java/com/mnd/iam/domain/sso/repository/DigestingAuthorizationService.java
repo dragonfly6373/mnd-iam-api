@@ -66,6 +66,7 @@ public final class DigestingAuthorizationService implements OAuth2AuthorizationS
   static final String PLACEHOLDER_PREFIX = "{digest}";
 
   private static final Logger log = LoggerFactory.getLogger(DigestingAuthorizationService.class);
+  private static final Logger audit = com.mnd.iam.common.logging.AuditLoggers.get("sso", "token");
 
   private static final OAuth2TokenType STATE = new OAuth2TokenType(OAuth2ParameterNames.STATE);
   private static final OAuth2TokenType CODE = new OAuth2TokenType(OAuth2ParameterNames.CODE);
@@ -143,8 +144,12 @@ public final class DigestingAuthorizationService implements OAuth2AuthorizationS
     p.add(text(accessToken == null ? null : accessToken.getToken().getTokenType().getValue()));
     p.add(text(accessToken == null ? null : join(accessToken.getToken().getScopes())));
     addToken(p, authorization.getToken(OidcIdToken.class));
-    addToken(p, authorization.getRefreshToken());
+    OAuth2Authorization.Token<OAuth2RefreshToken> refreshToken = authorization.getRefreshToken();
+    addToken(p, refreshToken);
+    byte[] previousRefresh = storedRefreshDigest(authorization.getId());
     jdbc.update(UPSERT, p.toArray());
+    recordRotation(authorization.getId(), previousRefresh,
+        refreshToken == null ? null : digestOf(refreshToken.getToken().getTokenValue()));
     log.debug("sso.authorization.saved id={} registeredClientId={} grantType={}", LogSafe.id(authorization.getId()),
         LogSafe.id(authorization.getRegisteredClientId()), authorization.getAuthorizationGrantType().getValue());
   }
@@ -184,7 +189,48 @@ public final class DigestingAuthorizationService implements OAuth2AuthorizationS
     List<OAuth2Authorization> found = jdbc.query(SELECT + filter, (rs, n) -> map(rs, digest, token), args);
     log.debug("sso.authorization.find_by_token found={} tokenType={}", !found.isEmpty(),
         tokenType == null ? "any" : tokenType.getValue());
+    if (found.isEmpty() && (tokenType == null || OAuth2TokenType.REFRESH_TOKEN.equals(tokenType))) {
+      revokeIfRotatedRefreshToken(digest);
+    }
     return found.isEmpty() ? null : found.getFirst();
+  }
+
+  // ---- refresh-token reuse detection (E03-T04) ------------------------------------------------
+
+  private byte @Nullable [] storedRefreshDigest(String authorizationId) {
+    List<byte[]> stored = jdbc.query("SELECT refresh_token_digest FROM oauth2_authorization WHERE id = ?",
+        (rs, n) -> rs.getBytes(1), authorizationId);
+    return stored.isEmpty() ? null : stored.getFirst();
+  }
+
+  /** A refresh token that was replaced by this save is remembered, so its reuse can be recognised. */
+  private void recordRotation(String authorizationId, byte @Nullable [] previous, byte @Nullable [] current) {
+    if (previous == null || java.util.Arrays.equals(previous, current)) {
+      return;
+    }
+    jdbc.update("INSERT INTO oauth2_refresh_token_rotated (token_digest, authorization_id) VALUES (?, ?) "
+        + "ON CONFLICT (token_digest) DO NOTHING", previous, authorizationId);
+    log.debug("sso.refresh_token.rotated authorization={}", LogSafe.id(authorizationId));
+  }
+
+  /**
+   * A refresh token that is no longer current but was rotated out earlier is a reuse: either the
+   * client or an attacker holds an old copy. The whole authorization (the token family) is revoked,
+   * so the current refresh token stops working too, and the caller gets {@code invalid_grant}.
+   */
+  private void revokeIfRotatedRefreshToken(byte[] digest) {
+    List<String> owners = jdbc.query("SELECT authorization_id FROM oauth2_refresh_token_rotated WHERE token_digest = ?",
+        (rs, n) -> rs.getString(1), digest);
+    if (owners.isEmpty()) {
+      return;
+    }
+    String authorizationId = owners.getFirst();
+    List<String> clients = jdbc.query("SELECT registered_client_id FROM oauth2_authorization WHERE id = ?",
+        (rs, n) -> rs.getString(1), authorizationId);
+    int removed = jdbc.update("DELETE FROM oauth2_authorization WHERE id = ?", authorizationId);
+    log.warn("sso.refresh_token.reuse_detected authorization={} registeredClientId={} familyRevoked={}",
+        LogSafe.id(authorizationId), clients.isEmpty() ? null : LogSafe.id(clients.getFirst()), removed > 0);
+    audit.info("sso.refresh_token.family_revoked authorization={} reason=reuse", LogSafe.id(authorizationId));
   }
 
   private static @Nullable String column(OAuth2TokenType type) {
