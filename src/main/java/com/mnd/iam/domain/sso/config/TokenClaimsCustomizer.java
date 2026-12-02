@@ -1,6 +1,7 @@
 package com.mnd.iam.domain.sso.config;
 
 import com.mnd.iam.domain.sso.service.InvalidActiveStoreException;
+import com.mnd.iam.domain.sso.service.MachineClientContract;
 import com.mnd.iam.domain.sso.service.TokenClaimsContract;
 import java.util.Map;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -35,6 +36,10 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
       return;
     }
     AuthorizationGrantType grant = context.getAuthorizationGrantType();
+    if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(grant)) {
+      machineClaims(context);
+      return;
+    }
     boolean person = AuthorizationGrantType.AUTHORIZATION_CODE.equals(grant)
         || AuthorizationGrantType.REFRESH_TOKEN.equals(grant);
     if (!person) {
@@ -46,6 +51,26 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
     } catch (InvalidActiveStoreException invalid) {
       throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST, invalid.getMessage(), null));
     }
+  }
+
+  /**
+   * A machine client's kind and store binding come from its registration, never from the request: a POS token names
+   * its one store and carries no user permissions; the resource server decides what a terminal may do there.
+   */
+  private static void machineClaims(JwtEncodingContext context) {
+    var settings = context.getRegisteredClient().getClientSettings();
+    String kind = settings.getSetting(MachineClientContract.KIND_SETTING);
+    if (kind == null) {
+      return;
+    }
+    String store = settings.getSetting(MachineClientContract.STORE_SETTING);
+    context.getClaims().claims(target -> {
+      target.put("claims_version", TokenClaimsContract.CLAIMS_VERSION);
+      target.put("client_kind", kind);
+      if (store != null) {
+        target.put("store_id", store);
+      }
+    });
   }
 
   private static String requestedStore(JwtEncodingContext context, AuthorizationGrantType grant) {

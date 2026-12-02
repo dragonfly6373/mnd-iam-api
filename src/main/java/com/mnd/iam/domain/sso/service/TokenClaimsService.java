@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 /**
  * {@link TokenClaimsContract}: resolves the permissions again at every issuance (so a refresh picks up a revoked
  * grant within one access-token lifetime) and shapes them as the claims of contract version
- * {@value #CLAIMS_VERSION}. Lists are plain {@link ArrayList}s of strings: the authorization store's JSON
+ * {@value TokenClaimsContract#CLAIMS_VERSION}. Lists are plain {@link ArrayList}s of strings: the authorization store's JSON
  * allow-list refuses other types (E03-T04 F41).
  */
 @Service
@@ -24,7 +24,7 @@ class TokenClaimsService implements TokenClaimsContract {
 
   private static final Logger log = LoggerFactory.getLogger(TokenClaimsService.class);
 
-  static final int CLAIMS_VERSION = 1;
+  
   /** Store ids are text; this bound keeps a hostile parameter out of logs and lookups. */
   static final Pattern STORE_ID = Pattern.compile("[A-Za-z0-9_.:-]{1,128}");
 
@@ -47,7 +47,7 @@ class TokenClaimsService implements TokenClaimsContract {
     String active = activeStore(authIdentityId, requestedStoreId, resolved);
 
     Map<String, Object> claims = new LinkedHashMap<>();
-    claims.put("claims_version", CLAIMS_VERSION);
+    claims.put("claims_version", TokenClaimsContract.CLAIMS_VERSION);
     claims.put("amr", new ArrayList<>(List.of("fed")));
     claims.put("mfa_enabled", mfa.hasEnabledFactor(authIdentityId));
     claims.put("platform_permissions", new ArrayList<>(resolved.platformPermissions()));

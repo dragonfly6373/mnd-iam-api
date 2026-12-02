@@ -48,3 +48,7 @@ An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenC
 ## 7. Logging
 
 `INFO sso.claims.built` (counts and a flag), `WARNING sso.claims.store_refused`, `INFO sso.claims.rejected` (malformed id), `INFO sso.userinfo.released` (count). Never a token, code list, email, or store id.
+
+## 8. Machine-client access tokens (E03-T06)
+
+Grant `client_credentials`: `sub` = the client id, `scope` as registered, `claims_version` = 1, `client_kind` = `service` or `pos`, and for `pos` the bound `store_id`. No `amr`, `mfa_enabled`, `platform_permissions`, or `store_permissions`: a terminal or service holds no user roles. A request parameter cannot change `client_kind` or `store_id`; both come from the client's registration.
