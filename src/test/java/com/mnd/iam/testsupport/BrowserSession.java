@@ -27,6 +27,29 @@ public final class BrowserSession {
     }
   }
 
+  /** POST a form with this browser's cookies (the page's CSRF token must be part of the body). */
+  public HttpResponse<String> submit(String url, String body) {
+    try {
+      return client.send(HttpRequest.newBuilder(URI.create(url)).header("Accept", "text/html")
+          .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+          HttpResponse.BodyHandlers.ofString());
+    } catch (IOException e) {
+      throw new IllegalStateException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
+  /** The value of the hidden {@code _csrf} input of a rendered page. */
+  public static String csrfToken(HttpResponse<String> page) {
+    var matcher = java.util.regex.Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"").matcher(page.body());
+    if (!matcher.find()) {
+      throw new IllegalStateException("no CSRF token in the page");
+    }
+    return matcher.group(1);
+  }
+
   /** POST a form (a back-channel call: no cookies are sent); extra headers as name, value pairs. */
   public static HttpResponse<String> postForm(String url, String body, String... headers) {
     try {

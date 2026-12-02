@@ -20,5 +20,16 @@ public interface TokenClaimsContract {
    *
    * @throws InvalidActiveStoreException when the requested store is malformed or the identity holds no permission in it
    */
-  Map<String, Object> accessTokenClaims(String authIdentityId, String requestedStoreId);
+  Map<String, Object> accessTokenClaims(String authIdentityId, String requestedStoreId, boolean mfaSession);
+
+  /** A session without the MFA step (ADR-004 D3, D4). */
+  default Map<String, Object> accessTokenClaims(String authIdentityId, String requestedStoreId) {
+    return accessTokenClaims(authIdentityId, requestedStoreId, false);
+  }
+
+  /** {@code acr} of a session that passed only the federated sign-in (ADR-004 D3). */
+  String ACR_FEDERATED = "urn:mnd:iam:acr:fed";
+
+  /** {@code acr} of a session that also passed the TOTP or recovery-code step. */
+  String ACR_MFA = "urn:mnd:iam:acr:mfa";
 }

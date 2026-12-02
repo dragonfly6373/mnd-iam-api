@@ -15,9 +15,10 @@ Written in E03-T05 (2026-12-02, autopilot). Implements charter OD3-B: identity, 
 | `iss`, `aud`, `iat`, `nbf`, `exp`, `jti`, `scope` | library | As issued by the authorization server. `exp - iat` = the client's access-token lifetime (5 minutes). |
 | `sub` | string | The `auth_identity` id. |
 | `claims_version` | number | `1`. Adding a claim does not change it; renaming or removing one, or changing a meaning, does. |
-| `amr` | string[] | `["fed"]` (federated sign-in). `mfa` will be added by E04 when a session performs MFA. |
+| `amr` | string[] | `["fed"]` (federated sign-in) or `["fed","otp"]` after the MFA step (E04-T01, ADR-004 D3). |
+| `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, ASSUMPTION needs user confirmation). Also in the ID token. |
 | `mfa_enabled` | boolean | The identity has an enabled MFA factor (store-api's `mfaEnabled`). Platform codes are effective only then. |
-| `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without MFA or a platform role. |
+| `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without an enabled factor, **without an MFA session (`otp` in `amr`, ADR-004 D4)**, or without a platform role. |
 | `store_id` | string | The active store. Present only when one is active. |
 | `store_permissions` | string[] | Sorted codes the identity holds in `store_id`. Present with `store_id`; never empty. |
 

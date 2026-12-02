@@ -37,7 +37,7 @@ class TokenClaimsService implements TokenClaimsContract {
   }
 
   @Override
-  public Map<String, Object> accessTokenClaims(String authIdentityId, String requestedStoreId) {
+  public Map<String, Object> accessTokenClaims(String authIdentityId, String requestedStoreId, boolean mfaSession) {
     log.debug("sso.claims.build.start identity={}", LogSafe.id(authIdentityId));
     if (requestedStoreId != null && !STORE_ID.matcher(requestedStoreId).matches()) {
       log.info("sso.claims.rejected reason=malformedStoreId");
@@ -48,9 +48,11 @@ class TokenClaimsService implements TokenClaimsContract {
 
     Map<String, Object> claims = new LinkedHashMap<>();
     claims.put("claims_version", TokenClaimsContract.CLAIMS_VERSION);
-    claims.put("amr", new ArrayList<>(List.of("fed")));
+    claims.put("amr", new ArrayList<>(mfaSession ? List.of("fed", "otp") : List.of("fed")));
+    claims.put("acr", mfaSession ? TokenClaimsContract.ACR_MFA : TokenClaimsContract.ACR_FEDERATED);
     claims.put("mfa_enabled", mfa.hasEnabledFactor(authIdentityId));
-    claims.put("platform_permissions", new ArrayList<>(resolved.platformPermissions()));
+    // Platform codes need an MFA session, not only an enabled factor (ADR-004 D4).
+    claims.put("platform_permissions", mfaSession ? new ArrayList<>(resolved.platformPermissions()) : new ArrayList<String>());
     if (active != null) {
       claims.put("store_id", active);
       claims.put("store_permissions", new ArrayList<>(resolved.inStore(active)));

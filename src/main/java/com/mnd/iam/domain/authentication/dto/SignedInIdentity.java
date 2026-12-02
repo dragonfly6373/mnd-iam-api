@@ -1,8 +1,10 @@
 package com.mnd.iam.domain.authentication.dto;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -38,6 +40,21 @@ public final class SignedInIdentity {
     return new DefaultOidcUser(List.of(new SimpleGrantedAuthority("ROLE_USER"),
         FactorGrantedAuthority.withAuthority(FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY).issuedAt(signedInAt)
             .build()), placeholder, "sub");
+  }
+
+  /** Factor authority of a session that passed the TOTP or recovery-code step (ADR-004 D2). */
+  public static final String TOTP_AUTHORITY = "FACTOR_TOTP";
+
+  /** The same sign-in after the MFA step: one more factor, issued now. Nothing else changes (the session id stays). */
+  public static OidcUser withTotp(OidcUser signedIn, Instant at) {
+    List<GrantedAuthority> authorities = new ArrayList<>(signedIn.getAuthorities());
+    authorities.add(FactorGrantedAuthority.withAuthority(TOTP_AUTHORITY).issuedAt(at).build());
+    return new DefaultOidcUser(authorities, signedIn.getIdToken(), "sub");
+  }
+
+  /** Whether the authorities hold the MFA factor. */
+  public static boolean hasTotp(java.util.Collection<? extends GrantedAuthority> authorities) {
+    return authorities.stream().anyMatch(a -> TOTP_AUTHORITY.equals(a.getAuthority()));
   }
 
   /** Whether the principal is a sign-in of this service. */

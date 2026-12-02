@@ -44,13 +44,24 @@ class TokenClaimsServiceTest {
         List.of("platform.catalog.read"));
     mfa = true;
 
-    Map<String, Object> claims = service.accessTokenClaims("ident_1", null);
+    Map<String, Object> claims = service.accessTokenClaims("ident_1", null, true);
 
     assertThat(claims).containsEntry("claims_version", 1).containsEntry("mfa_enabled", true)
-        .containsEntry("amr", List.of("fed")).containsEntry("platform_permissions", List.of("platform.catalog.read"))
+        .containsEntry("amr", List.of("fed", "otp")).containsEntry("acr", TokenClaimsContract.ACR_MFA).containsEntry("platform_permissions", List.of("platform.catalog.read"))
         .containsEntry("store_id", "store_a").containsEntry("store_permissions", List.of("order.read", "payment.read"));
     assertThat(claims).doesNotContainKeys("email", "sub", "roles");
     logs.assertLogged(Severity.INFO, TokenClaimsService.class.getName(), "sso.claims.built identity=");
+  }
+
+  @Test
+  void withoutTheMfaStepPlatformCodesAreEmptyEvenWithAnEnabledFactor() {
+    resolved = new ResolvedPermissions("ident_1", Map.of(), List.of("platform.catalog.read"));
+    mfa = true;
+
+    Map<String, Object> claims = service.accessTokenClaims("ident_1", null);
+
+    assertThat(claims).containsEntry("amr", List.of("fed")).containsEntry("acr", TokenClaimsContract.ACR_FEDERATED)
+        .containsEntry("mfa_enabled", true).containsEntry("platform_permissions", List.of());
   }
 
   @Test

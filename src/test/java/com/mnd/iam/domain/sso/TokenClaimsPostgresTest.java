@@ -189,8 +189,7 @@ class TokenClaimsPostgresTest {
     staffProfile(person, "Lan", "Nguyen");
     String store = "store_" + UUID.randomUUID();
     grantInStore(person, store, "order.read", "catalog.read");
-    jdbc.update("INSERT INTO auth_mfa_factor (id, auth_identity_id, provider, status) VALUES (?, ?, 'totp', 'enabled')",
-        "mfa_" + UUID.randomUUID(), person.id());
+    // A person with an enabled factor must pass the MFA step first (SignInMfaPostgresTest).
     String clientId = registerClient();
 
     JWTClaimsSet claims = claimsOf(signIn(clientId, person, "openid profile email", null));
@@ -199,7 +198,8 @@ class TokenClaimsPostgresTest {
     assertThat(claims.getSubject()).isEqualTo(person.id());
     assertThat(claims.getClaim("claims_version")).isEqualTo(1L);
     assertThat(claims.getStringListClaim("amr")).containsExactly("fed");
-    assertThat(claims.getBooleanClaim("mfa_enabled")).isTrue();
+    assertThat(claims.getBooleanClaim("mfa_enabled")).isFalse();
+    assertThat(claims.getStringClaim("acr")).isEqualTo("urn:mnd:iam:acr:fed");
     assertThat(claims.getStringClaim("store_id")).isEqualTo(store);
     assertThat(claims.getStringListClaim("store_permissions")).containsExactlyElementsOf(resolved.inStore(store));
     assertThat(claims.getStringListClaim("platform_permissions")).containsExactlyElementsOf(resolved.platformPermissions());

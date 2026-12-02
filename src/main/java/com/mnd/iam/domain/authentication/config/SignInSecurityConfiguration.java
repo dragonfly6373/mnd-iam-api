@@ -43,6 +43,7 @@ public class SignInSecurityConfiguration {
     http.securityMatcher(LOGIN_PAGE, LOGIN_PAGE + "/**", "/oauth2/authorization/**")
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers(LOGIN_PAGE, "/oauth2/authorization/**", LOGIN_PAGE + "/oauth2/code/**").permitAll()
+            .requestMatchers(MfaStepGateFilter.MFA_PAGE).authenticated()
             .anyRequest().denyAll())
         .formLogin(form -> form.disable())
         .httpBasic(basic -> basic.disable())

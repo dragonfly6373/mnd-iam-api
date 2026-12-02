@@ -3,7 +3,9 @@ package com.mnd.iam.domain.sso.config;
 import com.mnd.iam.domain.sso.service.InvalidActiveStoreException;
 import com.mnd.iam.domain.sso.service.MachineClientContract;
 import com.mnd.iam.domain.sso.service.TokenClaimsContract;
+import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
 import java.util.Map;
+import org.springframework.security.oauth2.core.oidc.endpoint.OidcParameterNames;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -32,6 +34,10 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
 
   @Override
   public void customize(JwtEncodingContext context) {
+    if (OidcParameterNames.ID_TOKEN.equals(context.getTokenType().getValue())) {
+      idTokenClaims(context);
+      return;
+    }
     if (!OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
       return;
     }
@@ -46,11 +52,24 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
       return;
     }
     try {
-      Map<String, Object> custom = claims.accessTokenClaims(context.getPrincipal().getName(), requestedStore(context, grant));
+      Map<String, Object> custom = claims.accessTokenClaims(context.getPrincipal().getName(), requestedStore(context, grant),
+          SignedInIdentity.hasTotp(context.getPrincipal().getAuthorities()));
       context.getClaims().claims(target -> target.putAll(custom));
     } catch (InvalidActiveStoreException invalid) {
       throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST, invalid.getMessage(), null));
     }
+  }
+
+  /** The ID token tells the client how the person signed in (ADR-004 D3). */
+  private static void idTokenClaims(JwtEncodingContext context) {
+    if (!AuthorizationGrantType.AUTHORIZATION_CODE.equals(context.getAuthorizationGrantType())) {
+      return;
+    }
+    boolean mfa = SignedInIdentity.hasTotp(context.getPrincipal().getAuthorities());
+    context.getClaims().claims(target -> {
+      target.put("amr", new java.util.ArrayList<>(mfa ? java.util.List.of("fed", "otp") : java.util.List.of("fed")));
+      target.put("acr", mfa ? TokenClaimsContract.ACR_MFA : TokenClaimsContract.ACR_FEDERATED);
+    });
   }
 
   /**
