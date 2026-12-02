@@ -87,6 +87,10 @@ public class RestApiSecurityConfiguration {
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STEP_UP_CONSUME_SCOPE)))
+        // An authenticated secret API key (E05-T01, apikey.config.ApiKeyAuthentication.SECRET); anything else is 403.
+        .requestMatchers(HttpMethod.POST, "/keys").hasAuthority("API_KEY_SECRET")
+        .requestMatchers(HttpMethod.GET, "/keys").hasAuthority("API_KEY_SECRET")
+        .requestMatchers(HttpMethod.DELETE, "/keys/*").hasAuthority("API_KEY_SECRET")
         .requestMatchers(HttpMethod.GET, "/auth/devices").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.DELETE, "/auth/devices/*").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/phone-verification", "/auth/phone-verification/completion")
@@ -101,6 +105,8 @@ public class RestApiSecurityConfiguration {
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(STORE_DIRECTORY_SCOPE)))
         .anyRequest().denyAll());
     http.oauth2ResourceServer(resourceServer -> resourceServer
+        // API-key credentials are read by the key filter (E05-T01); the resource server must not see them as bad JWTs.
+        .bearerTokenResolver(new ApiKeyAwareBearerTokenResolver())
         .jwt(jwt -> jwt.decoder(RestApiJwt.decoder(keys, settings.getIssuer()))
             .jwtAuthenticationConverter(RestApiJwt.converter(revocation)))
         .authenticationEntryPoint((request, response, exception) -> {
@@ -134,5 +140,19 @@ public class RestApiSecurityConfiguration {
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
     response.getWriter().write(json.writeValueAsString(
         ApiResponse.failure(List.of(new ApiError(ApiErrorCode.VALIDATION_ERROR, message)))));
+  }
+
+  /** The default bearer-token resolver, except that it leaves {@code pk_} and {@code sk_} credentials to the API-key filter. */
+  private static final class ApiKeyAwareBearerTokenResolver
+      implements org.springframework.security.oauth2.server.resource.web.BearerTokenResolver {
+
+    private final org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver delegate =
+        new org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver();
+
+    @Override
+    public String resolve(jakarta.servlet.http.HttpServletRequest request) {
+      String token = delegate.resolve(request);
+      return token != null && (token.startsWith("pk_") || token.startsWith("sk_")) ? null : token;
+    }
   }
 }

@@ -52,7 +52,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresTestConfiguration.class)
 class RestRouteMatrixPostgresTest {
 
-  private static final Pattern ROW = Pattern.compile("^\\| `(GET|POST|PUT|PATCH|DELETE)` \\| `([^`]+)` \\| (person|machine) \\|");
+  private static final Pattern ROW = Pattern.compile("^\\| `(GET|POST|PUT|PATCH|DELETE)` \\| `([^`]+)` \\| (person|machine|secret-key) \\|");
   private static final List<String> PREFIXES = List.of("/iam/", "/keys/", "/invites/", "/system/", "/auth/");
 
   @LocalServerPort int port;
@@ -61,6 +61,7 @@ class RestRouteMatrixPostgresTest {
   @Autowired JdbcTemplate jdbc;
   @Autowired JsonMapper json;
   @Autowired MachineClientContract machines;
+  @Autowired com.mnd.iam.domain.apikey.service.ApiKeyContract apiKeys;
 
   private record Route(String method, String path, String caller) {}
 
@@ -94,13 +95,22 @@ class RestRouteMatrixPostgresTest {
         Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, MachineClientContract.SCOPE_STEP_UP_CONSUME,
             MachineClientContract.SCOPE_PHONE_VERIFICATION_READ));
     String machine = machine(client);
+    String creator = "ident_" + UUID.randomUUID();
+    jdbc.update("INSERT INTO auth_identity (id) VALUES (?)", creator);
+    String secretKey = apiKeys.create(creator, "matrix", com.mnd.iam.domain.apikey.dto.ApiKeyType.SECRET).credential();
+    String publishableKey = apiKeys.create(creator, "matrix", com.mnd.iam.domain.apikey.dto.ApiKeyType.PUBLISHABLE).credential();
     for (Route route : documented()) {
       String path = route.path().replaceAll("\\{[^}]+}", "x");
       String label = route.method() + " " + route.path();
       assertThat(status(route.method(), path, null)).as(label + " without credential").isEqualTo(401);
-      String right = route.caller().equals("person") ? person : machine;
-      String wrong = route.caller().equals("person") ? machine : person;
-      assertThat(status(route.method(), path, wrong)).as(label + " wrong kind").isEqualTo(403);
+      Map<String, String> credentials = Map.of("person", person, "machine", machine, "secret-key", secretKey,
+          "publishable-key", publishableKey);
+      String right = credentials.get(route.caller());
+      for (Map.Entry<String, String> other : credentials.entrySet()) {
+        if (!other.getKey().equals(route.caller())) {
+          assertThat(status(route.method(), path, other.getValue())).as(label + " wrong kind " + other.getKey()).isEqualTo(403);
+        }
+      }
       // The right kind passes the chain: the answer is the service's (200 ... 409, or its own 401 for a bad code).
       HttpResponse<String> passed = call(route.method(), path, right);
       boolean chainChallenge = passed.statusCode() == 401 && passed.headers().firstValue("WWW-Authenticate").isPresent();

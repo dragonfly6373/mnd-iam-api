@@ -1,6 +1,6 @@
 # REST-API Route Matrix (E03-T08, chain 3)
 
-Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `/iam/**`, `/keys/**`, `/invites/**`, `/system/**`, `/auth/**`: stateless, CSRF off, bearer access tokens of this issuer (signature against the published keys, issuer, expiry, `claims_version`; an ID token is refused). A person's token must not be older than the identity's revocation cutoff ([spec](02-3_SAD_Revocation_and_Logout.md)). Caller kinds: **person** (an access token without `client_kind`) and **machine** (client credentials, `client_kind` set). No credential or a bad one is `401` (a bad one is also `WARNING`); the wrong kind or scope is `403`; any path of these prefixes that is not listed is `403` for an authenticated caller. Permission checks (store and platform codes, escalation guards, step-up) are the services', with the token subject as the actor.
+Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `/iam/**`, `/keys/**`, `/invites/**`, `/system/**`, `/auth/**`: stateless, CSRF off, bearer access tokens of this issuer (signature against the published keys, issuer, expiry, `claims_version`; an ID token is refused). A person's token must not be older than the identity's revocation cutoff ([spec](02-3_SAD_Revocation_and_Logout.md)). Caller kinds: **secret-key** (an `Authorization: Bearer sk_…` API key, only for `/keys`; a publishable key `pk_…` is authenticated but admitted nowhere), **person** (an access token without `client_kind`) and **machine** (client credentials, `client_kind` set). No credential or a bad one is `401` (a bad one is also `WARNING`); the wrong kind or scope is `403`; any path of these prefixes that is not listed is `403` for an authenticated caller. Permission checks (store and platform codes, escalation guards, step-up) are the services', with the token subject as the actor.
 
 `RestRouteMatrixPostgresTest` parses the table below and keeps it equal to the controllers' mappings and to the chain's rules: update both together.
 
@@ -24,6 +24,9 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `POST` | `/auth/phone-verification` | person | body `{phoneNumber, kind: ACCOUNT or CONTACT}`, header `X-Step-Up-Token` (an `ACCOUNT_PHONE_CHANGE` proof, needed only to replace a verified account phone); sends a code (Zalo); `400` not a Vietnamese mobile, `403 STEP_UP_REQUIRED`, `409` already the account phone, `429`, `503` (E04-T03) |
 | `POST` | `/auth/phone-verification/completion` | person | body `{challengeId, code}`; records the phone; an account phone replaces the old one, revokes trusted devices and (for a replacement) all tokens; `409` when another identity owns it |
 | `POST` | `/system/phone-verification/lookup` | machine | scope `iam.phone_verification.read`; body `{authIdentityId, phoneNumber, kind}`; answers `{verified, phone{verificationId, phoneNumber, kind, verifiedAt}}` |
+| `POST` | `/keys` | secret-key | body `{title, type: publishable or secret}`; creates a key owned by the calling key's creator; the complete credential `pk_<id>_<secret>` or `sk_<id>_<secret>` appears only in this response (E05-T01) |
+| `GET` | `/keys` | secret-key | the creator's keys, revoked ones included, redacted |
+| `DELETE` | `/keys/{keyId}` | secret-key | revokes a key of the same creator (`404` otherwise); repeating keeps the first revocation |
 | `GET` | `/auth/devices` | person | the caller's active trusted devices (no token, no hash) (E04-T04) |
 | `DELETE` | `/auth/devices/{deviceId}` | person | revokes one of the caller's devices; `404` for an unknown or another identity's device |
 | `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
@@ -35,7 +38,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 
 | Prefix | Owner | Today |
 | --- | --- | --- |
-| `/keys/**` | E05-T01 | denied (`403`); API-key authentication joins through `RestApiChainCustomizer` |
+| `/keys/**` except the three routes above | E05 | denied (`403`) |
 | `/invites/**` except `POST /invites` | E02-T04 | denied; acceptance runs inside `/oauth2/authorize` with `invite_token` |
 | `/auth/**` except the routes above (`POST /auth/mfa` sign-in step, device verification) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
 
