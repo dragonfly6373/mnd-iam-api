@@ -376,7 +376,7 @@ class SigningKeyServicePostgresTest {
     assertThat(next.state()).isEqualTo(SigningKeyState.NEXT);
     assertThat(keys.activeKey().getKeyID()).isEqualTo(first);
     logs.assertLogged(Severity.NOTICE, AUDIT, "sso.signing_key.rotation_requested kid=" + first
-        + " actor=operator-1 reason=\"scheduled_drill\" immediate=false");
+        + " actor=operator-1 reason=\"scheduled drill\" immediate=false");
     clock.advance(AHEAD);
     keys.runMaintenance();
     assertThat(keys.activeKey().getKeyID()).isEqualTo(next.kid());

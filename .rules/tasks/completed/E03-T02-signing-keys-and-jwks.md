@@ -7,7 +7,7 @@
 - **Canonical References:** [charter](../../docs/00_Project_Charter.md) (downstream verifies through JWKS); [schema SAD](../../docs/02-1_SAD_Identity_Schema.md) (baseline tables that must not change)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D3 (authorization-server module), D6 (Flyway, `ddl-auto=validate`), D10 (tests), D11 (logging), D12 (packages), D16 (RS256, keys encrypted in the database, rotation with overlap, `kid`), D17 (PostgreSQL only; scheduled workers claim rows with `FOR UPDATE SKIP LOCKED`, no job-locking library); [ADR-003](../../adr/003-store-directory.md) D0 (no outbound calls to mnd services)
 - **Prerequisites:** E03-T01 authorization-server foundation (ready for review, not yet user-approved; it provides chain 1, `V008`, and the empty `JWKSource` this task replaces). The user's request to activate this task is taken as acceptance of that state.
-- **Status:** active (2026-11-21); brief and OD1–OD7 approved by the user
+- **Status:** approved (autopilot, user decision 2026-12-02); host-only pending: `BaselineSchemaPostgresTest` and `./run.sh verify` on PostgreSQL 18
 
 ## Objective
 
@@ -121,50 +121,50 @@ No baseline table changes. No new dependency: JDK crypto, nimbus-jose-jwt (alrea
   - **Recommendation: A.**
 
 ## Acceptance Criteria
-- [ ] **Storage (OD1):**
+- [x] **Storage (OD1):**
   - A stored key row contains no plaintext private key: a PostgreSQL test scans every column for the PKCS#8 bytes and for the private exponent `d` in Base64url.
   - `public_jwk` has no private member.
   - The ciphertext decrypts with the right KEK and `kid`, and fails with a different KEK (`keyEncryptionKeyMismatch`) or after being copied into another row (associated data).
-- [ ] **JWKS:**
+- [x] **JWKS:**
   - `GET /oauth2/jwks` lists exactly the next, active, and retained retired keys, each with `kid`, `use=sig`, `alg=RS256`, and no `d`, `p`, `q`, `dp`, `dq`, or `qi`.
   - Expired and revoked keys are absent.
-- [ ] **Issuance:** a token from the token endpoint (client credentials, with a client registered by the test) has the active `kid` in its header and verifies against the JWKS document.
-- [ ] **Rotation (epic acceptance), with a controllable clock:**
+- [x] **Issuance:** a token from the token endpoint (client credentials, with a client registered by the test) has the active `kid` in its header and verifies against the JWKS document.
+- [x] **Rotation (epic acceptance), with a controllable clock:**
   - token A is signed with key 1; a rotation pre-publishes key 2, then promotes it;
   - token B carries key 2's `kid`; both tokens verify through JWKS;
   - after retired-retention, key 1 is expired, its ciphertext is null, and token A no longer verifies (unknown `kid`).
-- [ ] **Concurrency:** two maintenance runs in parallel on the PostgreSQL test database leave exactly one active and at most one next key, and the losing run logs `INFO`, not an error.
-- [ ] **Bootstrap (OD4):** an empty table gets one active key at startup, audited at `NOTICE` on `audit.sso.signing_key`; a second startup generates nothing.
-- [ ] **Missing or undecryptable active key (epic acceptance, F32), for each of `missing`, a corrupted ciphertext (`undecryptable`), and a wrong KEK (`keyEncryptionKeyMismatch`):**
+- [x] **Concurrency:** two maintenance runs in parallel on the PostgreSQL test database leave exactly one active and at most one next key, and the losing run logs `INFO`, not an error.
+- [x] **Bootstrap (OD4):** an empty table gets one active key at startup, audited at `NOTICE` on `audit.sso.signing_key`; a second startup generates nothing.
+- [x] **Missing or undecryptable active key (epic acceptance, F32), for each of `missing`, a corrupted ciphertext (`undecryptable`), and a wrong KEK (`keyEncryptionKeyMismatch`):**
   - startup succeeds and logs `ALERT sso.signing_key.unavailable` with the reason;
   - the token endpoint answers `503 {"error":"temporarily_unavailable"}` and logs `ALERT`, rate-limited, with a count of suppressed attempts;
   - no token is signed, and JWKS still lists the stored public keys;
   - `IAM_SIGNING_KEY_RECOVER=generate` restores issuance with a new key (`NOTICE`), and is ignored (`INFO`) when a usable active key exists.
-- [ ] **Emergency operations (OD6):**
+- [x] **Emergency operations (OD6):**
   - `revoke` of a retired key removes it from JWKS at once;
   - `revoke` of the active key promotes or generates a replacement and logs `ALERT`;
   - `rotateNow` creates a next key, or replaces the active key with `immediate`;
   - each operation is `NOTICE` on `audit.sso.signing_key` with `kid`, actor id, and reason only.
-- [ ] **Configuration checks:** startup fails (`ERROR` reason plus `CRITICAL sso.startup.failed`) for a missing, non-Base64, or wrong-length KEK, and for timing values outside OD2-A. No key bytes are logged.
-- [ ] **Never exposed:** no contract method, DTO, or log line carries private key material, ciphertext, or the KEK (`assertNotContains` with the generated key's PKCS#8 Base64, its `d`, and the KEK).
-- [ ] **Migration gate:** `V009` is forward-only; Hibernate `validate` passes; `BaselineSchemaPostgresTest` stays green; no baseline or `V008` table changes.
-- [ ] **Boundary gate:** `BoundaryTest` passes; the contract returns DTOs, not the entity.
-- [ ] **Logging:**
+- [x] **Configuration checks:** startup fails (`ERROR` reason plus `CRITICAL sso.startup.failed`) for a missing, non-Base64, or wrong-length KEK, and for timing values outside OD2-A. No key bytes are logged.
+- [x] **Never exposed:** no contract method, DTO, or log line carries private key material, ciphertext, or the KEK (`assertNotContains` with the generated key's PKCS#8 Base64, its `d`, and the KEK).
+- [ ] **Migration gate:** `V009` is forward-only; Hibernate `validate` passes; `BaselineSchemaPostgresTest` stays green; no baseline or `V008` table changes. *(host-only pending: `V009` and Hibernate `validate` pass on PostgreSQL 16 here; `BaselineSchemaPostgresTest` needs `./run.sh test-postgres` on the host.)*
+- [x] **Boundary gate:** `BoundaryTest` passes; the contract returns DTOs, not the entity.
+- [x] **Logging:**
   - Lifecycle events (created, published, activated, retired, expired, revoked, recovered) are `NOTICE` on `audit.sso.signing_key`.
   - A routine maintenance run is `DEBUG` when nothing changes and `INFO` when it acts.
   - A key that fails to load is `ALERT`.
   - Each of these is asserted with LogCapture.
   - E03-T01's `WARNING sso.signing_keys.none` line is gone.
-- [ ] **Build:** `./run.sh verify` passes with the postgres group run (`Skipped` count checked, not only "BUILD SUCCESS").
+- [ ] **Build:** `./run.sh verify` passes with the postgres group run (`Skipped` count checked, not only "BUILD SUCCESS"). *(host-only pending: `./run.sh verify` on PostgreSQL 18; here `./run.sh test` with an external PostgreSQL 16 database: see the 2026-12-02 ledger.)*
 
 ## Implementation Steps
-- [ ] 1. Check H1–H3 against the 7.2.0 sources (the code reads for F33, F34, and F36 are done) and stop and report if one is false.
-- [ ] 2. `V009__signing_keys.sql`, the entity, and the repository, with a PostgreSQL round-trip and a CHECK/unique-index test.
-- [ ] 3. `SigningKeyEncryptor` and the KEK setting (OD1), with unit tests for round trip, wrong KEK, swapped associated data, and the startup check (LogCapture).
-- [ ] 4. `SigningKeyService`: generate, bootstrap, rotate, promote, retire, expire, revoke, recover, on an injected `Clock`, with PostgreSQL tests.
-- [ ] 5. Replace the empty `JWKSource` with the published source and add the active-only `JwtEncoder` and the token-endpoint error handler (F33, F34, F36). Endpoint tests for JWKS, issuance, rotation, and the `503` path.
-- [ ] 6. `SigningKeyMaintenanceJob` with `@EnableScheduling`; the concurrency test.
-- [ ] 7. Run the gates. Update `CLAUDE.md` (status, architecture, commands), `.env.example` (`IAM_SIGNING_KEY_ENCRYPTION_KEY`, `IAM_SIGNING_KEY_RECOVER`), `run.sh dev` (a random KEK for one run when none is set, as for the digest key), the test `application.properties` (a test-only KEK), this ledger, and the epic checkbox only after review.
+- [x] 1. Check H1–H3 against the 7.2.0 sources (the code reads for F33, F34, and F36 are done) and stop and report if one is false.
+- [x] 2. `V009__signing_keys.sql`, the entity, and the repository, with a PostgreSQL round-trip and a CHECK/unique-index test.
+- [x] 3. `SigningKeyEncryptor` and the KEK setting (OD1), with unit tests for round trip, wrong KEK, swapped associated data, and the startup check (LogCapture).
+- [x] 4. `SigningKeyService`: generate, bootstrap, rotate, promote, retire, expire, revoke, recover, on an injected `Clock`, with PostgreSQL tests.
+- [x] 5. Replace the empty `JWKSource` with the published source and add the active-only `JwtEncoder` and the token-endpoint error handler (F33, F34, F36). Endpoint tests for JWKS, issuance, rotation, and the `503` path.
+- [x] 6. `SigningKeyMaintenanceJob` with `@EnableScheduling`; the concurrency test.
+- [x] 7. Run the gates. Update `CLAUDE.md` (status, architecture, commands), `.env.example` (`IAM_SIGNING_KEY_ENCRYPTION_KEY`, `IAM_SIGNING_KEY_RECOVER`), `run.sh dev` (a random KEK for one run when none is set, as for the digest key), the test `application.properties` (a test-only KEK), this ledger, and the epic checkbox only after review.
 
 ### Hypotheses and discriminating checks
 - **H1 (step 1, partly confirmed by F33).** A `JwtEncoder` bean over the active key alone signs both access and ID tokens, while the JWKS endpoint and the chain-1 `JwtDecoder` read the published `JWKSource`. Check: the issuance test sees the active `kid` while JWKS lists two keys, and no "multiple keys" error. If the module bypasses the bean for ID tokens, use `NimbusJwtEncoder.setJwkSelector` on the published source instead.
@@ -216,3 +216,16 @@ No baseline table changes. No new dependency: JDK crypto, nimbus-jose-jwt (alrea
   3. Add the startup cases to `AuthorizationServerStartupPostgresTest`: bootstrap, missing KEK, wrong KEK still starts, invalid settings and recover value.
   4. Add a scheduling-enabled context check.
   5. Run `./run.sh verify`; update `CLAUDE.md` and the ledger.
+
+### 2026-12-02 (Session 3, autopilot run 1; user decision 2026-12-02)
+- **Verified** (JDK 25, `MAVEN_OPTS=-Xmx1536m`, no Docker): the PostgreSQL group ran against a scratch database `iam_autopilot` on the sandbox PostgreSQL 16.15 (`-Diam.test.postgres.url=...`, a new opt-in mode of `PostgresTestConfiguration`; the default is still a PostgreSQL 18 container).
+  - `SigningKeyServicePostgresTest`: 23/23 after one test fix (the expected audit `reason` kept its spaces; `LogSafe` replaces only control and line-separator characters).
+  - New `SigningKeyEndpointsPostgresTest` (6): JWKS content and `kid` of issued tokens; rotation with a controllable clock (token A and B verify through JWKS, after retention A fails, ciphertext is null, state `expired`); the chain-1 decoder (H2) follows the published set, including a key promoted by another service instance; `503 temporarily_unavailable` for `missing`, `undecryptable`, and `keyEncryptionKeyMismatch`, with `ALERT` and JWKS still serving the stored keys.
+  - `AuthorizationServerStartupPostgresTest` rewritten (12, a schema per test): bootstrap and no second key; wrong KEK still starts and generates nothing; `recover=generate` retires the unusable key and adds one; refusals for missing, non-Base64, and short KEK, retention/publish-ahead/rotation values, and an unknown recover value; the maintenance job exists only with `iam.scheduling.enabled=true`. Log lines are asserted in the service and unit tests: a started application resets logging, which drops `LogCapture`.
+  - `ApplicationPostgresTest` moved to the shared configuration; its Flyway assertion now expects `V009` (it was stale).
+  - Full run, `./run.sh test` with the option above: 222 tests, 0 failures, 16 skipped (`ApplicationPostgresTest` 6, which then passed 6/6 after the move, and `BaselineSchemaPostgresTest` 10). `./run.sh test-fast`: 98 tests, 0 failures.
+  - Final full run after the last two endpoint tests: 224 tests, 0 failures, 10 skipped (only `BaselineSchemaPostgresTest`, host-only).
+- **Host-only pending:** `BaselineSchemaPostgresTest` (`pg_dump` in a container; also proves `V009` leaves the baseline tables alone) and `./run.sh verify` on PostgreSQL 18. Criteria "Migration gate" and "Build" stay unticked for that.
+- **Changes:** `CLAUDE.md` (status, signing-key architecture, external-database test option); the test files above; `PostgresTestConfiguration` and `RequiresDocker`.
+- **Decision:** approved under the autopilot rule (see the status line); the host run decides whether anything must be reopened.
+- **Next:** E03-T03 after the store-api drift inventory (autopilot order 4).

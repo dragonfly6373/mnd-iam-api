@@ -16,28 +16,24 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import com.mnd.iam.testsupport.PostgresTestConfiguration;
+import com.mnd.iam.testsupport.RequiresDocker;
 
 /**
  * Starts the whole application on PostgreSQL 18 (ADR-001 D6, D10). Needs Docker; without it the
  * class is reported as skipped, never as passed.
  */
 @Tag("postgres")
-@Testcontainers(disabledWithoutDocker = true)
+@RequiresDocker
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = "spring.datasource.hikari.maximum-pool-size=2")
+@Import(PostgresTestConfiguration.class)
 class ApplicationPostgresTest {
-
-  @Container
-  @ServiceConnection
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
   @Autowired private Environment environment;
   @Autowired private Flyway flyway;
@@ -69,7 +65,7 @@ class ApplicationPostgresTest {
   void flywayAppliedTheBaselineOnStartup() {
     assertThat(flyway.info().pending()).isEmpty();
     assertThat(flyway.info().applied()).extracting(info -> info.getVersion().getVersion())
-        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008");
+        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008", "009");
   }
 
   @Test

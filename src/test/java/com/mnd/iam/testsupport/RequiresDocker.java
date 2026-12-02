@@ -22,6 +22,9 @@ public @interface RequiresDocker {
   final class Condition implements ExecutionCondition {
     @Override
     public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {
+      if (System.getProperty(PostgresTestConfiguration.EXTERNAL_URL) != null) {
+        return ConditionEvaluationResult.enabled("An external PostgreSQL database is configured");
+      }
       return DockerClientFactory.instance().isDockerAvailable()
           ? ConditionEvaluationResult.enabled("Docker is available")
           : ConditionEvaluationResult.disabled("Docker is not available: PostgreSQL tests skipped");
