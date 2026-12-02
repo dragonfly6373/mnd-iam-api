@@ -7,7 +7,7 @@
 - **Canonical References:** [charter](../../docs/00_Project_Charter.md) (downstream verifies through JWKS); [schema SAD](../../docs/02-1_SAD_Identity_Schema.md) (baseline tables that must not change)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D3 (authorization-server module), D6 (Flyway, `ddl-auto=validate`), D10 (tests), D11 (logging), D12 (packages), D16 (RS256, keys encrypted in the database, rotation with overlap, `kid`), D17 (PostgreSQL only; scheduled workers claim rows with `FOR UPDATE SKIP LOCKED`, no job-locking library); [ADR-003](../../adr/003-store-directory.md) D0 (no outbound calls to mnd services)
 - **Prerequisites:** E03-T01 authorization-server foundation (ready for review, not yet user-approved; it provides chain 1, `V008`, and the empty `JWKSource` this task replaces). The user's request to activate this task is taken as acceptance of that state.
-- **Status:** approved (autopilot, user decision 2026-12-02); host-only pending: `BaselineSchemaPostgresTest` and `./run.sh verify` on PostgreSQL 18
+- **Status:** approved (autopilot, user decision 2026-12-02); host evidence recorded (orchestrator, 2026-12-02)
 
 ## Objective
 
@@ -147,7 +147,7 @@ No baseline table changes. No new dependency: JDK crypto, nimbus-jose-jwt (alrea
   - each operation is `NOTICE` on `audit.sso.signing_key` with `kid`, actor id, and reason only.
 - [x] **Configuration checks:** startup fails (`ERROR` reason plus `CRITICAL sso.startup.failed`) for a missing, non-Base64, or wrong-length KEK, and for timing values outside OD2-A. No key bytes are logged.
 - [x] **Never exposed:** no contract method, DTO, or log line carries private key material, ciphertext, or the KEK (`assertNotContains` with the generated key's PKCS#8 Base64, its `d`, and the KEK).
-- [ ] **Migration gate:** `V009` is forward-only; Hibernate `validate` passes; `BaselineSchemaPostgresTest` stays green; no baseline or `V008` table changes. *(host-only pending: `V009` and Hibernate `validate` pass on PostgreSQL 16 here; `BaselineSchemaPostgresTest` needs `./run.sh test-postgres` on the host.)*
+- [x] **Migration gate:** `V009` is forward-only; Hibernate `validate` passes; `BaselineSchemaPostgresTest` stays green; no baseline or `V008` table changes. *(PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 0 skipped, BaselineSchemaPostgresTest and V009-V011 schema parity green.)*
 - [x] **Boundary gate:** `BoundaryTest` passes; the contract returns DTOs, not the entity.
 - [x] **Logging:**
   - Lifecycle events (created, published, activated, retired, expired, revoked, recovered) are `NOTICE` on `audit.sso.signing_key`.
@@ -155,7 +155,7 @@ No baseline table changes. No new dependency: JDK crypto, nimbus-jose-jwt (alrea
   - A key that fails to load is `ALERT`.
   - Each of these is asserted with LogCapture.
   - E03-T01's `WARNING sso.signing_keys.none` line is gone.
-- [ ] **Build:** `./run.sh verify` passes with the postgres group run (`Skipped` count checked, not only "BUILD SUCCESS"). *(host-only pending: `./run.sh verify` on PostgreSQL 18; here `./run.sh test` with an external PostgreSQL 16 database: see the 2026-12-02 ledger.)*
+- [x] **Build:** `./run.sh verify` passes with the postgres group run (`Skipped` count checked, not only "BUILD SUCCESS"). *(PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 skipped on PostgreSQL 18.)*
 
 ## Implementation Steps
 - [x] 1. Check H1–H3 against the 7.2.0 sources (the code reads for F33, F34, and F36 are done) and stop and report if one is false.
@@ -225,7 +225,7 @@ No baseline table changes. No new dependency: JDK crypto, nimbus-jose-jwt (alrea
   - `ApplicationPostgresTest` moved to the shared configuration; its Flyway assertion now expects `V009` (it was stale).
   - Full run, `./run.sh test` with the option above: 222 tests, 0 failures, 16 skipped (`ApplicationPostgresTest` 6, which then passed 6/6 after the move, and `BaselineSchemaPostgresTest` 10). `./run.sh test-fast`: 98 tests, 0 failures.
   - Final full run after the last two endpoint tests: 224 tests, 0 failures, 10 skipped (only `BaselineSchemaPostgresTest`, host-only).
-- **Host-only pending:** `BaselineSchemaPostgresTest` (`pg_dump` in a container; also proves `V009` leaves the baseline tables alone) and `./run.sh verify` on PostgreSQL 18. Criteria "Migration gate" and "Build" stay unticked for that.
+- **Host evidence (orchestrator, 2026-12-02):** `./run.sh verify` at 2bee045 on PostgreSQL 18 passed, 293 run, 0 skipped, including `BaselineSchemaPostgresTest`. Criteria "Migration gate" and "Build" ticked.
 - **Changes:** `CLAUDE.md` (status, signing-key architecture, external-database test option); the test files above; `PostgresTestConfiguration` and `RequiresDocker`.
 - **Decision:** approved under the autopilot rule (see the status line); the host run decides whether anything must be reopened.
 - **Next:** E03-T03 after the store-api drift inventory (autopilot order 4).

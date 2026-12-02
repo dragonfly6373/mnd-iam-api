@@ -27,3 +27,6 @@ Bring `StorePermission` (20 → 28 codes) and the default role templates to stor
 - **Verified:** `./run.sh test rbac` with the PostgreSQL group on a scratch PostgreSQL 16 database: 34 tests, 0 failures. Full run recorded in the E03-T04 and final entries.
 - **Changes:** `StorePermission` (8 codes), `DefaultStoreRoles` (manager), the two fixtures, `tools/rbac-parity/generate-store-roles-fixtures.sh`, parity-test count and comments.
 - **Next:** E02-T02 builds the platform catalog from the same source (15 codes, drift inventory §2.3).
+
+### 2026-12-02 (orchestrator evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 errors, 0 skipped on PostgreSQL 18 (Testcontainers), including BaselineSchemaPostgresTest and the V009-V011 schema parity. The "cross-check against a named store-api commit" criterion is NOT proven by this run and stays open.

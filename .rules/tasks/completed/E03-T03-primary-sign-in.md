@@ -7,7 +7,7 @@
 - **Canonical References:** [charter](../../docs/00_Project_Charter.md); [drift inventory](../../docs/STORE_API_IAM_DRIFT_2026-12-02.md) §2.4 (self-registration), §2.6 (dev upstream)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D7 (Thymeleaf), D13 (chain 2), D14 (Spring Session JDBC), D18 (federated sign-in); [ADR-002](../../adr/002-mock-upstream-oidc-provider.md) D3, D4 (mock upstream and the prod guard); [ADR-003](../../adr/003-store-directory.md) D0
 - **Prerequisites:** E01-T02 (identity contracts), E03-T01 (chain 1), E03-T02 (signing keys): all approved
-- **Status:** approved (autopilot, user decision 2026-12-02); host-only pending: PostgreSQL 18 run of `./run.sh verify`
+- **Status:** approved (autopilot, user decision 2026-12-02); host evidence recorded (orchestrator, 2026-12-02)
 
 ## Objective
 Chain 2 and the browser sign-in in `com.mnd.iam.domain.authentication`:
@@ -41,7 +41,7 @@ Chain 2 and the browser sign-in in `com.mnd.iam.domain.authentication`:
 - [x] **Boundary gate:** `BoundaryTest` passes; the principal and DTOs are in `dto`, no entity leaves a service.
 - [x] **Logging:** `NOTICE audit.authentication.login auth.login.succeeded`, `WARNING auth.login.failed`, `CRITICAL auth.startup.failed`; each asserted with LogCapture; a provider name with control characters cannot forge log lines; no subject or token logged.
 - [ ] **Real providers:** a manual check against Google or Facebook with real credentials (needs secrets and a public redirect URI): host-only.
-- [ ] **Build:** `./run.sh verify` on PostgreSQL 18: host-only pending (here: external PostgreSQL 16).
+- [x] **Build:** `./run.sh verify` on PostgreSQL 18: PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 skipped.
 
 ## Implementation Steps
 - [x] Read ADR-001 D7/D13/D14/D18, ADR-002 D3/D4, plan P2/R4, the E01-T02 identity contract, chain 1 and the last chain.
@@ -61,3 +61,6 @@ Chain 2 and the browser sign-in in `com.mnd.iam.domain.authentication`:
 - **Changes:** `pom.xml` (3 starters from ADR-001); `V010__spring_session.sql`; `application*.properties`; `templates/login.html`; `domain/authentication/{api/LoginController, config/{SignInSecurityConfiguration, FederatedUserConfiguration, SignInFailureHandler, DiscardingAuthorizedClientRepository}, dto/{SignedInIdentity, SignInProvider}, service/{FederatedSignInService, SignInProviders, SignInRefusedException, UpstreamProviderGuard}}`; chain 1 entry point; tests and `testsupport/{StubOidcProvider, BrowserSession}`; `CLAUDE.md`, `.env.example`.
 - **Blockers/Decisions:** E03-T12 (Apple) and E03-T13 (Zalo web) need provider secrets: not started. ASSUMPTIONs OD1, OD3, OD4, OD5 need user confirmation.
 - **Next:** E03-T04 (browser and mobile clients).
+
+### 2026-12-02 (orchestrator evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 errors, 0 skipped on PostgreSQL 18 (Testcontainers), including BaselineSchemaPostgresTest and the V009-V011 schema parity.

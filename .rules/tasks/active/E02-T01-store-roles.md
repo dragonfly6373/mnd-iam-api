@@ -156,3 +156,6 @@ No new migration is expected: V001, V002, and V007 already hold the tables.
 - **Decision:** the service slice is approved ("user decision 2026-12-02", autopilot); the brief stays in `active/` with the route criterion open, as the 2026-11-21 review recorded (OD3-A). It moves to `completed/` after E03-T08 and `StoreRoleController`.
 - **Verified:** `./run.sh test` with the PostgreSQL group on a scratch database (PostgreSQL 16.15 at postgres-db): 222 tests, 0 failures, including `StoreRolePostgresTest`, `StoreRbacStartupVerifierPostgresTest`, and `StoreDirectoryPostgresTest`. Not run here: `BaselineSchemaPostgresTest` (host-only).
 - **Next:** E03-T08, then the routes under this ID.
+
+### 2026-12-02 (orchestrator evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 errors, 0 skipped on PostgreSQL 18 (Testcontainers), including BaselineSchemaPostgresTest and the V009-V011 schema parity. Covers the PostgreSQL tests of this brief on PostgreSQL 18.

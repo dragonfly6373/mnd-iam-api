@@ -7,7 +7,7 @@
 - **Canonical References:** [drift inventory](../../docs/STORE_API_IAM_DRIFT_2026-12-02.md) §2.5 (browser origins)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md) D3, D13, D16; [E03-T02 brief](E03-T02-signing-keys-and-jwks.md) F35 (access-token lifetime bound); OD3-B (access tokens 5 minutes)
 - **Prerequisites:** E03-T02, E03-T03: approved
-- **Status:** approved (autopilot, user decision 2026-12-02); host-only pending: PostgreSQL 18 run of `./run.sh verify`
+- **Status:** approved (autopilot, user decision 2026-12-02); host evidence recorded (orchestrator, 2026-12-02)
 
 ## Objective
 Browser and mobile clients on chain 1:
@@ -36,7 +36,7 @@ Browser and mobile clients on chain 1:
 - [x] **Migration gate:** `V011` forward-only; Hibernate `validate` passes; `ApplicationPostgresTest` lists `011`.
 - [x] **Boundary gate:** `BoundaryTest` passes.
 - [x] **Logging:** as above; `NOTICE audit.sso.client` on each registration unchanged; no secret, token, or digest logged.
-- [ ] **Build:** `./run.sh verify` on PostgreSQL 18: host-only pending (here: external PostgreSQL 16).
+- [x] **Build:** `./run.sh verify` on PostgreSQL 18: PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 skipped.
 - [ ] **Conformance with an external suite** (for example the OpenID certification tests): not available here; the in-repo conformance test covers the flow.
 
 ## Implementation Steps
@@ -56,3 +56,6 @@ Browser and mobile clients on chain 1:
 - **Changes:** `V011__refresh_token_rotation_history.sql`; `sso.service.ClientPolicy`; `sso.config.{TokenGeneratorConfiguration, PublicClientRefresh, BrowserOriginConfiguration}`; `AuthorizationServerConfiguration` (policy, CORS, public refresh, HTML-only entry point); `DigestingAuthorizationService` (rotation record and reuse revocation); `DigestingRegisteredClientRepository` (policy); `authentication.dto.SignedInIdentity` (F41); properties, `.env.example`, `CLAUDE.md`; tests above and fixes to `ApplicationPostgresTest`, `AuthorizationStoresPostgresTest`.
 - **Blockers/Decisions:** ASSUMPTIONs OD1–OD5 need user confirmation. E03-T04 handoffs: E03-T05 (F41, claims types), E06 (delete expired authorizations and their rotation rows), E07-T04 (client registrations must satisfy `ClientPolicy`).
 - **Next:** E07-T02 needs E01-T04 and E02-T05 first.
+
+### 2026-12-02 (orchestrator evidence)
+- **Verified:** PASSED on host `./run.sh verify` at 2bee045 (orchestrator, 2026-12-02): 293 run, 0 failures, 0 errors, 0 skipped on PostgreSQL 18 (Testcontainers), including BaselineSchemaPostgresTest and the V009-V011 schema parity.
