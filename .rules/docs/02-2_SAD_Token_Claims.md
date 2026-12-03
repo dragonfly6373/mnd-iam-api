@@ -64,3 +64,7 @@ store-api resolves the customer's account holder from `providerIdentities` (E07-
 - **Privacy.** Only opaque ids; never the provider subject, `external_id`, or an email. Machine tokens do not carry it (§8). The ID token and UserInfo do not carry it.
 - **Logging.** `INFO identity.accountHolder.ids identity=… count=…` (a count only).
 - Tests: `TokenClaimsServiceTest` (shape, empty, size budget), `TokenClaimsPostgresTest`.
+
+## 10. Consumer cross-check (run 13, 2026-12-03)
+
+store-api's resource-server path (`IamResourceServerAuthenticator`, E20-T01) was compared with this contract: `sub`, numeric `claims_version` = 1, `client_kind` only on service/POS tokens (store rejects those), `store_id` with non-empty `store_permissions`, `platform_permissions`, and `account_holder` all match. No mismatch. Note: `/contracts/backend-requests/IAM-NOTE-2026-12-03-claims-crosscheck-e20-t01.md`.
