@@ -4,7 +4,10 @@ import com.mnd.iam.domain.sso.service.InvalidActiveStoreException;
 import com.mnd.iam.domain.sso.service.MachineClientContract;
 import com.mnd.iam.domain.sso.service.TokenClaimsContract;
 import com.mnd.iam.domain.authentication.dto.SignedInIdentity;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.core.oidc.endpoint.OidcParameterNames;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -27,9 +30,33 @@ import org.springframework.stereotype.Component;
 class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext> {
 
   private final TokenClaimsContract claims;
+  private final List<String> extraAudiences;
 
-  TokenClaimsCustomizer(TokenClaimsContract claims) {
+  TokenClaimsCustomizer(TokenClaimsContract claims,
+      @Value("${iam.sso.access-token-extra-audiences:}") String extraAudiences) {
     this.claims = claims;
+    this.extraAudiences = parseAudiences(extraAudiences);
+  }
+
+  /**
+   * ADR-008: comma-separated; an empty value means none. A blank entry ('a,,b', ' ') is a configuration mistake and
+   * stops startup rather than being dropped silently.
+   */
+  static List<String> parseAudiences(String raw) {
+    if (raw == null || raw.isEmpty()) {
+      return List.of();
+    }
+    List<String> parsed = new ArrayList<>();
+    for (String entry : raw.split(",", -1)) {
+      String audience = entry.trim();
+      if (audience.isEmpty()) {
+        throw new IllegalStateException("iam.sso.access-token-extra-audiences (IAM_ACCESS_TOKEN_EXTRA_AUDIENCES) has a blank entry");
+      }
+      if (!parsed.contains(audience)) {
+        parsed.add(audience);
+      }
+    }
+    return List.copyOf(parsed);
   }
 
   @Override
@@ -56,6 +83,7 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
       Map<String, Object> custom = claims.accessTokenClaims(context.getPrincipal().getName(), requestedStore(context, grant),
           SignedInIdentity.hasTotp(context.getPrincipal().getAuthorities()));
       context.getClaims().claims(target -> target.putAll(custom));
+      addExtraAudiences(context);
       if (zalo) {
         // ADR-006 D5: the token came from a Zalo exchange, not a federated browser sign-in.
         context.getClaims().claims(target -> target.put("amr",
@@ -64,6 +92,25 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
     } catch (InvalidActiveStoreException invalid) {
       throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST, invalid.getMessage(), null));
     }
+  }
+
+  /** ADR-008: the client id stays first; each configured audience follows once. Person access tokens only. */
+  private void addExtraAudiences(JwtEncodingContext context) {
+    if (extraAudiences.isEmpty()) {
+      return;
+    }
+    String clientId = context.getRegisteredClient().getClientId();
+    context.getClaims().claims(target -> {
+      List<String> audience = new ArrayList<>();
+      if (target.get("aud") instanceof java.util.Collection<?> existing) {
+        existing.forEach(value -> audience.add(String.valueOf(value)));
+      }
+      if (!audience.contains(clientId)) {
+        audience.add(0, clientId);
+      }
+      extraAudiences.stream().filter(extra -> !audience.contains(extra)).forEach(audience::add);
+      target.put("aud", audience);
+    });
   }
 
   /** The ID token tells the client how the person signed in (ADR-004 D3). */

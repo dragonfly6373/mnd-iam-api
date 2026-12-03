@@ -185,7 +185,7 @@ class CodeFlowConformancePostgresTest {
     assertThat(verifies((String) tokens.get("id_token"), keys)).isTrue();
     JWTClaimsSet access = SignedJWT.parse((String) tokens.get("access_token")).getJWTClaimsSet();
     assertThat(access.getIssuer()).isEqualTo(ISSUER);
-    // The access token audience is the client id (library default); documented in the claims SAD §11.
+    // ADR-008: with iam.sso.access-token-extra-audiences empty (the default, as in tests) the audience stays the client id alone; the configured case is TokenClaimsCustomizerTest.
     assertThat(access.getAudience()).containsExactly(clientId);
     assertThat(access.getSubject()).isEqualTo(identity.authIdentityId());
     assertThat(Duration.between(access.getIssueTime().toInstant(), access.getExpirationTime().toInstant()))
