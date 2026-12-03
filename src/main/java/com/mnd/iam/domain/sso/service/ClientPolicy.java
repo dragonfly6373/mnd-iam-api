@@ -38,7 +38,7 @@ public final class ClientPolicy {
   public static final Duration CLOCK_SKEW = Duration.ofSeconds(60);
 
   private static final Set<AuthorizationGrantType> GRANTS = Set.of(AuthorizationGrantType.AUTHORIZATION_CODE,
-      AuthorizationGrantType.REFRESH_TOKEN, AuthorizationGrantType.CLIENT_CREDENTIALS);
+      AuthorizationGrantType.REFRESH_TOKEN, AuthorizationGrantType.CLIENT_CREDENTIALS, AuthorizationGrantType.TOKEN_EXCHANGE);
 
   private final Duration maxAccessTokenTtl;
   private final boolean prod;
@@ -72,6 +72,15 @@ public final class ClientPolicy {
     }
     if (!isPublic && client.getClientSecret() == null) {
       problems.add("a confidential client needs a secret");
+    }
+    // The Zalo Mini App exchange (ADR-006 D2): a public client with this one grant, no redirect URIs, no refresh token.
+    if (grants.contains(AuthorizationGrantType.TOKEN_EXCHANGE)) {
+      if (grants.size() != 1) {
+        problems.add("a token-exchange client has no other grant");
+      }
+      if (!isPublic) {
+        problems.add("a token-exchange client is public (the Zalo token is the credential)");
+      }
     }
     boolean code = grants.contains(AuthorizationGrantType.AUTHORIZATION_CODE);
     if (code) {

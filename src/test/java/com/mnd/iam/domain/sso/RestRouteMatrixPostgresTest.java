@@ -93,7 +93,8 @@ class RestRouteMatrixPostgresTest {
     String person = person();
     MachineClientCredentials client = machines.registerServiceClient("test", "matrix-" + UUID.randomUUID(),
         Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE, MachineClientContract.SCOPE_STEP_UP_CONSUME,
-            MachineClientContract.SCOPE_PHONE_VERIFICATION_READ, MachineClientContract.SCOPE_API_KEY_INTROSPECT));
+            MachineClientContract.SCOPE_PHONE_VERIFICATION_READ, MachineClientContract.SCOPE_API_KEY_INTROSPECT,
+            MachineClientContract.SCOPE_ZALO_LOCATION_RESOLVE));
     String machine = machine(client);
     String creator = "ident_" + UUID.randomUUID();
     jdbc.update("INSERT INTO auth_identity (id) VALUES (?)", creator);
@@ -149,7 +150,7 @@ class RestRouteMatrixPostgresTest {
     String basic = Base64.getEncoder().encodeToString((client.clientId() + ":" + client.clientSecret()).getBytes());
     HttpResponse<String> response = BrowserSession.postForm("http://localhost:" + port + "/oauth2/token",
         "grant_type=client_credentials&scope=" + String.join("+", MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE,
-            MachineClientContract.SCOPE_STEP_UP_CONSUME, MachineClientContract.SCOPE_PHONE_VERIFICATION_READ,
+            MachineClientContract.SCOPE_STEP_UP_CONSUME, MachineClientContract.SCOPE_PHONE_VERIFICATION_READ, MachineClientContract.SCOPE_ZALO_LOCATION_RESOLVE,
             MachineClientContract.SCOPE_API_KEY_INTROSPECT), "Authorization",
         "Basic " + basic);
     Map<String, Object> body = json.readValue(response.body(), new TypeReference<>() {});

@@ -5,7 +5,7 @@
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
 **Total ADRs:** 5
-**Last Updated:** 2026-12-03 (ADR-005 approved)
+**Last Updated:** 2026-12-03 (ADR-006 added)
 **Next number:** 006
 
 ---
@@ -70,6 +70,17 @@ This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd
 2. No verified phone: no check, no registration (departs from store-api ADR-029 D1). A TOTP success does not register a device.
 
 **Status:** approved 2026-12-03 (user decision 2026-12-03); implemented in E04-T04 (run 7).
+
+### ADR 006: Zalo Mini App Sign-In by RFC 8693 Token Exchange (APPROVED in direction)
+**File:** [006-zalo-mini-app-token-exchange.md](./006-zalo-mini-app-token-exchange.md)
+
+**Scope:** token endpoint, client policy, claims (`sso`); Zalo verification port and location (`authentication`)
+
+**Key Decisions:**
+1. The Mini App sends its Zalo access token as `subject_token` of a token exchange; IAM verifies it with Zalo behind a port and issues its own 15-minute access token, no refresh token (user decision 2026-12-03, OD-Z1 = A).
+2. Design details (autopilot run 8, marked in the ADR): exchange-only public client, TOTP-enabled identities refused, location route and scope names.
+
+**Status:** direction approved 2026-12-03; implemented by E03-T10, E03-T11 (run 8).
 
 <!-- Entry format:
 ### ADR NNN: <Title> (<PROPOSED | APPROVED | DEFERRED | REJECTED | SUPERSEDED by NNN>)

@@ -37,6 +37,8 @@ class MachineClientService implements MachineClientContract {
   
   
   static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(5);
+  /** ADR-006 D5 (store-api ADR-068 D1): a Zalo Mini App session lives 15 minutes. */
+  static final Duration MINI_APP_TOKEN_TTL = Duration.ofMinutes(15);
   static final Pattern CLIENT_ID = Pattern.compile("[a-z0-9][a-z0-9._-]{2,63}");
   static final Pattern SCOPE = Pattern.compile("[\\x21\\x23-\\x5B\\x5D-\\x7E]{1,100}");
 
@@ -78,6 +80,24 @@ class MachineClientService implements MachineClientContract {
     audit.info("sso.machineClient.registered kind=pos clientId={} store={} actor={}", LogSafe.id(clientId),
         LogSafe.id(storeId), LogSafe.id(actor));
     return new MachineClientCredentials(clientId, secret);
+  }
+
+  @Override
+  public void registerMiniAppClient(String actor, String clientId) {
+    log.debug("sso.machineClient.registerMiniApp.start clientId={}", LogSafe.id(clientId));
+    requireClientId(clientId);
+    if (clients.findByClientId(clientId) != null) {
+      log.info("sso.machineClient.rejected status=409 reason=duplicateClientId");
+      throw new ConflictException("A client with this id already exists");
+    }
+    clients.save(RegisteredClient.withId(UUID.randomUUID().toString())
+        .clientId(clientId)
+        .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+        .authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE)
+        .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).setting(KIND_SETTING, KIND_MINI_APP).build())
+        .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(MINI_APP_TOKEN_TTL).build())
+        .build());
+    audit.info("sso.machineClient.registered kind=mini_app clientId={} actor={}", LogSafe.id(clientId), LogSafe.id(actor));
   }
 
   @Override

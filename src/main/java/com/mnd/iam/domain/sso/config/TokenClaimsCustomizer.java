@@ -46,7 +46,8 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
       machineClaims(context);
       return;
     }
-    boolean person = AuthorizationGrantType.AUTHORIZATION_CODE.equals(grant)
+    boolean zalo = AuthorizationGrantType.TOKEN_EXCHANGE.equals(grant);
+    boolean person = zalo || AuthorizationGrantType.AUTHORIZATION_CODE.equals(grant)
         || AuthorizationGrantType.REFRESH_TOKEN.equals(grant);
     if (!person) {
       return;
@@ -55,6 +56,11 @@ class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext>
       Map<String, Object> custom = claims.accessTokenClaims(context.getPrincipal().getName(), requestedStore(context, grant),
           SignedInIdentity.hasTotp(context.getPrincipal().getAuthorities()));
       context.getClaims().claims(target -> target.putAll(custom));
+      if (zalo) {
+        // ADR-006 D5: the token came from a Zalo exchange, not a federated browser sign-in.
+        context.getClaims().claims(target -> target.put("amr",
+            new java.util.ArrayList<>(java.util.List.of(ZaloTokenExchange.AMR))));
+      }
     } catch (InvalidActiveStoreException invalid) {
       throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST, invalid.getMessage(), null));
     }

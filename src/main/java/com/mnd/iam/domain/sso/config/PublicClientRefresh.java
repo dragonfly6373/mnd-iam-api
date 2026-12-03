@@ -56,9 +56,12 @@ final class PublicClientRefresh {
       // identified by its client_id alone).
       boolean refresh = AuthorizationGrantType.REFRESH_TOKEN.getValue()
           .equals(request.getParameter(OAuth2ParameterNames.GRANT_TYPE));
+      // The Zalo Mini App token exchange (ADR-006): its client is public too.
+      boolean exchange = AuthorizationGrantType.TOKEN_EXCHANGE.getValue()
+          .equals(request.getParameter(OAuth2ParameterNames.GRANT_TYPE));
       boolean revocation = revocationPath.equals(request.getRequestURI())
           && request.getParameter(OAuth2ParameterNames.TOKEN) != null;
-      if (!"POST".equals(request.getMethod()) || !(refresh || revocation)
+      if (!"POST".equals(request.getMethod()) || !(refresh || revocation || exchange)
           || request.getHeader(HttpHeaders.AUTHORIZATION) != null
           || request.getParameter(OAuth2ParameterNames.CLIENT_SECRET) != null) {
         return null; // not ours: a confidential client authenticates the usual way
@@ -92,8 +95,11 @@ final class PublicClientRefresh {
       RegisteredClient client = clients.findByClientId(token.getPrincipal().toString());
       boolean refresh = AuthorizationGrantType.REFRESH_TOKEN.getValue()
           .equals(token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE));
+      boolean exchange = AuthorizationGrantType.TOKEN_EXCHANGE.getValue()
+          .equals(token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE));
       if (client == null || !client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE)
-          || (refresh && !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN))) {
+          || (refresh && !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN))
+          || (exchange && !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.TOKEN_EXCHANGE))) {
         log.warn("sso.client.public_refresh.rejected clientId={} reason=notAPublicRefreshClient",
             LogSafe.id(token.getPrincipal().toString()));
         throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_CLIENT));
@@ -115,6 +121,8 @@ final class PublicClientRefresh {
         && token.getAdditionalParameters() != null
         && (AuthorizationGrantType.REFRESH_TOKEN.getValue().equals(
             token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE))
+            || AuthorizationGrantType.TOKEN_EXCHANGE.getValue().equals(
+                token.getAdditionalParameters().get(OAuth2ParameterNames.GRANT_TYPE))
             || token.getAdditionalParameters().containsKey(OAuth2ParameterNames.TOKEN));
   }
 

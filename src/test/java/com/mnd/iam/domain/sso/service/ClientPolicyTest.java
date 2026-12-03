@@ -38,6 +38,22 @@ class ClientPolicyTest {
   }
 
   @Test
+  void aZaloMiniAppExchangeClientIsPublicWithThatOneGrantOnly() {
+    RegisteredClient.Builder miniApp = RegisteredClient.withId("2").clientId("mini")
+        .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+        .authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE)
+        .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(Duration.ofMinutes(15)).build());
+    assertThat(prod.violations(miniApp.build())).isEmpty();
+
+    assertThat(prod.violations(miniApp.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS).build()))
+        .anyMatch(p -> p.contains("no other grant"));
+    RegisteredClient confidential = RegisteredClient.withId("3").clientId("mini2").clientSecret("{bcrypt}x")
+        .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+        .authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE).build();
+    assertThat(prod.violations(confidential)).anyMatch(p -> p.contains("token-exchange client is public"));
+  }
+
+  @Test
   void aWellFormedConfidentialMachineClientPasses() {
     RegisteredClient pos = RegisteredClient.withId("1").clientId("pos")
         .clientSecret("{bcrypt}x").clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)

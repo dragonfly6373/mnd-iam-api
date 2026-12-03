@@ -34,6 +34,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.ExceptionTranslationFilter;
 import com.mnd.iam.domain.authentication.config.MfaStepGateFilter;
 import com.mnd.iam.domain.mfa.service.MfaStatusContract;
+import com.mnd.iam.domain.authentication.service.ZaloMiniAppSignInContract;
+import org.springframework.security.oauth2.core.OAuth2Token;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 import com.mnd.iam.domain.mfa.service.TrustedDeviceContract;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
@@ -72,13 +76,19 @@ public class AuthorizationServerConfiguration {
   @Order(1)
   SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, AuthorizationServerSettings settings,
       RegisteredClientRepository registeredClients, UserInfoMapper userInfoMapper,
-      TokenRevocationContract revocation, MfaStatusContract mfa, TrustedDeviceContract devices) {
+      TokenRevocationContract revocation, MfaStatusContract mfa, TrustedDeviceContract devices,
+      ZaloMiniAppSignInContract zaloSignIn, OAuth2AuthorizationService authorizations,
+      OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
       // A browser preflight (OPTIONS) for a CORS path must reach this chain's CORS filter, not the last chain's 401.
       http.securityMatcher(new AndRequestMatcher(new OrRequestMatcher(server.getEndpointsMatcher(), preflights()),
           new NegatedRequestMatcher(disabled)));
-      server.tokenEndpoint(token -> token.errorResponseHandler(new TokenErrorResponseHandler()));
+      // The Zalo Mini App exchange replaces the library's own token exchange (ADR-006).
+      server.tokenEndpoint(token -> token.errorResponseHandler(new TokenErrorResponseHandler())
+          .accessTokenRequestConverters(ZaloTokenExchange::registerConverter)
+          .authenticationProviders(providers -> ZaloTokenExchange.registerProvider(providers,
+              new ZaloTokenExchange.Provider(zaloSignIn, authorizations, tokenGenerator))));
       // A public client may use its refresh token without a secret (E03-T04).
       server.clientAuthentication(client -> client
           .authenticationConverter(new PublicClientRefresh.Converter(settings.getTokenRevocationEndpoint()))

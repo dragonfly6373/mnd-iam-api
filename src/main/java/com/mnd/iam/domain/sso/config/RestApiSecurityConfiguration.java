@@ -55,6 +55,7 @@ public class RestApiSecurityConfiguration {
   static final String STORE_DIRECTORY_SCOPE = "SCOPE_iam.store_directory.write";
   static final String STEP_UP_CONSUME_SCOPE = "SCOPE_iam.step_up.consume";
   static final String PHONE_VERIFICATION_READ_SCOPE = "SCOPE_iam.phone_verification.read";
+  static final String ZALO_LOCATION_SCOPE = "SCOPE_iam.zalo_location.resolve";
   static final String API_KEY_INTROSPECT_SCOPE = "SCOPE_iam.api_keys.introspect";
 
   private static final Logger log = LoggerFactory.getLogger(RestApiSecurityConfiguration.class);
@@ -109,6 +110,10 @@ public class RestApiSecurityConfiguration {
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(PHONE_VERIFICATION_READ_SCOPE)))
+        .requestMatchers(HttpMethod.POST, "/system/zalo-mini-app/location")
+            .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
+                org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(ZALO_LOCATION_SCOPE)))
         .requestMatchers(HttpMethod.PUT, "/system/store-directory/*")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
