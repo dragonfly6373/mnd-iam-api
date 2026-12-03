@@ -34,11 +34,12 @@ Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers cal
 | Repository | Setting to change | Value | Notes |
 |---|---|---|---|
 | mnd-iam-api | `IAM_CLIENTS_BROWSER_0_CLIENT_ID`, `_REDIRECT_URIS`, `_POST_LOGOUT_REDIRECT_URIS`, `_SCOPES` | admin app: `admin-web`, `https://<admin origin>/auth/callback`, `https://<admin origin>/`, `profile,email` | client ids are examples |
-| mnd-iam-api | same, index 1 | system web app; redirect URI path *unknown* (not read) | |
+| mnd-iam-api | same, index 1 | system web app (SR-01): `system-web`, `https://<system origin>/auth/callback`, post-logout `https://<system origin>/`, scopes `profile,email` (no `offline_access`); add `<system origin>` to `IAM_CORS_ALLOWED_ORIGINS` | the id is the app's `VITE_OIDC_CLIENT_ID`. The `dev` profile registers `system-web` as entry 0 for `http://localhost:5199` (also a CORS origin) |
 | mnd-iam-api | same, index 2 | market web app; redirect URI path *unknown* | |
 | mnd-iam-api | same, index 3.. | mobile apps: a private-use scheme (`com.mnd.market://callback`) | the scheme must contain a dot |
 | mnd-admin-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, the admin client id | compile-time variables (E07-T03 §3) |
-| mnd-system-webapp, mnd-market-application | OIDC settings *unknown* | issuer = `IAM_ISSUER_URI`; client id = the id registered above | not read here |
+| mnd-system-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, `system-web` | calls `/api` with the access token. Operator values (ADR-008): `IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api` in IAM and `STORE_IAM_AUDIENCE=store-api` in store-api; answers in `processed/SYSTEM-REQ-2026-12-03-register-system-webapp-client.ANSWER.md` |
+| mnd-market-application | OIDC settings *unknown* | issuer = `IAM_ISSUER_URI`; client id = the id registered above | not read here |
 | mnd-store-api | `IAM_OIDC_ISSUER_URI`, `IAM_OIDC_AUDIENCE` | issuer; **one** audience per client (E07-T03 §1: a second app needs store-api to accept a list: a store-api change, not decided); the access token additionally carries `store-api` once `IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api` is set in IAM (user decision 2026-12-03 (Q11)); set `STORE_IAM_AUDIENCE=store-api` | |
 | store-api (service client) | its secret store | `registerServiceClient` credentials, scopes `iam.store_directory.write`, `iam.step_up.consume`, `iam.phone_verification.read`, `iam.api_keys.introspect`, `iam.zalo_location.resolve` | |
 | Mini App | its client id | `registerMiniAppClient`; exchange at `/oauth2/token` (ADR-006) | |
