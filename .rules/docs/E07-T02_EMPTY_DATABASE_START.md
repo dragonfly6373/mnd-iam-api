@@ -39,4 +39,4 @@ Until the IAM sign-in cutover is active (E07-T03 done), store-api OMITS `ownerId
 
 ## Audience note (run 15)
 
-store-api checks the `aud` of an access token against one value (`STORE_IAM_AUDIENCE`). IAM puts the issuing client's id there, so for the dev test with the admin app set it to the admin client id; the storefront's tokens are then refused until the fixed `store-api` audience of [claims SAD §11](02-2_SAD_Token_Claims.md) (ASSUMPTION, needs user confirmation) exists.
+store-api checks the `aud` of an access token against one value (`STORE_IAM_AUDIENCE`). By user decision 2026-12-03 (Q11) set `IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api` here and `STORE_IAM_AUDIENCE=store-api` in store-api: every person access token then carries `store-api` next to the client id ([claims SAD §11](02-2_SAD_Token_Claims.md), ADR-008). Without the setting, set it to the one client id under test.

@@ -4,9 +4,9 @@
 
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
-**Total ADRs:** 7
-**Last Updated:** 2026-12-03 (ADR-007 added)
-**Next number:** 008
+**Total ADRs:** 8
+**Last Updated:** 2026-12-03 (ADR-008 added)
+**Next number:** 009
 
 ---
 
@@ -118,6 +118,17 @@ Lists which module provides and which consumes each cross-module contract.
 2. No password credentials are introduced; SMTP settings by environment variable names only; delivery behind a port with a dev sink.
 
 **Status:** approved 2026-12-03; implemented by E04-T03 email part (run 12).
+
+### ADR 008: Extra audiences on person access tokens (APPROVED)
+**File:** [008-access-token-extra-audiences.md](./008-access-token-extra-audiences.md)
+
+**Scope:** `sso` access-token `aud`, store-api `STORE_IAM_AUDIENCE`
+
+**Key Decisions:**
+1. Setting `iam.sso.access-token-extra-audiences` (`IAM_ACCESS_TOKEN_EXTRA_AUDIENCES`, default empty) adds audiences (here `store-api`) to person access tokens next to the client id (user decision 2026-12-03 (Q11)).
+2. Machine and ID tokens unchanged (machine: ASSUMPTION).
+
+**Status:** approved 2026-12-03; built in run 16.
 
 ## ADR Template
 
