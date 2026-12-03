@@ -45,6 +45,7 @@ final class PlatformPermissionCatalog {
     DESCRIPTIONS.put(PlatformPermission.PLATFORM_UI_DEFAULTS_MANAGE, "Manage the platform-wide default layout configuration.");
     DESCRIPTIONS.put(PlatformPermission.PLATFORM_CHAT_MODERATE,
         "Review buyer reports of chat messages, read the reported conversation and resolve a report.");
+    DESCRIPTIONS.put(PlatformPermission.PLATFORM_WORKFLOWS_READ, "View the workflow execution list, detail, and dashboard (read-only).");
   }
 
   private PlatformPermissionCatalog() {}

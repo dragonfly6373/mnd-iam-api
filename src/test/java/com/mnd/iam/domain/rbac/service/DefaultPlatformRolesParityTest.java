@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class DefaultPlatformRolesParityTest {
 
   private static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset", "platform.iam.clients.manage",
-      "platform.notifications.read", "platform.search.read", "platform.ui.defaults.manage", "platform.chat.moderate");
+      "platform.notifications.read", "platform.search.read", "platform.ui.defaults.manage", "platform.chat.moderate", "platform.workflows.read");
 
   private final DefaultPlatformRoles defaults = new DefaultPlatformRoles();
 

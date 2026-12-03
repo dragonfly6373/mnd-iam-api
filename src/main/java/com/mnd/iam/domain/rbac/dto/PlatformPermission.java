@@ -111,7 +111,13 @@ public enum PlatformPermission {
    * messages, read the reported conversation, and resolve a report. The code name is confirmed by user decision 2026-12-04 (G)
    * (store ADR-084 A7). Effective only with an enabled MFA factor. {@code platform-admin} holds it.
    */
-  PLATFORM_CHAT_MODERATE("platform.chat.moderate");
+  PLATFORM_CHAT_MODERATE("platform.chat.moderate"),
+  /**
+   * IAM addition (user decision 2026-12-04, follow-up 5, option b): read-only access to the store saga workflow list,
+   * detail, and dashboard section (store-api accepts this code or {@code platform.workflows.operate}). Resume and cancel
+   * stay with {@code platform.workflows.operate}. Effective only with an enabled MFA factor. {@code platform-admin} holds it.
+   */
+  PLATFORM_WORKFLOWS_READ("platform.workflows.read");
 
   private final String code;
 

@@ -254,7 +254,7 @@ class PlatformRolePermissionPostgresTest {
   @Test
   void catalogAndAuditReadNeedManageOrGrantAndValidatePaging() {
     String reader = actorWith(PlatformPermission.PLATFORM_ROLES_GRANT);
-    assertThat(rolePermissions.catalog(reader)).hasSize(22);
+    assertThat(rolePermissions.catalog(reader)).hasSize(23);
     String nobody = actorWith(PlatformPermission.PLATFORM_CATALOG_READ);
     assertThatThrownBy(() -> rolePermissions.catalog(nobody)).isInstanceOf(ForbiddenException.class);
     assertThatThrownBy(() -> rolePermissions.audit(nobody, null, null, 0, 10)).isInstanceOf(ForbiddenException.class);

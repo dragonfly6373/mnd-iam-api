@@ -16,6 +16,6 @@ class PlatformPermissionCatalogTest {
     List<PlatformPermissionView> all = PlatformPermissionCatalog.all();
     assertThat(all.stream().map(PlatformPermissionView::code).toList())
         .containsExactlyElementsOf(Arrays.stream(PlatformPermission.values()).map(PlatformPermission::code).toList());
-    assertThat(all).hasSize(22).allSatisfy(view -> assertThat(view.description()).isNotBlank().doesNotContain("\n"));
+    assertThat(all).hasSize(23).allSatisfy(view -> assertThat(view.description()).isNotBlank().doesNotContain("\n"));
   }
 }
