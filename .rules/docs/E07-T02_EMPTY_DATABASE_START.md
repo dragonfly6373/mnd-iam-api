@@ -1,0 +1,33 @@
+# E07-T02: Starting `mnd-iam-api` on an Empty Database
+
+**Status:** runbook, drafted by autopilot run 8 under the user's decision of 2026-12-03 (P6 = no production users: the cutover starts from an EMPTY `iam_db`; no data copy, no subject mapping). Written from the code of this repository; steps marked **GAP** have no supported path yet. Nothing here was run against a real deployment (host-only).
+
+## 1. What an empty start means
+
+- Flyway applies `V001`–`V014` to a new `iam_db`. There are no identities, roles, stores, API keys, or clients. Everyone signs in again and is provisioned fresh.
+- `mnd-store-api` keeps its own IAM tables until M4 (plan P7). IAM never reads them (ADR-003 D0). Nothing is copied.
+
+## 2. First start (a non-production environment first)
+
+1. Provision PostgreSQL 16+ and an empty database `iam_db`; set `IAM_DB_URL`, `IAM_DB_USERNAME`, `IAM_DB_PASSWORD`.
+2. Set the required secrets and settings (names in `.env.example`, values from the deployment's secret store, never committed): `IAM_ISSUER_URI` (https, no trailing slash, with `prod`), `IAM_TOKEN_DIGEST_KEY`, `IAM_SIGNING_KEY_ENCRYPTION_KEY`, `IAM_MFA_ENCRYPTION_SECRET`, `IAM_VERIFICATION_CODE_HMAC_SECRET`, `IAM_TRUSTED_PROXIES` (the reverse proxy in front: without it every client shares the proxy's address in the rate limits), `IAM_CORS_ALLOWED_ORIGINS` (the web apps' exact origins), upstream provider registrations (`SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_<ID>_*`; none is configured by default and then nobody can sign in).
+3. Start the service. Expected: Flyway applies the migrations; one RS256 signing key is generated into the empty `signing_key` table (`NOTICE audit.sso.signing_key`); default platform roles are created. `GET /health/readiness` answers `UP`; `GET /.well-known/openid-configuration` and `/oauth2/jwks` answer. Keep the signing-key encryption key: losing it loses the keys (a new one is generated only with `IAM_SIGNING_KEY_RECOVER=generate`).
+4. Register the clients of the apps (E07-T04) and, for each downstream service, a service client with its scopes (`MachineClientContract`; no HTTP route, a runbook call by an operator): store-api needs `iam.store_directory.write`, `iam.step_up.consume`, `iam.phone_verification.read`, `iam.api_keys.introspect`, and, for the Mini App location, `iam.zalo_location.resolve`.
+
+## 3. Stores
+
+store-api pushes each store's lifecycle to `PUT /system/store-directory/{storeId}` (ADR-003 D5; its E20-T03). With an empty IAM database **store-api must replay every current store once** (the push is idempotent and ordered by `sourceChangedAt`). IAM then knows the stores' ids and statuses.
+
+## 4. First people
+
+- **First platform administrator (workaround, operator action).** `iam.rbac.bootstrap.platform-admins` (`IAM_RBAC_BOOTSTRAP_PLATFORM_ADMINS`) takes identity ids of *active staff* identities, and startup stops (`CRITICAL rbac.platform.startup.failed`) for an id that does not exist, so on an empty database it cannot be set first. Sequence: (a) start with `IAM_SELF_REGISTRATION_ENABLED=true`; (b) the future administrator signs in once through a registered client, which creates the identity; (c) the operator reads its id (`auth_identity`, matched through the sign-in's `NOTICE auth.login.succeeded … authIdentity=<id>` log line) and inserts the staff profile with the same id: `INSERT INTO "user" (id, email) VALUES ('<id>', '<email>')`; (d) set `IAM_RBAC_BOOTSTRAP_PLATFORM_ADMINS=<id>`, set self-registration back to `false`, restart; the role is granted once (`NOTICE rbac.platformRole.granted actor=bootstrap`); (e) the administrator enrolls TOTP (`/auth/mfa/enrollment`): platform permissions are effective only with an enabled factor. Not tested against a real deployment.
+- **GAP: store owners and store roles.** `StoreRoleProvisioningContract.provisionDefaultRoles(storeId, owner, …)` creates a store's five default roles and the owner's grant, but no route or command calls it (E02-T01: routes wait for E03-T08, and E03-T08 did not add one), and `/iam/stores/{storeId}/roles/**` and `POST /invites` need an existing holder of `store.roles.manage` / `store.roles.grant`. So on an empty database nobody can be made the first owner of a store. Needs a decision (not made here): an operator route behind a platform permission, a field on the store push naming the owner, or a runbook command. Until then the store-scoped flows (roles, invitations, store API keys) cannot start on an empty database.
+- **Buyers and Mini App users** need nothing: with `IAM_SELF_REGISTRATION_ENABLED=true` an unknown subject is created at first sign-in (no roles).
+
+## 5. Checks
+
+- [ ] `GET /health/readiness` is `UP`; JWKS lists one key; the discovery document's issuer equals `IAM_ISSUER_URI`.
+- [ ] A person signs in through a registered client and the access token verifies against the JWKS.
+- [ ] store-api's service client obtains a token and `PUT /system/store-directory/{storeId}` answers `200` (then `STALE` for a replay).
+- [ ] A forged `X-Forwarded-For` from outside the proxy does not change the rate-limited address (F1).
+- [ ] Rollback: restore store-api's previous `IAM_OIDC_ISSUER_URI`/`IAM_OIDC_AUDIENCE` and the apps' `VITE_OIDC_ISSUER`/`VITE_OIDC_CLIENT_ID` (E07-T03); IAM data created meanwhile is discarded with the non-production database.
