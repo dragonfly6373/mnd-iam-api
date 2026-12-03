@@ -8,7 +8,6 @@ import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
-import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -51,8 +50,9 @@ class FederatedUserConfiguration {
   }
 
   @Bean
-  OAuth2UserService<OAuth2UserRequest, OAuth2User> federatedOAuth2UserService(FederatedSignInService signIn) {
-    DefaultOAuth2UserService fetch = new DefaultOAuth2UserService();
+  OAuth2UserService<OAuth2UserRequest, OAuth2User> federatedOAuth2UserService(FederatedSignInService signIn,
+      UpstreamAdapters adapters) {
+    OAuth2UserService<OAuth2UserRequest, OAuth2User> fetch = adapters.userFetcher();
     return request -> {
       OAuth2User upstream = fetch.loadUser(request);
       String registration = request.getClientRegistration().getRegistrationId();

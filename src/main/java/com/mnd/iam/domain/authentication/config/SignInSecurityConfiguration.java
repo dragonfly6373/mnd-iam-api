@@ -39,7 +39,7 @@ public class SignInSecurityConfiguration {
   SecurityFilterChain signInSecurityFilterChain(HttpSecurity http,
       ObjectProvider<ClientRegistrationRepository> registrations,
       OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService,
-      OAuth2UserService<OAuth2UserRequest, OAuth2User> oauth2UserService) throws Exception {
+      OAuth2UserService<OAuth2UserRequest, OAuth2User> oauth2UserService, UpstreamAdapters adapters) throws Exception {
     http.securityMatcher(LOGIN_PAGE, LOGIN_PAGE + "/**", "/oauth2/authorization/**")
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers(LOGIN_PAGE, "/oauth2/authorization/**", LOGIN_PAGE + "/oauth2/code/**").permitAll()
@@ -49,12 +49,16 @@ public class SignInSecurityConfiguration {
         .formLogin(form -> form.disable())
         .httpBasic(basic -> basic.disable())
         .rememberMe(remember -> remember.disable());
-    if (registrations.getIfAvailable() != null) {
+    ClientRegistrationRepository repository = registrations.getIfAvailable();
+    if (repository != null) {
       http.oauth2Login(login -> login
           .loginPage(LOGIN_PAGE)
           .defaultSuccessUrl(LOGIN_PAGE)
           .failureHandler(new SignInFailureHandler())
           .authorizedClientRepository(new DiscardingAuthorizedClientRepository())
+          .tokenEndpoint(token -> token.accessTokenResponseClient(adapters.tokenClient()))
+          .authorizationEndpoint(authorization -> authorization
+              .authorizationRequestResolver(adapters.authorizationResolver(repository)))
           .userInfoEndpoint(userInfo -> userInfo.userService(oauth2UserService).oidcUserService(oidcUserService)));
     }
     return http.build();

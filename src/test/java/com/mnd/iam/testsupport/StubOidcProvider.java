@@ -40,6 +40,7 @@ public final class StubOidcProvider implements AutoCloseable {
   private volatile String nextGivenName;
   private volatile String nextFamilyName;
   private volatile String idTokenIssued;
+  private volatile Map<String, String> lastTokenRequest = Map.of();
 
   private record Pending(String subject, String nonce, String email, boolean emailVerified, String givenName,
       String familyName) {}
@@ -52,6 +53,10 @@ public final class StubOidcProvider implements AutoCloseable {
     server.createContext("/jwks", exchange -> respond(exchange, 200, new JWKSet(key.toPublicJWK()).toString()));
     server.createContext("/authorize", this::authorize);
     server.createContext("/token", this::token);
+    // Apple's endpoint paths (E03-T12): the same handlers.
+    server.createContext("/auth/keys", exchange -> respond(exchange, 200, new JWKSet(key.toPublicJWK()).toString()));
+    server.createContext("/auth/authorize", this::authorize);
+    server.createContext("/auth/token", this::token);
     server.start();
   }
 
@@ -70,6 +75,11 @@ public final class StubOidcProvider implements AutoCloseable {
     this.nextEmailVerified = verified;
     this.nextGivenName = givenName;
     this.nextFamilyName = familyName;
+  }
+
+  /** The form fields of the last token request (to inspect the client secret an adapter sent). */
+  public Map<String, String> lastTokenRequest() {
+    return lastTokenRequest;
   }
 
   /** The last ID token this stub issued (so a test can assert it was never stored). */
@@ -99,6 +109,7 @@ public final class StubOidcProvider implements AutoCloseable {
 
   private void token(HttpExchange exchange) throws IOException {
     Map<String, String> body = form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+    lastTokenRequest = body;
     Pending pending = codes.remove(body.get("code"));
     if (pending == null) {
       respond(exchange, 400, "{\"error\":\"invalid_grant\"}");
