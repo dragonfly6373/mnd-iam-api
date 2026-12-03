@@ -31,10 +31,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * {@link ApiKeyContract}. The stored {@code token} is the Base64 SHA-256 digest of the decoded 16-byte salt followed by
- * the secret segment as UTF-8 text (store-api SAD §11; the exact encoding of copied rows is confirmed by a test vector
- * from store-api, ASSUMPTION until then). The key id inside the credential is non-secret, so the secret is always the
- * last 43 characters.
+ * {@link ApiKeyContract}. The stored {@code token} is the URL-safe Base64 (no padding) SHA-256 digest of the decoded 16-byte
+ * salt followed by the 43-character secret segment as UTF-8 text; {@code salt} is URL-safe Base64 without padding too.
+ * Confirmed by store-api's test vectors (IAM-REQ-2026-12-03-api-key-test-vector.ANSWER, pinned by
+ * {@code ApiKeyDigestParityTest}). A credential is split at its first two underscores only: the secret alphabet
+ * contains {@code _}.
  *
  * <p>Logging: {@code NOTICE} on {@code audit.apikey.key} for a created and a revoked key (ids and type only);
  * {@code WARNING} for a credential that does not authenticate (a reason and a sanitized key id); the credential, the
@@ -84,8 +85,9 @@ class ApiKeyService implements ApiKeyContract {
     byte[] salt = new byte[SALT_BYTES];
     RANDOM.nextBytes(salt);
     String credential = type.prefix() + "_" + id + "_" + secret;
-    String redacted = type.prefix() + "_" + id + "_***";
-    ApiKey saved = keys.saveAndFlush(new ApiKey(id, digest(salt, secret), Base64.getEncoder().encodeToString(salt), redacted,
+    String redacted = type.prefix() + "_" + id.substring(0, 8) + "_********";
+    ApiKey saved = keys.saveAndFlush(new ApiKey(id, digest(salt, secret),
+        Base64.getUrlEncoder().withoutPadding().encodeToString(salt), redacted,
         trimmed, type.stored(), creatorId));
     audit.info("key.created key={} type={} creator={}", id, type, LogSafe.id(creatorId));
     return new CreatedApiKey(id, credential, type, trimmed, redacted, saved.getCreatedAt());
@@ -127,7 +129,7 @@ class ApiKeyService implements ApiKeyContract {
     ApiKey key = found.get();
     byte[] salt;
     try {
-      salt = Base64.getDecoder().decode(key.getSalt());
+      salt = Base64.getUrlDecoder().decode(key.getSalt());
     } catch (IllegalArgumentException corrupted) {
       log.error("apikey.auth.corrupted key={}", LogSafe.id(parsed.id()));
       return Optional.empty();
@@ -190,13 +192,13 @@ class ApiKeyService implements ApiKeyContract {
     return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
   }
 
-  /** {@code Base64(SHA-256(salt || secret))}. */
+  /** {@code Base64Url-no-padding(SHA-256(salt || secret))}. */
   static String digest(byte[] salt, String secret) {
     try {
       MessageDigest sha = MessageDigest.getInstance("SHA-256");
       sha.update(salt);
       sha.update(secret.getBytes(StandardCharsets.UTF_8));
-      return Base64.getEncoder().encodeToString(sha.digest());
+      return Base64.getUrlEncoder().withoutPadding().encodeToString(sha.digest());
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException("SHA-256 is unavailable", e);
     }
@@ -213,8 +215,8 @@ class ApiKeyService implements ApiKeyContract {
         String prefix = type.prefix() + "_";
         if (credential.startsWith(prefix)) {
           String rest = credential.substring(prefix.length());
-          int separator = rest.length() - SECRET_LENGTH - 1;
-          if (separator < 1 || rest.charAt(separator) != '_') {
+          int separator = rest.indexOf('_');
+          if (separator < 1 || rest.length() - separator - 1 != SECRET_LENGTH) {
             return null;
           }
           return new Parsed(type, rest.substring(0, separator), rest.substring(separator + 1));

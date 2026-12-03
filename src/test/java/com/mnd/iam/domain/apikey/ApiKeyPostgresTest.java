@@ -78,7 +78,7 @@ class ApiKeyPostgresTest {
     assertThat(row.get("type")).isEqualTo("publishable");
     assertThat(row.get("created_by")).isEqualTo(owner);
     assertThat(row.values().stream().map(String::valueOf)).noneMatch(value -> value.contains(secret));
-    assertThat(java.util.Base64.getDecoder().decode((String) row.get("salt"))).hasSize(16);
+    assertThat(java.util.Base64.getUrlDecoder().decode((String) row.get("salt"))).hasSize(16);
     assertThat(keys.create(owner, "Another", ApiKeyType.PUBLISHABLE).credential()).isNotEqualTo(created.credential());
     logs.assertLogged(Severity.NOTICE, AUDIT, "key.created key=" + created.id() + " type=PUBLISHABLE");
     logs.assertNotContains(secret, created.credential());
