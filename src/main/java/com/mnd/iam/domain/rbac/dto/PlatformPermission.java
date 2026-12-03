@@ -108,8 +108,8 @@ public enum PlatformPermission {
   PLATFORM_UI_DEFAULTS_MANAGE("platform.ui.defaults.manage"),
   /**
    * Catalog parity (STORE-REQ-2026-12-03-platform-chat-moderate, store ADR-084 A7): read the queue of buyer reports of chat
-   * messages, read the reported conversation, and resolve a report. The code name is a store-api ASSUMPTION (needs user
-   * confirmation). Effective only with an enabled MFA factor. {@code platform-admin} holds it.
+   * messages, read the reported conversation, and resolve a report. The code name is confirmed by user decision 2026-12-04 (G)
+   * (store ADR-084 A7). Effective only with an enabled MFA factor. {@code platform-admin} holds it.
    */
   PLATFORM_CHAT_MODERATE("platform.chat.moderate");
 
