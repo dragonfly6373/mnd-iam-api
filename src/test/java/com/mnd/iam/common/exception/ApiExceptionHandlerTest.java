@@ -49,6 +49,26 @@ class ApiExceptionHandlerTest {
       throw new IllegalStateException("leaked " + SECRET);
     }
 
+    @GetMapping("/probe/unauthorized")
+    String unauthorized() {
+      throw new UnauthorizedException("Invalid code");
+    }
+
+    @GetMapping("/probe/forbidden")
+    String forbidden() {
+      throw new ForbiddenException("Not allowed");
+    }
+
+    @GetMapping("/probe/stepup")
+    String stepUp() {
+      throw new ForbiddenException(com.mnd.iam.common.api.ApiErrorCode.STEP_UP_REQUIRED, "Proof required");
+    }
+
+    @GetMapping("/probe/notfound")
+    String notFound() {
+      throw new ResourceNotFoundException("No such thing");
+    }
+
     @PostMapping(value = "/probe/body", consumes = MediaType.APPLICATION_JSON_VALUE)
     String body(@RequestBody java.util.Map<String, Object> body) {
       return "ok";
@@ -83,6 +103,21 @@ class ApiExceptionHandlerTest {
         .andExpect(jsonPath("$.errors[0].message").value(ApiExceptionHandler.INTERNAL_ERROR_MESSAGE))
         .andExpect(content().string(Matchers.not(Matchers.containsString(SECRET))));
     logs.assertLogged(Severity.ERROR, LOGGER, "api.request.error status=500");
+  }
+
+  @Test
+  void eachClientStatusHasItsOwnCode() throws Exception {
+    mvc.perform(get("/probe/unauthorized")).andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.errors[0].code").value("UNAUTHORIZED"));
+    mvc.perform(get("/probe/forbidden")).andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.errors[0].code").value("FORBIDDEN"));
+    mvc.perform(get("/probe/stepup")).andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.errors[0].code").value("STEP_UP_REQUIRED"));
+    mvc.perform(get("/probe/notfound")).andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
+    mvc.perform(get("/probe/conflict")).andExpect(jsonPath("$.errors[0].code").value("DOMAIN_CONFLICT"));
+    mvc.perform(get("/probe/unavailable")).andExpect(jsonPath("$.errors[0].code").value("SERVICE_UNAVAILABLE"));
+    mvc.perform(get("/probe/crash")).andExpect(jsonPath("$.errors[0].code").value("INTERNAL_ERROR"));
   }
 
   @Test

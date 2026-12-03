@@ -51,7 +51,7 @@ class ApplicationPostgresTest {
     // E03-T01 OD3-A: the last security chain denies every path no other chain serves.
     HttpResponse<String> response = get("/no-such-route");
     assertThat(response.statusCode()).isEqualTo(401);
-    assertThat(response.body()).contains("\"code\":\"VALIDATION_ERROR\"");
+    assertThat(response.body()).contains("\"code\":\"UNAUTHORIZED\"");
     assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
   }
 

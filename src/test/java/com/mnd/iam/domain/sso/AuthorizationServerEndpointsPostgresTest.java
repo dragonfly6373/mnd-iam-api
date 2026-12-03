@@ -125,7 +125,7 @@ class AuthorizationServerEndpointsPostgresTest {
     // The last chain's envelope, not an OAuth2 error body: chain 1 did not handle the request.
     mvc.perform(post(path).contentType(MediaType.APPLICATION_FORM_URLENCODED).param("token", "x"))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.errors[0].code").value("UNAUTHORIZED"))
         .andExpect(jsonPath("$.error").doesNotExist());
   }
 
@@ -141,7 +141,7 @@ class AuthorizationServerEndpointsPostgresTest {
   void otherPathsAreDeniedWithTheEnvelopeAndNoSession() throws Exception {
     MvcResult result = mvc.perform(get("/iam/me"))
         .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.errors[0].code").value("UNAUTHORIZED"))
         .andExpect(header().doesNotExist("Set-Cookie"))
         .andReturn();
     assertThat(result.getRequest().getSession(false)).isNull();

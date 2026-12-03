@@ -7,6 +7,6 @@ import org.springframework.http.HttpStatus;
 public class UnauthorizedException extends ApiException {
 
   public UnauthorizedException(String message) {
-    super(HttpStatus.UNAUTHORIZED, ApiErrorCode.VALIDATION_ERROR, message);
+    super(HttpStatus.UNAUTHORIZED, ApiErrorCode.UNAUTHORIZED, message);
   }
 }

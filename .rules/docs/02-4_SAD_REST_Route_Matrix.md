@@ -48,3 +48,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `/auth/**` except the routes above (`POST /auth/mfa` sign-in step, device verification) | E04 | denied; an MFA-pending or device-challenge token does not exist yet, and when E04 issues one it must lack `claims_version` or carry a marker this chain refuses |
 
 Operator routes for machine-client provisioning (`MachineClientContract`) and signing-key operations (`SigningKeyContract`) are **not** routed: no platform permission is assigned to them and the 15 platform codes are a parity copy of store-api's (adding one is a store-api change). They stay runbook-only; deciding the permission is open (E03-T06 OD1).
+
+## Error codes (E06-T02)
+
+Envelope `{data, meta, errors[{code, message, field?}]}` on every non-OAuth2 route and on the catch-all chain. Codes by status: `400`, `404`, `405`, `410`, `429`: `VALIDATION_ERROR` (store-api's shape); `401`: `UNAUTHORIZED`; `403`: `FORBIDDEN`, or `STEP_UP_REQUIRED` when a step-up proof is missing or bad; `409`: `DOMAIN_CONFLICT`; `503`: `SERVICE_UNAVAILABLE`; `500`: `INTERNAL_ERROR` (generic message). `UNAUTHORIZED` and `FORBIDDEN` are additions over store-api, which answers both with `VALIDATION_ERROR` (source issue #8; ASSUMPTION on the names). The OAuth2 endpoints (`/oauth2/**`, `/userinfo`, `/connect/logout`) keep the RFC 6749/6750 bodies and headers of the authorization-server module; the token endpoint's `503` is `{"error":"temporarily_unavailable"}`.

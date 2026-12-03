@@ -149,7 +149,7 @@ public class RestApiSecurityConfiguration {
     response.setStatus(status.value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
     response.getWriter().write(json.writeValueAsString(
-        ApiResponse.failure(List.of(new ApiError(ApiErrorCode.VALIDATION_ERROR, message)))));
+        ApiResponse.failure(List.of(new ApiError(status == HttpStatus.FORBIDDEN ? ApiErrorCode.FORBIDDEN : ApiErrorCode.UNAUTHORIZED, message)))));
   }
 
   /** The default bearer-token resolver, except that it leaves {@code pk_} and {@code sk_} credentials to the API-key filter. */

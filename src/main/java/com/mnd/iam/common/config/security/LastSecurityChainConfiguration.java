@@ -31,8 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
  * (REST API, E03-T08) take their paths when they land. This chain stays as the deny-by-default
  * catch-all.
  *
- * <p>The {@code 401} uses {@code VALIDATION_ERROR}, as store-api does for its other client errors;
- * distinct codes for {@code 401} and {@code 403} are E06-T02's decision.
+ * <p>The {@code 401} and {@code 403} carry {@code UNAUTHORIZED} and {@code FORBIDDEN} (E06-T02, source issue #8).
  */
 @Configuration(proxyBeanMethods = false)
 public class LastSecurityChainConfiguration {
@@ -71,7 +70,7 @@ public class LastSecurityChainConfiguration {
       throws IOException {
     response.setStatus(status.value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-    ApiResponse<Void> body = ApiResponse.failure(List.of(new ApiError(ApiErrorCode.VALIDATION_ERROR, message)));
+    ApiResponse<Void> body = ApiResponse.failure(List.of(new ApiError(status == HttpStatus.FORBIDDEN ? ApiErrorCode.FORBIDDEN : ApiErrorCode.UNAUTHORIZED, message)));
     response.getWriter().write(json.writeValueAsString(body));
   }
 }
