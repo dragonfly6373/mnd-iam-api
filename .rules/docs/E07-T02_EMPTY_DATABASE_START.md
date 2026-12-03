@@ -4,7 +4,7 @@
 
 ## 1. What an empty start means
 
-- Flyway applies `V001`–`V014` to a new `iam_db`. There are no identities, roles, stores, API keys, or clients. Everyone signs in again and is provisioned fresh.
+- Flyway applies `V001`–`V015` to a new `iam_db`. There are no identities, roles, stores, API keys, or clients. Everyone signs in again and is provisioned fresh.
 - `mnd-store-api` keeps its own IAM tables until M4 (plan P7). IAM never reads them (ADR-003 D0). Nothing is copied.
 
 ## 2. First start (a non-production environment first)
