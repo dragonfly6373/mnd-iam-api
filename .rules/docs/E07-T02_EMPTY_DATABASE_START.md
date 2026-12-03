@@ -36,3 +36,7 @@ store-api pushes each store's lifecycle to `PUT /system/store-directory/{storeId
 ## Ordering of the owner field (user decision 2026-12-03, Q22; supersedes the run 11 conflict note)
 
 Until the IAM sign-in cutover is active (E07-T03 done), store-api OMITS `ownerIdentityId` from `PUT /system/store-directory/{storeId}`: stores register without an owner, and owners get `STORE_OWNER` through the role routes or an invitation once they have signed in to IAM. After the switch, store-api's identities are IAM `sub`s and it sends the owner. IAM keeps the optional field as built; a push with an unknown owner still answers `404` and registers nothing, which after the switch means "the owner has not signed in yet".
+
+## Audience note (run 15)
+
+store-api checks the `aud` of an access token against one value (`STORE_IAM_AUDIENCE`). IAM puts the issuing client's id there, so for the dev test with the admin app set it to the admin client id; the storefront's tokens are then refused until the fixed `store-api` audience of [claims SAD §11](02-2_SAD_Token_Claims.md) (ASSUMPTION, needs user confirmation) exists.

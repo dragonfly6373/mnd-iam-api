@@ -39,7 +39,7 @@ Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers cal
 | mnd-iam-api | same, index 3.. | mobile apps: a private-use scheme (`com.mnd.market://callback`) | the scheme must contain a dot |
 | mnd-admin-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, the admin client id | compile-time variables (E07-T03 §3) |
 | mnd-system-webapp, mnd-market-application | OIDC settings *unknown* | issuer = `IAM_ISSUER_URI`; client id = the id registered above | not read here |
-| mnd-store-api | `IAM_OIDC_ISSUER_URI`, `IAM_OIDC_AUDIENCE` | issuer; **one** audience per client (E07-T03 §1: a second app needs store-api to accept a list: a store-api change, not decided) | |
+| mnd-store-api | `IAM_OIDC_ISSUER_URI`, `IAM_OIDC_AUDIENCE` | issuer; **one** audience per client (E07-T03 §1: a second app needs store-api to accept a list: a store-api change, not decided); the access-token audience is the client id too, and the proposed fixed `store-api` audience (claims SAD §11, ASSUMPTION) would lift this | |
 | store-api (service client) | its secret store | `registerServiceClient` credentials, scopes `iam.store_directory.write`, `iam.step_up.consume`, `iam.phone_verification.read`, `iam.api_keys.introspect`, `iam.zalo_location.resolve` | |
 | Mini App | its client id | `registerMiniAppClient`; exchange at `/oauth2/token` (ADR-006) | |
 | POS terminals | per terminal | `registerPosClient(actor, id, storeId)` | |
