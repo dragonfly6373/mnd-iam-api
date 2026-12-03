@@ -58,6 +58,7 @@ class PlatformRoleService implements PlatformRoleContract {
   private final UserLookupContract identities;
   private final PlatformPermissionResolver resolver;
   private final StepUpContract stepUp;
+  private final PlatformRoleAuditRecorder recorder;
 
   PlatformRoleService(
       PlatformRoleRepository roles,
@@ -65,7 +66,9 @@ class PlatformRoleService implements PlatformRoleContract {
       PlatformRoleAssignmentRepository assignments,
       UserLookupContract identities,
       PlatformPermissionResolver resolver,
-      StepUpContract stepUp) {
+      StepUpContract stepUp,
+      PlatformRoleAuditRecorder recorder) {
+    this.recorder = recorder;
     this.roles = roles;
     this.permissions = permissions;
     this.assignments = assignments;
@@ -125,6 +128,7 @@ class PlatformRoleService implements PlatformRoleContract {
       existing.setCreatedBy(by);
     }
     assignments.saveAndFlush(existing);
+    recorder.assignment(PlatformRoleAuditRecorder.GRANTED, role.getId(), role.getCode(), userId, actorId);
     audit.info("rbac.platformRole.granted roleCode={} user={} actor={}", role.getCode(), LogSafe.id(userId),
         LogSafe.id(actorId));
     return new PlatformRoleAssignmentView(role.getId(), role.getCode(), userId);
@@ -151,6 +155,7 @@ class PlatformRoleService implements PlatformRoleContract {
       throw reject(409, "lastManager", new ConflictException("The platform must keep at least one staff user holding "
           + PlatformPermission.PLATFORM_ROLES_MANAGE.code()));
     }
+    recorder.assignment(PlatformRoleAuditRecorder.REVOKED, role.getId(), role.getCode(), userId, actorId);
     audit.info("rbac.platformRole.revoked roleCode={} user={} actor={}", role.getCode(), LogSafe.id(userId),
         LogSafe.id(actorId));
   }

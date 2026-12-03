@@ -80,7 +80,7 @@ public class RestApiSecurityConfiguration {
         .requestMatchers(HttpMethod.POST, "/invites").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/api-keys", "/iam/stores/*/api-keys/**").hasAuthority(RestApiJwt.PERSON)
-        .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**")
+        .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**", "/system/iam/platform-permissions")
             .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/mfa/enrollment", "/auth/mfa/enrollment/confirmation",
             "/auth/mfa/recovery-codes/rotation").hasAuthority(RestApiJwt.PERSON)
