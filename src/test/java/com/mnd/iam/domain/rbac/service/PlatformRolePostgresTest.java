@@ -447,13 +447,28 @@ class PlatformRolePostgresTest {
     }
   }
 
+  @Test
+  void theManagerWhoLostTheRoleFirstIsRefusedAndTheWinnerStays() {
+    String managerRole = role(PlatformPermission.PLATFORM_ROLES_GRANT, PlatformPermission.PLATFORM_ROLES_MANAGE);
+    String a = staffWithMfa();
+    String b = staffWithMfa();
+    hold(a, managerRole);
+    hold(b, managerRole);
+    platformRoles.revoke(a, managerRole, b, "p");
+    assertThatThrownBy(() -> platformRoles.revoke(b, managerRole, a, "p")).isInstanceOf(ForbiddenException.class);
+    assertThat(holds(a, managerRole)).isTrue();
+    assertThat(holds(b, managerRole)).isFalse();
+  }
+
   private Callable<Boolean> revokeAfter(CountDownLatch go, String actor, String role, String target) {
     return () -> {
       go.await();
       try {
         platformRoles.revoke(actor, role, target, "p");
         return true;
-      } catch (ConflictException conflict) {
+      } catch (ConflictException | ForbiddenException refused) {
+        // The loser is refused either by the last-manager rule (409) or, when the winner already
+        // committed, because its own manager role is gone (403). Both keep one manager.
         return false;
       }
     };
