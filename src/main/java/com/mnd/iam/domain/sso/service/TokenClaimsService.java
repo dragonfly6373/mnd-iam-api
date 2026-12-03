@@ -1,6 +1,7 @@
 package com.mnd.iam.domain.sso.service;
 
 import com.mnd.iam.common.logging.LogSafe;
+import com.mnd.iam.domain.identity.service.AccountHolderLookupContract;
 import com.mnd.iam.domain.mfa.service.MfaStatusContract;
 import com.mnd.iam.domain.rbac.dto.ResolvedPermissions;
 import com.mnd.iam.domain.rbac.service.PermissionResolutionContract;
@@ -31,7 +32,11 @@ class TokenClaimsService implements TokenClaimsContract {
   private final PermissionResolutionContract permissions;
   private final MfaStatusContract mfa;
 
-  TokenClaimsService(PermissionResolutionContract permissions, MfaStatusContract mfa) {
+  private final AccountHolderLookupContract accountHolders;
+
+  TokenClaimsService(PermissionResolutionContract permissions, MfaStatusContract mfa,
+      AccountHolderLookupContract accountHolders) {
+    this.accountHolders = accountHolders;
     this.permissions = permissions;
     this.mfa = mfa;
   }
@@ -53,6 +58,8 @@ class TokenClaimsService implements TokenClaimsContract {
     claims.put("mfa_enabled", mfa.hasEnabledFactor(authIdentityId));
     // Platform codes need an MFA session, not only an enabled factor (ADR-004 D4).
     claims.put("platform_permissions", mfaSession ? new ArrayList<>(resolved.platformPermissions()) : new ArrayList<String>());
+    // Additive claim (user decision 2026-12-03, Q23 = A): opaque ids only, a plain ArrayList of strings.
+    claims.put("account_holder", new ArrayList<>(accountHolders.activeAccountHolderIds(authIdentityId)));
     if (active != null) {
       claims.put("store_id", active);
       claims.put("store_permissions", new ArrayList<>(resolved.inStore(active)));

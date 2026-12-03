@@ -69,7 +69,19 @@ public enum PlatformPermission {
    * grant it to {@code platform-admin} only, through the startup template sync (no migration).
    * Nothing but the assistant module reads it.
    */
-  PLATFORM_DEVTOOLS_USE("platform.devtools.use");
+  PLATFORM_DEVTOOLS_USE("platform.devtools.use"),
+  /**
+   * IAM addition (user decision 2026-12-03, Q21): retry, resume, and cancel stalled store saga executions
+   * (store-api {@code modules.system}, {@code workflow_execution}). store-api adds the same code to its catalog;
+   * until its source carries it, {@code PlatformPermissionParityTest} lists it in {@code IAM_ADDITIONS}.
+   * Like every platform code it is effective only with an enabled MFA factor. {@code platform-admin} holds it.
+   */
+  PLATFORM_WORKFLOWS_OPERATE("platform.workflows.operate"),
+  /**
+   * IAM only (user decision 2026-12-03, Q18, E04-T06): administrative reset of another person's MFA when
+   * self-service is unavailable. Every reset is audited and needs a step-up proof. {@code platform-admin} holds it.
+   */
+  PLATFORM_IAM_MFA_RESET("platform.iam.mfa.reset");
 
   private final String code;
 

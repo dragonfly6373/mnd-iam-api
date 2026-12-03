@@ -29,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
  * (entity and external ids) and emails are never logged.
  */
 @Service
-class IdentityResolutionService implements IdentityResolutionContract {
+class IdentityResolutionService implements IdentityResolutionContract, AccountHolderLookupContract {
 
   private static final Logger log = LoggerFactory.getLogger(IdentityResolutionService.class);
   private static final Logger audit = AuditLoggers.get("identity", "provisioning");
@@ -63,6 +63,22 @@ class IdentityResolutionService implements IdentityResolutionContract {
         .map(found -> new VerifiedIdentity(found.getId(), found.getAuthIdentity().getId(), found.getProvider()));
     log.info("identity.verified.resolved provider={} found={}", LogSafe.id(provider), identity.isPresent());
     return identity;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public java.util.List<String> activeAccountHolderIds(String authIdentityId) {
+    log.debug("identity.accountHolder.ids.start identity={}", LogSafe.id(authIdentityId));
+    if (isBlank(authIdentityId)) {
+      return java.util.List.of();
+    }
+    java.util.List<String> ids = providerIdentities.findAllByAuthIdentity_IdAndDeletedAtIsNull(authIdentityId).stream()
+        .flatMap(binding -> accountHolders
+            .findByProviderIdAndExternalIdAndDeletedAtIsNull(binding.getProvider(), binding.getEntityId()).stream())
+        .map(holder -> holder.getId())
+        .distinct().sorted().toList();
+    log.info("identity.accountHolder.ids identity={} count={}", LogSafe.id(authIdentityId), ids.size());
+    return ids;
   }
 
   @Override

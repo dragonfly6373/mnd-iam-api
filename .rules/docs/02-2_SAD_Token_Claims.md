@@ -19,6 +19,7 @@ Written in E03-T05 (2026-12-02, autopilot). Implements charter OD3-B: identity, 
 | `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, confirmed by user decision 2026-12-03 needs user confirmation). Also in the ID token. |
 | `mfa_enabled` | boolean | The identity has an enabled MFA factor (store-api's `mfaEnabled`). Platform codes are effective only then. |
 | `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without an enabled factor, **without an MFA session (`otp` in `amr`, ADR-004 D4)**, or without a platform role. |
+| `account_holder` | string[] | Sorted ids of the identity's active account holders (user decision 2026-12-03, Q23 = A; §9). Always present; empty when the identity has none. |
 | `store_id` | string | The active store. Present only when one is active. |
 | `store_permissions` | string[] | Sorted codes the identity holds in `store_id`. Present with `store_id`; never empty. |
 
@@ -38,7 +39,7 @@ No email, name, phone, role id, role name, or provider subject is in the token. 
 
 ## 5. Size budget
 
-An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenClaimsServiceTest.theLargestPossibleTokenStaysUnderTheByteBudget` signs a token for the largest possible user (all 28 store codes and all 15 platform codes, the active store only) and fails when the catalog grows past the budget. Plan R2.
+An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenClaimsServiceTest.theLargestPossibleTokenStaysUnderTheByteBudget` signs a token for the largest possible user (all 28 store codes and all 17 platform codes, four account holder ids, the active store only) and fails when the catalog grows past the budget. Plan R2.
 
 ## 6. Not in version 1
 
@@ -53,3 +54,13 @@ An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenC
 ## 8. Machine-client access tokens (E03-T06)
 
 Grant `client_credentials`: `sub` = the client id, `scope` as registered, `claims_version` = 1, `client_kind` = `service` or `pos`, and for `pos` the bound `store_id`. No `amr`, `mfa_enabled`, `platform_permissions`, or `store_permissions`: a terminal or service holds no user roles. A request parameter cannot change `client_kind` or `store_id`; both come from the client's registration.
+
+## 9. `account_holder` claim (user decision 2026-12-03, Q23 = A; run 12)
+
+store-api resolves the customer's account holder from `providerIdentities` (E07-T01 proposal §4). IAM's token carries no provider subject, so by **user decision 2026-12-03 (Q23, option A, recommendation approved)** the access token of a person gets the additive claim `account_holder`. `claims_version` stays 1 and no existing claim changes (§2).
+
+- **Value.** A sorted `string[]` of the ids of the identity's active account holders: for each active `provider_identity` of the auth identity, the active `account_holder` row with the same `(provider_id, external_id)` = `(provider, entity_id)` (the lookup of `resolveActiveAccountHolder`, run once per binding). Resolved at every issuance and refresh, so a removed holder leaves new tokens at the next refresh. Always present; `[]` when the identity has none. Code: `identity.service.AccountHolderLookupContract`, `TokenClaimsService`.
+- **ASSUMPTION (needs user confirmation): a list, not a single string.** store-api's principal has several provider identities and its three call sites loop over them, so a list is the faithful shape. A consumer that wants one id takes the only element.
+- **Privacy.** Only opaque ids; never the provider subject, `external_id`, or an email. Machine tokens do not carry it (§8). The ID token and UserInfo do not carry it.
+- **Logging.** `INFO identity.accountHolder.ids identity=… count=…` (a count only).
+- Tests: `TokenClaimsServiceTest` (shape, empty, size budget), `TokenClaimsPostgresTest`.

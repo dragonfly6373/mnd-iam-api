@@ -10,10 +10,15 @@ import org.junit.jupiter.api.Test;
 /** E02-T02: the platform permission catalog equals store-api's {@code PlatformPermission} (see the fixture header). */
 class PlatformPermissionParityTest {
 
+  /** Codes IAM has by user decision 2026-12-03 (Q21, Q18) that the store-api snapshot may not carry yet. */
+  static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset");
+
   @Test
-  void codesEqualTheSourceCatalogInOrder() throws IOException {
-    List<String> expected = StorePermissionParityTest.fixtureLines("/rbac/platform-permissions.txt");
-    assertThat(expected).hasSize(15);
+  void codesEqualTheSourceCatalogInOrderPlusTheIamAdditions() throws IOException {
+    List<String> fixture = StorePermissionParityTest.fixtureLines("/rbac/platform-permissions.txt");
+    List<String> expected = new java.util.ArrayList<>(fixture);
+    IAM_ADDITIONS.stream().filter(code -> !fixture.contains(code)).forEach(expected::add);
+    assertThat(expected).hasSize(17);
     assertThat(Arrays.stream(PlatformPermission.values()).map(PlatformPermission::code).toList())
         .containsExactlyElementsOf(expected);
   }

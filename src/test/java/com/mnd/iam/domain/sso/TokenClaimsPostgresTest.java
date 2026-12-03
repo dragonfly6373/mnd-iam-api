@@ -191,9 +191,14 @@ class TokenClaimsPostgresTest {
     grantInStore(person, store, "order.read", "catalog.read");
     // A person with an enabled factor must pass the MFA step first (SignInMfaPostgresTest).
     String clientId = registerClient();
+    // An account holder keyed like the identity's provider binding (user decision 2026-12-03, Q23).
+    String holder = "holder_" + UUID.randomUUID();
+    jdbc.update("INSERT INTO account_holder (id, provider_id, external_id) VALUES (?, ?, ?)", holder, "stub",
+        person.subject());
 
     JWTClaimsSet claims = claimsOf(signIn(clientId, person, "openid profile email", null));
 
+    assertThat(claims.getStringListClaim("account_holder")).containsExactly(holder);
     ResolvedPermissions resolved = resolution.resolve(person.id());
     assertThat(claims.getSubject()).isEqualTo(person.id());
     assertThat(claims.getClaim("claims_version")).isEqualTo(1L);

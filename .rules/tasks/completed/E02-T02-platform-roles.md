@@ -37,3 +37,6 @@ The `rbac` platform-role service slice: `PlatformPermission` (15 codes) and `Def
 
 ### 2026-12-02 (autopilot run 3, host evidence)
 - **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The confirmed by user decision 2026-12-03 markers of this task are not confirmed and stay.
+
+### 2026-12-03 (autopilot run 12)
+- **Verified:** `platform.workflows.operate` and `platform.iam.mfa.reset` added to the catalog and the platform-admin template (user decision 2026-12-03, Q21/Q18); parity tests compare the store-api snapshot plus `IAM_ADDITIONS`. `./run.sh test-fast rbac` 9/0/0; PostgreSQL 16 scratch `rbac` 77/0/0.

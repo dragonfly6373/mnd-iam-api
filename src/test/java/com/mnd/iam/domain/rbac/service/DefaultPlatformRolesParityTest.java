@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 /** E02-T02: the default platform roles equal store-api's {@code DefaultPlatformRoles} (see the fixture header). */
 class DefaultPlatformRolesParityTest {
 
+  private static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset");
+
   private final DefaultPlatformRoles defaults = new DefaultPlatformRoles();
 
   @Test
@@ -20,9 +22,18 @@ class DefaultPlatformRolesParityTest {
     List<String> expected = StorePermissionParityTest.fixtureLines("/rbac/default-platform-roles.txt");
     List<String> actual = defaults.templates().stream()
         .map(template -> template.code() + "|" + template.name() + "|"
-            + template.permissionCodes().stream().sorted().collect(Collectors.joining(",")))
+            + template.permissionCodes().stream().filter(code -> !IAM_ADDITIONS.contains(code))
+                .sorted().collect(Collectors.joining(",")))
         .toList();
-    assertThat(actual).containsExactlyElementsOf(expected);
+    // The IAM additions (user decision 2026-12-03, Q21, Q18) are compared apart, below.
+    List<String> expectedWithoutAdditions = expected.stream().map(line -> {
+      String[] parts = line.split("\\|", 3);
+      return parts[0] + "|" + parts[1] + "|" + Arrays.stream(parts[2].split(","))
+          .filter(code -> !IAM_ADDITIONS.contains(code)).collect(Collectors.joining(","));
+    }).toList();
+    assertThat(actual).containsExactlyElementsOf(expectedWithoutAdditions);
+    assertThat(defaults.templates().getFirst().permissionCodes()).containsAll(IAM_ADDITIONS);
+    assertThat(defaults.templates().getLast().permissionCodes()).doesNotContainAnyElementsOf(IAM_ADDITIONS);
   }
 
   @Test

@@ -36,7 +36,24 @@ class TokenClaimsServiceTest {
   private ResolvedPermissions resolved = new ResolvedPermissions("ident_1", Map.of(), List.of());
   private boolean mfa;
 
-  private final TokenClaimsService service = new TokenClaimsService(identity -> resolved, identity -> mfa);
+  private List<String> holders = List.of();
+
+  private final TokenClaimsService service =
+      new TokenClaimsService(identity -> resolved, identity -> mfa, identity -> holders);
+
+  @Test
+  void theAccountHolderClaimCarriesOnlyOpaqueIdsAndIsEmptyWithoutAHolder() {
+    claimsFor(List.of("holder_a", "holder_b"));
+    holders = List.of();
+    assertThat(service.accessTokenClaims("ident_1", null)).containsEntry("account_holder", List.of());
+  }
+
+  private void claimsFor(List<String> ids) {
+    holders = ids;
+    Map<String, Object> claims = service.accessTokenClaims("ident_1", null);
+    assertThat(claims).containsEntry("account_holder", ids);
+    assertThat(claims.get("account_holder")).isInstanceOf(java.util.ArrayList.class);
+  }
 
   @Test
   void aPersonWithOneStoreGetsThatStoreActive() {
@@ -105,6 +122,8 @@ class TokenClaimsServiceTest {
     List<String> allPlatform = Arrays.stream(PlatformPermission.values()).map(PlatformPermission::code).sorted().toList();
     resolved = new ResolvedPermissions("ident_1", Map.of("store_" + UUID.randomUUID(), allStore), allPlatform);
     mfa = true;
+    // Several account holders (one per provider identity), 36-character ids.
+    holders = java.util.stream.IntStream.range(0, 4).mapToObj(i -> UUID.randomUUID().toString()).sorted().toList();
     Map<String, Object> claims = service.accessTokenClaims("ident_1", null);
 
     KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
