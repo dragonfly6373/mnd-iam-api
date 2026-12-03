@@ -86,6 +86,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-session-jdbc</artifactId>
     </dependency>
+    <!-- Transactional email, ADR-007 (user decision 2026-12-03, Q19) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
 
     <!-- Tests (ADR-001 D10) -->
     <dependency>

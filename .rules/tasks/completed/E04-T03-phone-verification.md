@@ -30,3 +30,9 @@ Account-phone and contact-phone verification on the OTP engine, with the store-a
 - **Next:** E04-T04 (new-device login).
 
 - **Host verify:** PASSED on host `./run.sh verify` at 12b6c43 (orchestrator, 2026-12-03): 441 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).
+
+### 2026-12-03 (autopilot run 12): email part built
+- **Decision:** user decision 2026-12-03 (Q19): `spring-boot-starter-mail` approved ([ADR-007](../../adr/007-mail-dependency.md)). Password-reset mail is not built (IAM has no passwords).
+- **Built:** `EmailVerificationContract`/`EmailVerificationService` on `auth_verification` (store-api SAD §9 values), routes `POST /auth/email-verification` and `/completion`, port `EmailDelivery` with `SmtpEmailDelivery` (active only with `IAM_SMTP_HOST`; names in `.env.example`) and `DevEmailSink`, `EmailVerificationRepository`; matrix lines added.
+- **Verified:** PostgreSQL 16 scratch DB: `EmailVerificationPostgresTest` 5/0/0, `SmtpEmailDeliveryTest` 2/0/0, `EmailDeliveryConfigurationTest` 3/0/0, `RestRouteMatrixPostgresTest`/`RestApiChainPostgresTest` 12/0/0, `test-fast architecture` 7/0/0. A real SMTP send is SKIPPED: host-only (SMTP settings are supplied by the user on the host).
+- **ASSUMPTIONS (needs user confirmation):** an address is proof of control, not a unique key (several identities may verify the same address); the code HMAC uses `IAM_VERIFICATION_CODE_HMAC_SECRET`, shared with the OTP engine; at most ten codes per identity per day; a machine lookup for store-api (like the phone one) is not built until store-api asks.
