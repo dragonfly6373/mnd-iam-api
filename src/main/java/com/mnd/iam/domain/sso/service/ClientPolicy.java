@@ -31,7 +31,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
  */
 public final class ClientPolicy {
 
-  /** Longest refresh-token lifetime. ASSUMPTION (needs user confirmation): 30 days. */
+  /** Longest refresh-token lifetime. confirmed by user decision 2026-12-03: 30 days. */
   public static final Duration MAX_REFRESH_TOKEN_TTL = Duration.ofDays(30);
 
   /** Resource servers accept tokens this long after expiry (Spring Security's default clock skew). */

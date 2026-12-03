@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  * The limits (E06-T03). Defaults are per address and per minute; each rule is tuned with
  * {@code iam.rate-limit.<rule>.limit} and {@code iam.rate-limit.<rule>.window}, and {@code iam.rate-limit.enabled=false}
  * turns the filter off (tests that are not about limits do). Behind a proxy the address is the proxy's unless the
- * deployment sets {@code server.forward-headers-strategy} (ASSUMPTION: left to the deployment).
+ * deployment sets {@code server.forward-headers-strategy} (confirmed by user decision 2026-12-03; left to the deployment).
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

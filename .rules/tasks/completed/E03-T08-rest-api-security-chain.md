@@ -14,9 +14,9 @@ Chain 3 (`sso.config.RestApiSecurityConfiguration`, `@Order(3)`) for `/iam/**`, 
 
 ## Decisions
 - **OD1.** Route rules separate persons from machines and check one machine scope; permission checks stay in the services (they take the token subject as actor), as in the source system.
-- **OD2 (ASSUMPTION, needs user confirmation).** Operator routes for `MachineClientContract` and `SigningKeyContract` are not built: no platform permission is assigned to them and adding a code to the 15-code catalog is a store-api change. They stay runbook-only.
+- **OD2 (confirmed by user decision 2026-12-03).** Operator routes for `MachineClientContract` and `SigningKeyContract` are not built: no platform permission is assigned to them and adding a code to the 15-code catalog is a store-api change. They stay runbook-only.
 - **OD3.** Chain 3 has its own decoder (published keys, this issuer, expiry, `claims_version`), not the shared bean, so an ID token cannot be used as a bearer credential. The revocation cutoff (E03-T07) is checked for person tokens.
-- **OD4.** `phoneVerified` of `GET /iam/me` is `false` until E04-T03 (ASSUMPTION from E02-T03 OD1).
+- **OD4.** `phoneVerified` of `GET /iam/me` is `false` until E04-T03 (confirmed by user decision 2026-12-03 from E02-T03 OD1).
 - **OD5.** An MFA-pending or device-challenge token does not exist until E04; the route matrix records the rule E04 must keep (such a token must lack `claims_version`).
 - **OD6.** API keys join through `RestApiChainCustomizer` beans (E05-T01).
 

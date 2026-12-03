@@ -13,9 +13,9 @@
 `mfa.service.StepUpContract` implemented by `StepUpService` (replacing the fail-closed `UnavailableStepUpService`): `requestOtp` and `completeOtp` (phone code to the verified account phone), `completeTotp`, `consume`; V005 `auth_step_up_proof`; routes for a person and the downstream consume endpoint. Excluded: phone verification itself (E04-T03: a verified account phone can exist only by data copy until then), `ACCOUNT_PHONE_CHANGE` consumption (E04-T03), phone normalization beyond strict E.164.
 
 ## Decisions
-- **OD1 (ASSUMPTION, needs user confirmation).** Plan P4-A: `POST /system/step-up/consume`, a machine route with scope `iam.step_up.consume` (name chosen here). The caller supplies the person's identity id, as it does in store-api's in-process `consume`; the proof is bound to that identity, so another caller cannot use it. Machine-client registration with the new scope is an operator action (no route, as for the store-directory scope).
-- **OD2 (ASSUMPTION).** Target canonicalization: trimmed text of 1..255 characters; `ACCOUNT_PHONE_CHANGE` needs a strict E.164 target (store-api normalizes local formats; that normalizer arrives with E04-T03).
-- **OD3 (ASSUMPTION).** `consume` has no "restore" variant (store-api's `consumeRestorable`): the only consumer today, platform roles, consumes after all other checks. E04-T03 adds it if account-phone change needs it.
+- **OD1 (confirmed by user decision 2026-12-03).** Plan P4-A: `POST /system/step-up/consume`, a machine route with scope `iam.step_up.consume` (name chosen here). The caller supplies the person's identity id, as it does in store-api's in-process `consume`; the proof is bound to that identity, so another caller cannot use it. Machine-client registration with the new scope is an operator action (no route, as for the store-directory scope).
+- **OD2 (confirmed by user decision 2026-12-03).** Target canonicalization: trimmed text of 1..255 characters; `ACCOUNT_PHONE_CHANGE` needs a strict E.164 target (store-api normalizes local formats; that normalizer arrives with E04-T03).
+- **OD3 (confirmed by user decision 2026-12-03).** `consume` has no "restore" variant (store-api's `consumeRestorable`): the only consumer today, platform roles, consumes after all other checks. E04-T03 adds it if account-phone change needs it.
 - **OD4.** The verified account phone is read from `auth_verification` (entity type `phone`, verified, not deleted) through a read-only entity in `mfa`; writes are E04-T03.
 
 ## Acceptance Criteria

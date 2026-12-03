@@ -3,7 +3,7 @@
 - **Written by:** autopilot run 1 ("user decision 2026-12-02"), read-only against `/mnd-store-api` (live `sandbox/main` worktree; its git metadata is not readable from here, so the comparison is by file content, not by commit).
 - **Baseline of this repository:** store-api `d2e6085`, 54 migrations (`V001`–`V054`); reference snapshot at `6d16d42` ([README](../reference/mnd-store-api/README.md)).
 - **State compared:** 81 migrations (`V001`–`V081`), IAM module `com.mnd.store.modules.iam` (195 files), IAM SAD `.rules/specs/02-1_SAD_IAM_Management.md` (614 lines; the snapshot copy has 519), ADRs up to 075.
-- **Authority:** evidence of the source system (CONTEXT §2, level 3), not a requirement by itself. Items marked **ASSUMPTION (needs user confirmation)** are conservative defaults.
+- **Authority:** evidence of the source system (CONTEXT §2, level 3), not a requirement by itself. Items marked **confirmed by user decision 2026-12-03** are conservative defaults.
 
 ## 1. Summary
 
@@ -28,7 +28,7 @@
 ### 2.1 Schema (E01-T04)
 
 - `V062__iam_otp_local_mail_channel.sql`: drops and re-adds `CK_auth_otp_challenge_channel` as `CHECK (channel IN ('ZALO_ZNS','LOCAL_MAIL'))`. `LOCAL_MAIL` is written only under the store-api `dev` profile, so production data never carries it; the snapshot parity (`BaselineSchemaPostgresTest`) will still differ until a forward migration here applies the same constraint.
-- **ASSUMPTION (needs user confirmation):** widen the constraint here as store-api did, so the E07-T02 data copy and the schema parity hold, but do not ship a `LOCAL_MAIL` delivery in prod builds (E04-T02 keeps the sink dev-only).
+- **confirmed by user decision 2026-12-03:** widen the constraint here as store-api did, so the E07-T02 data copy and the schema parity hold, but do not ship a `LOCAL_MAIL` delivery in prod builds (E04-T02 keeps the sink dev-only).
 - The parity snapshot (`src/test/resources/schema-parity/store-api-iam-schema.sql`) must be regenerated at the new store-api commit and the parity test updated deliberately; this needs Docker (host-only).
 - `provider_identity.provider` has no CHECK, so `zalo_mini_app` needs no migration.
 - Data-only grants `V056`, `V058`, `V061`, `V067`, `V070`, `V071` are not copied (templates are code here, as for `V036`–`V053`); `E07-T02` copies the roles themselves.
@@ -45,7 +45,7 @@ Current `PlatformPermission` codes (15): `platform.roles.manage`, `platform.role
 
 ### 2.4 Self-registration, Zalo, and identity link
 
-- ADR-049 D1 (E02-T24): this repository's E01-T02 already has `provisionFederatedIdentity` (idempotent; deactivated → `409`). What is missing is the sign-in policy that calls it for an unknown subject. **ASSUMPTION (needs user confirmation):** E03-T03 implements it behind `iam.self-registration.enabled`, default `false`, and with it off an unknown subject is refused (`auth.login.failed reason=unknownIdentity`), exactly the store-api default.
+- ADR-049 D1 (E02-T24): this repository's E01-T02 already has `provisionFederatedIdentity` (idempotent; deactivated → `409`). What is missing is the sign-in policy that calls it for an unknown subject. **confirmed by user decision 2026-12-03:** E03-T03 implements it behind `iam.self-registration.enabled`, default `false`, and with it off an unknown subject is refused (`auth.login.failed reason=unknownIdentity`), exactly the store-api default.
 - ADR-049 D2/D3, ADR-068 D1–D7, ADR-070: the store-api route returns an **IAM session token** (15 minutes, no refresh token) and a device token. In this repository tokens come from the authorization server (ADR-001 D13, D16), with no local session-token scheme. How a Zalo exchange becomes an OAuth2 token (a custom grant, RFC 8693 token exchange, or a session bearer kept outside OAuth2), and the lifetime and renewal model, is a product and security-policy choice the sources do not settle. **SKIPPED (open decision OD-Z1, needs a user decision and probably an ADR).** E03-T10 stays blocked.
 - It also needs Zalo credentials (`ZALO_MINI_APP_ID`, `ZALO_MINI_APP_SECRET_KEY`), which are secrets this run cannot supply, and an outbound call to Zalo (allowed: Zalo is not an mnd service, ADR-003 D0).
 - ADR-049 D4 / ADR-071 (E02-T26, E02-T31): linking uses the OTP engine (E04-T02) and `StepUpAction.IDENTITY_LINK` (E04-T05); the refusal `reason` values are additive (`holdsRole`, `notAZaloOnlyIdentity`, …; the full list is in ADR-071). It depends on E03-T10, so E04-T07 waits for OD-Z1.
@@ -55,7 +55,7 @@ Current `PlatformPermission` codes (15): `platform.roles.manage`, `platform.role
 - ADR-053 D1–D3, D8 (E02-T27): `X-API-Key` carries a publishable key only; when a person's token is present it wins and the header is ignored (`DEBUG auth.request.api_key_header_ignored`); a secret key in the header is rejected (`401 invalidApiKeyHeader`). This repository's E05-T02 (validation for downstream services) must expose the same decision table, and the downstream filter is a store-api change (E07-T01).
 - ADR-072: a booking storefront check on the key's sales channel; store-api side, no IAM change except the channel link already in `api_key` data.
 - ADR-038 D6/D8: `store.api_keys.manage` lets a human session manage publishable keys; secret keys keep no store scope (CONTEXT invariant).
-- ADR-040/048/053 (browser origins): IAM's own browser-facing endpoints (`/oauth2/token`, JWKS, UserInfo, `/auth/**`) need an origin allow-list and allowed request headers. **ASSUMPTION (needs user confirmation):** the allow-list is a configuration list (`iam.cors.allowed-origins`, empty by default, no wildcard), set per deployment; E03-T08 implements it and E06-T01 documents it.
+- ADR-040/048/053 (browser origins): IAM's own browser-facing endpoints (`/oauth2/token`, JWKS, UserInfo, `/auth/**`) need an origin allow-list and allowed request headers. **confirmed by user decision 2026-12-03:** the allow-list is a configuration list (`iam.cors.allowed-origins`, empty by default, no wildcard), set per deployment; E03-T08 implements it and E06-T01 documents it.
 
 ### 2.6 Dev stack
 

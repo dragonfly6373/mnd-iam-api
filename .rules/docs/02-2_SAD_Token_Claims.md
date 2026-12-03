@@ -16,7 +16,7 @@ Written in E03-T05 (2026-12-02, autopilot). Implements charter OD3-B: identity, 
 | `sub` | string | The `auth_identity` id. |
 | `claims_version` | number | `1`. Adding a claim does not change it; renaming or removing one, or changing a meaning, does. |
 | `amr` | string[] | `["fed"]` (federated sign-in) or `["fed","otp"]` after the MFA step (E04-T01, ADR-004 D3). |
-| `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, ASSUMPTION needs user confirmation). Also in the ID token. |
+| `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, confirmed by user decision 2026-12-03 needs user confirmation). Also in the ID token. |
 | `mfa_enabled` | boolean | The identity has an enabled MFA factor (store-api's `mfaEnabled`). Platform codes are effective only then. |
 | `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without an enabled factor, **without an MFA session (`otp` in `amr`, ADR-004 D4)**, or without a platform role. |
 | `store_id` | string | The active store. Present only when one is active. |
@@ -27,8 +27,8 @@ No email, name, phone, role id, role name, or provider subject is in the token. 
 ## 3. Active store and the store switch
 
 - A client names the store with the request parameter `store_id` on the **authorization request** (kept with the authorization) or on a **refresh request** (a store switch: it re-issues the token for that store).
-- A refresh without `store_id` uses the authorization request's store, so a switch lasts for one token unless the client sends `store_id` on every refresh. (ASSUMPTION, needs user confirmation: persisting the switch needs a hook the library does not give; the alternative is a custom grant converter.)
-- No `store_id` anywhere: the identity's only store becomes active; with several stores no store is active (the token has the platform part only) and the client switches with a refresh. (ASSUMPTION, needs user confirmation.)
+- A refresh without `store_id` uses the authorization request's store, so a switch lasts for one token unless the client sends `store_id` on every refresh. (confirmed by user decision 2026-12-03: persisting the switch needs a hook the library does not give; the alternative is a custom grant converter.)
+- No `store_id` anywhere: the identity's only store becomes active; with several stores no store is active (the token has the platform part only) and the client switches with a refresh. (confirmed by user decision 2026-12-03.)
 - A `store_id` that is malformed (not `[A-Za-z0-9_.:-]{1,128}`, or repeated) or in which the identity holds no permission is refused with `invalid_request` (`400`), logged at `WARNING sso.claims.store_refused` (identity, never the store id). This also covers a grant revoked since the authorization: the next refresh fails instead of issuing a token without permissions.
 - Permissions are resolved again at every issuance (`PermissionResolutionContract`), so a revoked grant leaves new tokens at the next refresh and leaves old ones within 5 minutes (plan R3).
 
@@ -42,7 +42,7 @@ An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenC
 
 ## 6. Not in version 1
 
-- **Account holder id** (input §4.2): needs the provider subject, which the session principal deliberately does not keep. Omitted until a consumer needs it (ASSUMPTION, needs user confirmation); adding it later does not change the version.
+- **Account holder id** (input §4.2): needs the provider subject, which the session principal deliberately does not keep. Omitted until a consumer needs it (confirmed by user decision 2026-12-03); adding it later does not change the version.
 - Step-up and trusted-device state (E04), API-key principals (E05), machine-client claims such as a POS store binding (E03-T06).
 - `GET /iam/me` (E03-T08, with the route).
 

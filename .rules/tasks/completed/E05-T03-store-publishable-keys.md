@@ -21,7 +21,7 @@ A person holding `store.api_keys.manage` in a store creates, lists, and revokes 
 ## Session Notes & Progress Ledger
 ### 2026-12-03 (Session 1, autopilot run 6)
 - **Changes:** `apikey.service.StoreApiKeyContract/StoreApiKeyService`, `apikey.api.StoreApiKeyController` (`X-Step-Up-Token`), chain-3 rule in `RestApiSecurityConfiguration`, route matrix rows. No migration.
-- **Decisions (ASSUMPTION, needs user confirmation):**
+- **Decisions (confirmed by user decision 2026-12-03):**
   1. **Step-up action:** reuses `STORE_SETTINGS_CHANGE` with target `api-keys:<storeId>`. A new `API_KEY_CHANGE` action would need a migration widening V005's `CK_auth_step_up_proof_action`, which would drift the baseline from store-api. ADR-038 D8 says "with a step-up proof" and names no action. The target prefix keeps a settings proof from being reused for a key and the reverse.
   2. **Keys are not store-bound** (`api_key` has no store column), so the store id in the path only authorizes; a key stays owned by its creator (`created_by` = the person) and a person lists and revokes only the keys they created. Another owner of the store cannot revoke it.
   3. **Platform route not built:** ADR-038 D8 also allows `platform.api_keys.manage`, but which step-up action and target it uses, and whether platform staff manage others' keys, are not decided anywhere. Needs the user.

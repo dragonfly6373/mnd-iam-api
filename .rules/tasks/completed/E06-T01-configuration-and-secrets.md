@@ -20,7 +20,7 @@ Every required secret is validated at startup, not at request time; a missing or
 ## Session Notes & Progress Ledger
 ### 2026-12-03 (Session 1, autopilot run 6)
 - **Verified:** `./run.sh test-fast common`; `./run.sh test authentication` and `-Dtest='ApplicationPostgresTest,*Startup*'` on scratch `app_test` (PostgreSQL 16): 43/0 and 27/0. `./run.sh verify`: SKIPPED: host-only.
-- **Decisions (ASSUMPTION, needs user confirmation):** a blank MFA or OTP secret is a `WARNING` outside `prod` (developers can run without MFA; the features answer `503`) instead of a startup failure, because every test and dev context starts without some of them; a short one always fails. The 32-byte minimum is the existing engines' own.
+- **Decisions (confirmed by user decision 2026-12-03):** a blank MFA or OTP secret is a `WARNING` outside `prod` (developers can run without MFA; the features answer `503`) instead of a startup failure, because every test and dev context starts without some of them; a short one always fails. The 32-byte minimum is the existing engines' own.
 - **Next:** E06-T02.
 
 - **Host verify:** PASSED on host `./run.sh verify` at 659c23e (orchestrator, 2026-12-03): 462 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).

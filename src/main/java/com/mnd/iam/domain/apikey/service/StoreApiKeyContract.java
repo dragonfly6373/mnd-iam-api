@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Publishable-key management by a person who holds {@code store.api_keys.manage} in a store (store-api ADR-038 D8,
  * E05-T03). A store permission never creates, lists, or revokes a secret key. Creating and revoking need a step-up
- * proof ({@code STORE_SETTINGS_CHANGE}, target {@code api-keys:<storeId>}; ASSUMPTION, see the E05-T03 brief) that is
+ * proof ({@code STORE_SETTINGS_CHANGE}, target {@code api-keys:<storeId>}; confirmed by user decision 2026-12-03, see the E05-T03 brief) that is
  * consumed in the same transaction as the change. Keys are owned by their creator, as everywhere in this domain.
  */
 public interface StoreApiKeyContract {

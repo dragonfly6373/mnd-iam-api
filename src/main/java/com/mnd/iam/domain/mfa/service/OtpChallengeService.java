@@ -51,7 +51,7 @@ import tools.jackson.databind.json.JsonMapper;
  * a {@code PENDING} outbox row; the adapter is then called outside any transaction with a five-second limit; the second
  * records {@code SENT} or {@code FAILED} (a failed send soft-deletes the challenge, which still counts toward the limits).
  * A crash between the two leaves a {@code PENDING} row that {@link OtpOutboxSweepJob} abandons. There is no scheduled
- * re-delivery: it would need the code at rest (ASSUMPTION, needs user confirmation); a resend is a new challenge.
+ * re-delivery: it would need the code at rest (confirmed by user decision 2026-12-03); a resend is a new challenge.
  *
  * <p>Logging: {@code INFO} for issued and verified challenges (ids only); {@code WARNING} for a rate limit, a wrong or
  * exhausted code (rejected security input, {@code audit.mfa.otp}), and a failed delivery; the code, the HMAC, and the

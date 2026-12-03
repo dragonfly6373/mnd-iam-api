@@ -13,7 +13,7 @@
 Client revocation at `/oauth2/revoke` (also for public clients), `TokenRevocationContract` (all of an identity's tokens, sessions, and an access-token cutoff, `V012`), RP-initiated logout with the PostgreSQL session registry, and the documented access-token delay. Excluded: callers on credential/MFA/phone change (E04 and the account domain), the operator route and the cutoff check in chain 3 (E03-T08), back-channel logout (needs an ADR).
 
 ## Decisions
-- **OD1 (ASSUMPTION, needs user confirmation).** Logout revokes the refresh tokens of the logging-out client only; other clients keep theirs (spec §3).
+- **OD1 (confirmed by user decision 2026-12-03).** Logout revokes the refresh tokens of the logging-out client only; other clients keep theirs (spec §3).
 - **OD2.** The cutoff is the next full second after the revocation (fail closed for tokens issued in that second).
 - **OD3.** A public client may call `/oauth2/revoke` with `client_id` and no secret (RFC 7009 §2.1); the library still refuses a token that belongs to another client.
 - **OD4.** The principal of a sign-in carries an `AUTHORIZATION_CODE` `FactorGrantedAuthority` with the sign-in time; with a session id the library needs it for `auth_time`, and the ID token now carries `sid` and `auth_time`.

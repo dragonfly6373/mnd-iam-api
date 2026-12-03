@@ -18,14 +18,14 @@ Account-phone and contact-phone verification on the OTP engine, with the store-a
 - [x] Completion locks the identity row then the phone (advisory lock), soft-deletes the old `phone` row, revokes every trusted device (`TrustedDeviceContract.revokeAll`, `audit.mfa.trusted_device`) and, for a replacement, every token of the identity (`ACCOUNT_PHONE_CHANGED`, E03-T07).
 - [x] Ownership by another active identity is reported only at completion (`409`, `WARNING`); a code requested before another account phone was verified cannot replace it (`409`).
 - [x] Contact phones may be shared and re-verify without a duplicate row.
-- [x] Routes `POST /auth/phone-verification`, `/completion` (person) and `POST /system/phone-verification/lookup` (machine, scope `iam.phone_verification.read`; ASSUMPTION: route and scope names) in the matrix and covered by `RestRouteMatrixPostgresTest`.
+- [x] Routes `POST /auth/phone-verification`, `/completion` (person) and `POST /system/phone-verification/lookup` (machine, scope `iam.phone_verification.read`; confirmed by user decision 2026-12-03: route and scope names) in the matrix and covered by `RestRouteMatrixPostgresTest`.
 - [x] Logging: `INFO` request; `NOTICE audit.mfa.phone phone.verified` (masked phone); `WARNING phone.rejected reason=…`; code, proof, and unmasked phone never logged (asserted).
 - [x] Build: `./run.sh test` architecture 7/0, mfa 44/0, `RestRouteMatrixPostgresTest` 2/0 on scratch `app_test` (PostgreSQL 16). `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only (verify).
 
 ## Session Notes & Progress Ledger
 ### 2026-12-03 (Session 1, autopilot run 5)
 - **Changes:** `mfa.{dto.PhoneKind/PhoneVerificationRequest/VerifiedPhone/PhoneVerificationBodies, service.PhoneNumbers/PhoneVerificationContract/PhoneVerificationService/TrustedDeviceContract/TrustedDeviceService, repository.PhoneVerificationRepository/TrustedDeviceRepository, api.PhoneVerificationController}`, `StepUpContract.assertUsable`, `MachineClientContract.SCOPE_PHONE_VERIFICATION_READ`, chain-3 rules, route matrix. No migration (V001, V003, V004 already hold the tables).
-- **Decisions (ASSUMPTION, needs user confirmation):** (1) tokens are revoked only when a verified account phone is *replaced*, not on the first verification; trusted devices are revoked on both. (2) the lookup route and its scope name. (3) the proof is consumed after the send; a race on one proof can send two codes, both for the phone the proof authorized.
+- **Decisions (confirmed by user decision 2026-12-03):** (1) tokens are revoked only when a verified account phone is *replaced*, not on the first verification; trusted devices are revoked on both. (2) the lookup route and its scope name. (3) the proof is consumed after the send; a race on one proof can send two codes, both for the phone the proof authorized.
 - **Cross-module:** proposal in `/contracts/iam-requests/IAM-REQ-2026-12-03-phone-verification-lookup.md`.
 - **Next:** E04-T04 (new-device login).
 

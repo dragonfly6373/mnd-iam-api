@@ -20,11 +20,11 @@ Browser and mobile clients on chain 1:
 **Excluded:** the client registrations themselves for the admin, market, and system apps (E07-T04, data); machine clients (E03-T06); claims (E03-T05); revocation endpoint behavior beyond the library (E03-T07); chain-3 CORS (E03-T08); removal of expired authorizations and their rotation rows (E06 maintenance). No new dependency.
 
 ## Decisions (autopilot; none changes an approved ADR)
-- **OD1. Refresh lifetime cap and default.** A: cap 30 days; each client sets its own (the library default is 60 minutes). **ASSUMPTION (needs user confirmation):** 30 days.
-- **OD2. Strict PKCE for confidential clients too.** A: required (OAuth 2.1). **ASSUMPTION (needs user confirmation).**
-- **OD3. Reuse is strict.** A: any reuse of a rotated-out token revokes the family, also an honest retry after a lost response (no grace window). **ASSUMPTION (needs user confirmation):** strict, because a grace window is a security-policy choice.
-- **OD4. Public-client refresh without PKCE.** A: allowed for registered public clients with the refresh grant, protected by rotation and reuse detection (OAuth 2.1 §4.3.1). Alternative: no refresh for public clients (forces re-authorization every 5 minutes): rejected as unusable for the apps. **ASSUMPTION (needs user confirmation).**
-- **OD5. CORS parity.** A: configured exact origins, empty by default, as store-api ADR-040. **ASSUMPTION (needs user confirmation):** property name and the endpoint set.
+- **OD1. Refresh lifetime cap and default.** A: cap 30 days; each client sets its own (the library default is 60 minutes). **confirmed by user decision 2026-12-03:** 30 days.
+- **OD2. Strict PKCE for confidential clients too.** A: required (OAuth 2.1). **confirmed by user decision 2026-12-03.**
+- **OD3. Reuse is strict.** A: any reuse of a rotated-out token revokes the family, also an honest retry after a lost response (no grace window). **confirmed by user decision 2026-12-03:** strict, because a grace window is a security-policy choice.
+- **OD4. Public-client refresh without PKCE.** A: allowed for registered public clients with the refresh grant, protected by rotation and reuse detection (OAuth 2.1 §4.3.1). Alternative: no refresh for public clients (forces re-authorization every 5 minutes): rejected as unusable for the apps. **confirmed by user decision 2026-12-03.**
+- **OD5. CORS parity.** A: configured exact origins, empty by default, as store-api ADR-040. **confirmed by user decision 2026-12-03:** property name and the endpoint set.
 
 ## Acceptance Criteria
 - [x] **Conformance of the code flow (public client, PKCE):** sign-in, code, token exchange; access and ID tokens verify against JWKS; `iss`, `aud`, `sub` (identity id), and the 5-minute lifetime checked (`CodeFlowConformancePostgresTest`, real HTTP).
@@ -54,7 +54,7 @@ Browser and mobile clients on chain 1:
 ### 2026-12-02 (Session 1, autopilot run 1; user decision 2026-12-02)
 - **Verified** (JDK 25, no Docker; PostgreSQL group on a scratch PostgreSQL 16.15 database): `./run.sh test`: 293 tests, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). Focused: `CodeFlowConformancePostgresTest` 5, `ClientPolicyTest` 21, `BrowserOriginConfigurationTest` 10, `AuthorizationStoresPostgresTest` 12.
 - **Changes:** `V011__refresh_token_rotation_history.sql`; `sso.service.ClientPolicy`; `sso.config.{TokenGeneratorConfiguration, PublicClientRefresh, BrowserOriginConfiguration}`; `AuthorizationServerConfiguration` (policy, CORS, public refresh, HTML-only entry point); `DigestingAuthorizationService` (rotation record and reuse revocation); `DigestingRegisteredClientRepository` (policy); `authentication.dto.SignedInIdentity` (F41); properties, `.env.example`, `CLAUDE.md`; tests above and fixes to `ApplicationPostgresTest`, `AuthorizationStoresPostgresTest`.
-- **Blockers/Decisions:** ASSUMPTIONs OD1–OD5 need user confirmation. E03-T04 handoffs: E03-T05 (F41, claims types), E06 (delete expired authorizations and their rotation rows), E07-T04 (client registrations must satisfy `ClientPolicy`).
+- **Blockers/Decisions:** assumptions (confirmed by user decision 2026-12-03) OD1–OD5 need user confirmation. E03-T04 handoffs: E03-T05 (F41, claims types), E06 (delete expired authorizations and their rotation rows), E07-T04 (client registrations must satisfy `ClientPolicy`).
 - **Next:** E07-T02 needs E01-T04 and E02-T05 first.
 
 ### 2026-12-02 (orchestrator evidence)

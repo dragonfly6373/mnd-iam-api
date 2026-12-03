@@ -12,7 +12,7 @@
 `rbac.service.PermissionResolutionContract.resolve(authIdentityId)` returning `rbac.dto.ResolvedPermissions` (store permissions per store, effective platform permissions, sorted wire codes), read-only and lock-free. Excluded: the `/iam/me` route and its view (E03-T08: needs `phoneVerified` from E04-T03 and the request principal).
 
 ## Decisions
-- **OD1 (ASSUMPTION, needs user confirmation).** `CurrentIdentityView` (`GET /iam/me`: profile, `phoneVerified`, `mfaEnabled`) is built with the route in E03-T08, in the `authentication` domain (it needs identity, mfa, rbac contracts; `identity` cannot depend on `rbac`). Until E04-T03 `phoneVerified` will be `false`.
+- **OD1 (confirmed by user decision 2026-12-03).** `CurrentIdentityView` (`GET /iam/me`: profile, `phoneVerified`, `mfaEnabled`) is built with the route in E03-T08, in the `authentication` domain (it needs identity, mfa, rbac contracts; `identity` cannot depend on `rbac`). Until E04-T03 `phoneVerified` will be `false`.
 - **OD2.** `UserLookupContract.hasDeletedUserProfile` was added, so the store query stays inside `rbac` (store-api joined the `User` entity: a soft-deleted profile holds nothing, a missing profile keeps its grants).
 - **OD3.** Stored codes outside the catalog are ignored by resolution; the startup verifier refuses to start with one.
 
@@ -32,4 +32,4 @@
 - **Next:** E03-T05.
 
 ### 2026-12-02 (autopilot run 3, host evidence)
-- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The ASSUMPTION markers of this task are not confirmed and stay.
+- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The confirmed by user decision 2026-12-03 markers of this task are not confirmed and stay.

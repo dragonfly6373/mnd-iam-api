@@ -19,7 +19,7 @@ UserInfo fails at once (its authorization is deleted). This service's own resour
 
 ## 3. Logout scope (plan P3)
 
-Logout ends the shared IAM session (every client of that browser sees the next authorize request go to the sign-in page) and revokes the refresh tokens of the client that logged out. Other clients keep their refresh tokens until they expire or the client revokes them; their access tokens expire within 5 minutes. Back-channel logout to each client is not built (the library has none; needs an ADR). ASSUMPTION (needs user confirmation): client-scoped revocation instead of revoking every client's tokens at logout, so that logging out of the web app does not sign a person out of the mobile app.
+Logout ends the shared IAM session (every client of that browser sees the next authorize request go to the sign-in page) and revokes the refresh tokens of the client that logged out. Other clients keep their refresh tokens until they expire or the client revokes them; their access tokens expire within 5 minutes. Back-channel logout to each client is not built (the library has none; needs an ADR). confirmed by user decision 2026-12-03: client-scoped revocation instead of revoking every client's tokens at logout, so that logging out of the web app does not sign a person out of the mobile app.
 
 ## 4. Callers still to be written
 

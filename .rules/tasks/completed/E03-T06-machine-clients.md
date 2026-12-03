@@ -13,9 +13,9 @@
 `sso.service.MachineClientContract`: operator provisioning of client-credentials clients (service clients with scopes, POS clients bound to one active store) and secret rotation; token claims for the `client_credentials` grant. Excluded: the operator route (E03-T08) and the store-api client's real registration (E07-T04); the `PUT /system/store-directory/{storeId}` endpoint (E03-T08).
 
 ## Decisions
-- **OD1 (ASSUMPTION, needs user confirmation).** Provisioning is an internal contract with no authorization of its own (the catalog has no platform permission for it and the 15 platform codes are a parity copy); the caller (runbook command, or the E03-T08 route behind a platform permission to be chosen then) decides who may call it. Alternative: add a platform code, which needs a store-api change.
+- **OD1 (confirmed by user decision 2026-12-03).** Provisioning is an internal contract with no authorization of its own (the catalog has no platform permission for it and the 15 platform codes are a parity copy); the caller (runbook command, or the E03-T08 route behind a platform permission to be chosen then) decides who may call it. Alternative: add a platform code, which needs a store-api change.
 - **OD2.** Kind and store binding live in the client settings (`iam.kind`, `iam.store-id`); a token request's `store_id` is ignored for machine grants. A POS token carries `client_kind=pos` and its `store_id` and no user permission claims; the resource server decides what a terminal may do in that store.
-- **OD3.** Secrets are 256-bit random, shown once, stored as bcrypt; the access token lives 5 minutes; secrets do not expire (rotation is by operator) (ASSUMPTION).
+- **OD3.** Secrets are 256-bit random, shown once, stored as bcrypt; the access token lives 5 minutes; secrets do not expire (rotation is by operator) (confirmed by user decision 2026-12-03).
 - **OD4.** Scope `iam.store_directory.write` for the store-api push client; POS clients use scope `pos`.
 
 ## Acceptance Criteria
@@ -34,4 +34,4 @@
 - **Next:** E03-T07 (revocation and logout) and E03-T08 (REST chain).
 
 ### 2026-12-02 (autopilot run 3, host evidence)
-- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The ASSUMPTION markers of this task are not confirmed and stay.
+- **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The confirmed by user decision 2026-12-03 markers of this task are not confirmed and stay.

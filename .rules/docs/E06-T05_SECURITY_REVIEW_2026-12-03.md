@@ -24,7 +24,7 @@ Scope: CONTEXT §1 ("never log, return, or persist in plain text a password, tok
 | F1 | `IAM_DEVICE` is `Secure` only when `request.isSecure()`; behind a TLS-terminating proxy without `server.forward-headers-strategy` the container sees plain HTTP, so the cookie is not `Secure`; the same setting decides which address the rate limits count. | medium (deployment) | Open decision for the user/deployment: set `server.forward-headers-strategy=native` (or `framework`) for `prod` and state which proxy is trusted. Not changed here (a trust decision about the proxy). |
 | F2 | `OtpChallengeService.Prepared` (carries the OTP) and `ApiKeyService.Parsed` (carries the key secret) had the default record `toString`. Nothing logged them. | low | Fixed in this run (redacting `toString`). |
 | F3 | Chain 3 logs the request path of a rejected call (`sso.rest.request.unauthenticated ... path=`). The REST routes carry ids, never secrets, but a future route with a secret in its path would leak. | low | Rule: no route may take a secret in its path or query; checked by this review and to be re-checked when a route is added. |
-| F4 | Fixed-window limits allow up to twice the limit across a window edge. | low | Accepted (ASSUMPTION, E06-T03 brief). |
+| F4 | Fixed-window limits allow up to twice the limit across a window edge. | low | Accepted (confirmed by user decision 2026-12-03, E06-T03 brief). |
 | F5 | `getRemoteAddr()` keying lets many users behind one NAT share a counter; the defaults (30/min sign-in, 120/min token) are generous but unmeasured. | low | Tune after production traffic; per-client limits on the token endpoint if needed. |
 | F6 | Load test of the token and JWKS endpoints not run. | n/a | DEFERRED (below). |
 

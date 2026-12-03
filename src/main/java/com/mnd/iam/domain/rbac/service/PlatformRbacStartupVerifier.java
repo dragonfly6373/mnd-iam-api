@@ -41,7 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>grants {@code platform-admin} once to each bootstrap identity ({@code NOTICE rbac.platformRole.granted
  *       actor=bootstrap}) and warns when it has no enabled MFA factor, because the role does nothing until it has one.
  * </ol>
- * ASSUMPTION (needs user confirmation): the bootstrap property is ported because a fresh {@code iam_db} otherwise has
+ * confirmed by user decision 2026-12-03: the bootstrap property is ported because a fresh {@code iam_db} otherwise has
  * no platform manager; the E07-T02 data copy would carry the assignments instead.
  */
 @Component

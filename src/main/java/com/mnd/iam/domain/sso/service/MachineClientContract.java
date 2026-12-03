@@ -21,13 +21,13 @@ public interface MachineClientContract {
   /** The scope the store-api machine client uses for {@code PUT /system/store-directory/{storeId}} (ADR-003 D5). */
   String SCOPE_STORE_DIRECTORY_WRITE = "iam.store_directory.write";
 
-  /** The scope a downstream service uses for {@code POST /system/step-up/consume} (E04-T05, plan P4-A; ASSUMPTION: name). */
+  /** The scope a downstream service uses for {@code POST /system/step-up/consume} (E04-T05, plan P4-A; confirmed by user decision 2026-12-03: name). */
   String SCOPE_STEP_UP_CONSUME = "iam.step_up.consume";
 
-  /** The scope a downstream service uses for {@code POST /system/phone-verification/lookup} (E04-T03; ASSUMPTION: name). */
+  /** The scope a downstream service uses for {@code POST /system/phone-verification/lookup} (E04-T03; confirmed by user decision 2026-12-03: name). */
   String SCOPE_PHONE_VERIFICATION_READ = "iam.phone_verification.read";
 
-  /** The scope a downstream service uses for {@code /system/api-keys/**} (E05-T02, plan P5-A; ASSUMPTION: name). */
+  /** The scope a downstream service uses for {@code /system/api-keys/**} (E05-T02, plan P5-A; confirmed by user decision 2026-12-03: name). */
   String SCOPE_API_KEY_INTROSPECT = "iam.api_keys.introspect";
 
   /**

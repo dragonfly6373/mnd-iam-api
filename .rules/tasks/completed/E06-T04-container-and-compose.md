@@ -11,7 +11,7 @@
 Container image (exists: `Dockerfile`, E00-T03), a compose file with the service and its own PostgreSQL 18 database, health probes, pool settings, and a readiness answer within the probe timeout when the database is down.
 
 ## Acceptance Criteria
-- [x] `docker-compose.yml` in this repository: `iam-db` (`postgres:18`, database `iam_db`, health check `pg_isready`) and `mnd-iam-api` (built from the `Dockerfile`, waits for a healthy database, required secrets fail compose with a message when unset, no value in the file, no published database port). The workspace-level compose file (outside this repository) can `include` it (ASSUMPTION: that file is not ours to edit).
+- [x] `docker-compose.yml` in this repository: `iam-db` (`postgres:18`, database `iam_db`, health check `pg_isready`) and `mnd-iam-api` (built from the `Dockerfile`, waits for a healthy database, required secrets fail compose with a message when unset, no value in the file, no published database port). The workspace-level compose file (outside this repository) can `include` it (confirmed by user decision 2026-12-03; that file is not ours to edit).
 - [x] Readiness answers within the probe timeout with the database down: `spring.datasource.hikari.connection-timeout=${IAM_DB_CONNECTION_TIMEOUT_MS:3000}` (was Hikari's 30 s); `ReadinessDatabaseDownTest` (closed port) asserts `503` in under 5 s with the property resolved from `application.properties`.
 - [x] PostgreSQL test pool (store-api issue #11): test config `minimum-idle=1`, `idle-timeout=10 s`, so cached contexts do not each hold ten connections; `IAM_DB_POOL_SIZE` (default 10) for production.
 - [x] Health probes: `HEALTHCHECK` on `/health/liveness` (existing), `/health/readiness` for the orchestrator.
@@ -21,5 +21,5 @@ Container image (exists: `Dockerfile`, E00-T03), a compose file with the service
 ### 2026-12-03 (Session 1, autopilot run 7)
 - **Changes:** `docker-compose.yml`, `.dockerignore`, `.env.example` (`IAM_DB_CONNECTION_TIMEOUT_MS`, `IAM_DB_POOL_SIZE`), `application.properties`, test `application.properties`, `ReadinessDatabaseDownTest`.
 - **Verified:** `./run.sh test-fast health` 6/0/0. Full structure runs after the pool change are recorded in E06-T05's ledger.
-- **Decisions (ASSUMPTION, needs user confirmation):** the compose file runs the default profile (the image's `prod` needs an https issuer and secrets, which a local run does not have); a 3 s connection timeout also applies to normal requests waiting for a pool connection.
+- **Decisions (confirmed by user decision 2026-12-03):** the compose file runs the default profile (the image's `prod` needs an https issuer and secrets, which a local run does not have); a 3 s connection timeout also applies to normal requests waiting for a pool connection.
 - **Next:** E06-T05.

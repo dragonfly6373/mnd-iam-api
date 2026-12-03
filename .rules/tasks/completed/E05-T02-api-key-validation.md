@@ -7,7 +7,7 @@
 - **Canonical References:** [IAM SAD §11](../../reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md), [route matrix](../../docs/02-4_SAD_REST_Route_Matrix.md), [drift inventory §2.5](../../docs/STORE_API_IAM_DRIFT_2026-12-02.md)
 - **Local Specs & ADRs:** [extraction plan](../../plans/iam-sso-extraction-plan.md) P5; store-api ADR-053 (reference through the drift inventory)
 - **Prerequisites:** E05-T01, E03-T06 (approved)
-- **Status:** approved (autopilot, run 5). Plan decision P5 = A (the plan's recommendation) is taken as given; the user did not restate it (ASSUMPTION).
+- **Status:** approved (autopilot, run 5). Plan decision P5 = A (the plan's recommendation) is taken as given; the user did not restate it (confirmed by user decision 2026-12-03).
 
 ## Objective
 Opaque keys cannot be verified through JWKS, so a downstream service asks this one. Machine routes `POST /system/api-keys/introspection` and `GET /system/api-keys/{keyId}/active-publishable` (scope `iam.api_keys.introspect`), with the ADR-053 header rule. **Excluded:** the downstream filter itself (store-api, E07-T01), a person's bearer winning over the header (downstream), rate limits (E06-T03).
@@ -23,7 +23,7 @@ Opaque keys cannot be verified through JWKS, so a downstream service asks this o
 ## Session Notes & Progress Ledger
 ### 2026-12-03 (Session 1, autopilot run 5)
 - **Changes:** `apikey.{dto.ApiKeyIntrospection/ApiKeyIntrospectionBodies/CredentialSource, api.ApiKeyIntrospectionController}`, `ApiKeyContract.introspect`, `MachineClientContract.SCOPE_API_KEY_INTROSPECT`, chain-3 rules, route matrix; `RestRouteMatrixPostgresTest` mints a machine token with every machine scope.
-- **Decisions (ASSUMPTION, needs user confirmation):** (1) P5 = A taken from the plan's recommendation; (2) route and scope names; (3) the 60-second default TTL; (4) the answer is `200` with `active=false` for a bad key (RFC 7662 style) rather than `401`.
+- **Decisions (confirmed by user decision 2026-12-03):** (1) P5 = A taken from the plan's recommendation; (2) route and scope names; (3) the 60-second default TTL; (4) the answer is `200` with `active=false` for a bad key (RFC 7662 style) rather than `401`.
 - **Cross-module:** proposal for store-api's downstream filter in `/contracts/iam-requests/IAM-REQ-2026-12-03-api-key-introspection.md`.
 - **Next:** E05-T03 (store permission `store.api_keys.manage` plus step-up) is a policy-shaped task (who may create publishable keys through which route); not started in this run (task cap).
 

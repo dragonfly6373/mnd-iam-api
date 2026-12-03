@@ -41,7 +41,7 @@
 ### 2026-12-02 (Session 2, autopilot run 4, user decision 2026-12-02: OD3 = A)
 - **Verified:** full `./run.sh test` on scratch `app_test` (PostgreSQL 16, JDK 25): 382 run, 0 failures, 10 skipped (`BaselineSchemaPostgresTest`, host-only). New `SignInMfaPostgresTest` 6, `TokenClaimsServiceTest` +1. `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only (verify).
 - **Changes:** `authentication.config.MfaStepGateFilter` (chain 1, before `ExceptionTranslationFilter`, only on the authorization path), `authentication.api.MfaStepController` (`GET/POST /login/mfa`, CSRF on, template `mfa.html`), `SignedInIdentity.withTotp/hasTotp` (`FACTOR_TOTP`), `TokenClaimsContract.accessTokenClaims(id, store, mfaSession)`, `acr` constants, `TokenClaimsCustomizer` (access and ID tokens), `.rules/docs/02-2_SAD_Token_Claims.md`, `testsupport.BrowserSession.submit/csrfToken`, `mfa.service.TotpTestCodes`.
-- **ASSUMPTIONs (need user confirmation, ADR-004):** the `acr` values `urn:mnd:iam:acr:fed` / `urn:mnd:iam:acr:mfa`; the session id is kept when the factor is added; `prompt=none` with a pending step is not specially handled (the request is redirected to the MFA page); no mandatory enrollment (D5).
+- **confirmed by user decision 2026-12-03:** the `acr` values `urn:mnd:iam:acr:fed` / `urn:mnd:iam:acr:mfa`; the session id is kept when the factor is added; `prompt=none` with a pending step is not specially handled (the request is redirected to the MFA page); no mandatory enrollment (D5).
 - **Behaviour change:** `platform_permissions` are empty without an MFA session even for an enabled factor (ADR-004 D4); `TokenClaimsPostgresTest` no longer fakes an enabled factor.
 - **Next:** E02-T04 (F14 = A).
 
