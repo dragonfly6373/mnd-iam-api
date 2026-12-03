@@ -23,3 +23,5 @@ Container image (exists: `Dockerfile`, E00-T03), a compose file with the service
 - **Verified:** `./run.sh test-fast health` 6/0/0. Full structure runs after the pool change are recorded in E06-T05's ledger.
 - **Decisions (confirmed by user decision 2026-12-03):** the compose file runs the default profile (the image's `prod` needs an https issuer and secrets, which a local run does not have); a 3 s connection timeout also applies to normal requests waiting for a pool connection.
 - **Next:** E06-T05.
+- **Verified (host):** PASSED on host `./run.sh verify` at `c58e695` (orchestrator, 2026-12-03): 470 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18 and V014).
+- **Verified (host):** `docker compose -f docker-compose.yml config -q` fails without values by design (IAM_DB_PASSWORD, IAM_TOKEN_DIGEST_KEY, IAM_SIGNING_KEY_ENCRYPTION_KEY required) and passes with dummy values (orchestrator, 2026-12-03). `docker compose up` acceptance stays host-only.

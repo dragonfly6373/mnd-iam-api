@@ -17,3 +17,5 @@
 - **Verified:** see the final full-structure run recorded below.
 - **Next:** the user's decision on F1 (`server.forward-headers-strategy`); the load test on the host.
 - **Verified (scratch `app_test`, PostgreSQL 16) after all run-7 changes:** architecture 7, common 35, health 6, authentication 43, identity 14, mfa 52, apikey 19, sso 206, rbac 72, all 0 failures; `migration` 10 SKIPPED: host-only (`BaselineSchemaPostgresTest` needs Docker). `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only.
+- **Verified (host):** PASSED on host `./run.sh verify` at `c58e695` (orchestrator, 2026-12-03): 470 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18 and V014).
+- **Deferred:** load test stays host-only. F1 (forward headers) approved by user decision 2026-12-03; implemented in run 8.
