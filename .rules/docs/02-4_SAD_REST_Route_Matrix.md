@@ -14,6 +14,9 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `DELETE` | `/iam/stores/{storeId}/roles/{roleId}` | person | `store.roles.manage`; last-owner guard |
 | `PUT` | `/iam/stores/{storeId}/roles/{roleId}/users/{userId}` | person | `store.roles.grant`; subset guard |
 | `DELETE` | `/iam/stores/{storeId}/roles/{roleId}/users/{userId}` | person | `store.roles.grant`; last-owner guard |
+| `GET` | `/iam/stores/{storeId}/api-keys` | person | `store.api_keys.manage` in the store; the caller's own publishable keys, redacted (E05-T03) |
+| `POST` | `/iam/stores/{storeId}/api-keys` | person | `store.api_keys.manage`, body `{title}`, header `X-Step-Up-Token` (`STORE_SETTINGS_CHANGE`, target `api-keys:<storeId>`; ASSUMPTION); creates a publishable key, never a secret one; credential returned once |
+| `DELETE` | `/iam/stores/{storeId}/api-keys/{keyId}` | person | the same permission and proof; `404` for a key that is not the caller's publishable key |
 | `GET` | `/system/iam/platform-roles` | person | `platform.roles.grant` (effective: active staff, MFA) |
 | `POST` | `/system/iam/platform-roles/{roleId}/assignments` | person | `platform.roles.grant` and a `PLATFORM_ROLE_CHANGE` proof in `X-Step-Up-Token` (refused until E04-T05) |
 | `DELETE` | `/system/iam/platform-roles/{roleId}/assignments/{userId}` | person | the same |

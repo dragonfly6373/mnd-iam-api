@@ -78,6 +78,7 @@ public class RestApiSecurityConfiguration {
         .requestMatchers(HttpMethod.GET, "/iam/me").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/invites").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers("/iam/stores/*/api-keys", "/iam/stores/*/api-keys/**").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/system/iam/platform-roles", "/system/iam/platform-roles/**")
             .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/mfa/enrollment", "/auth/mfa/enrollment/confirmation",
