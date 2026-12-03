@@ -19,3 +19,6 @@
 - **Verified (scratch `app_test`, PostgreSQL 16) after all run-7 changes:** architecture 7, common 35, health 6, authentication 43, identity 14, mfa 52, apikey 19, sso 206, rbac 72, all 0 failures; `migration` 10 SKIPPED: host-only (`BaselineSchemaPostgresTest` needs Docker). `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only.
 - **Verified (host):** PASSED on host `./run.sh verify` at `c58e695` (orchestrator, 2026-12-03): 470 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18 and V014).
 - **Deferred:** load test stays host-only. F1 (forward headers) approved by user decision 2026-12-03; implemented in run 8.
+
+### 2026-12-03 (Session 2, autopilot run 8) — F1 implemented (user decision 2026-12-03)
+- **Done:** `common.config.proxy.TrustedProxyForwardedHeaderFilter` + `TrustedProxyConfiguration`; `server.forward-headers-strategy=framework`, `iam.proxy.trusted-addresses` (`IAM_TRUSTED_PROXIES`, empty default, loopback with dev). Tests: filter unit tests 7; `ProxyTrust{Untrusted,Trusted}PostgresTest` (spoofed header ignored / honoured, over HTTP). Verified: test-fast 204/0, authentication 43/0 and the two new tests plus ApplicationPostgresTest on scratch PostgreSQL 16; host verify pending (orchestrator).
