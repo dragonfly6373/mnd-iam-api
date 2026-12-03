@@ -89,3 +89,4 @@ Record each decision that resolves a conflict between normative documents here, 
 - **2026-12-03 (autopilot run 6):** E06-T02 (`UNAUTHORIZED`/`FORBIDDEN` codes for 401/403) done and approved; clients told in `/contracts/iam-requests/IAM-REQ-2026-12-03-error-codes-401-403.md`.
 - **2026-12-03 (autopilot run 7):** run 6 host evidence recorded (verify at `659c23e`: 462/0/0/0). User decisions A (API keys stored as digest), B (TOTP does not trust a device), C (device trust needs an explicit, unticked-by-default choice) recorded: [ADR-005](../adr/005-trusted-device-needs-explicit-choice.md), E04-T04 changed accordingly.
 - **2026-12-03 (autopilot run 7):** E06-T03 (PostgreSQL rate limits, `V014`) done and approved.
+- **2026-12-03 (autopilot run 7):** E06-T04 (compose file, 3 s DB connection timeout, test pool sizing; `docker compose up` is host-only) and E06-T05 security review written (finding F1 needs a user decision); its load test is DEFERRED.

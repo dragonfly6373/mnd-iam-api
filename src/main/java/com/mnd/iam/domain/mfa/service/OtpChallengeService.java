@@ -107,7 +107,12 @@ class OtpChallengeService implements OtpChallengeContract {
   }
 
   /** What the first transaction leaves for the delivery step. */
-  private record Prepared(String challengeId, String outboxId, String code, OffsetDateTime expiresAt) {}
+  private record Prepared(String challengeId, String outboxId, String code, OffsetDateTime expiresAt) {
+    @Override
+    public String toString() {
+      return "Prepared[challengeId=" + challengeId + ", code=[REDACTED]]";
+    }
+  }
 
   @Override
   public IssuedOtpChallenge issue(String authIdentityId, OtpPurpose purpose, String phoneE164,

@@ -207,6 +207,11 @@ class ApiKeyService implements ApiKeyContract {
   /** A credential split into type, key id, and secret; null when it does not have the shape. */
   record Parsed(ApiKeyType type, String id, String secret) {
 
+    @Override
+    public String toString() {
+      return "Parsed[type=" + type + ", id=" + id + ", secret=[REDACTED]]";
+    }
+
     static Parsed of(String credential) {
       if (credential == null || credential.length() > 512) {
         return null;
