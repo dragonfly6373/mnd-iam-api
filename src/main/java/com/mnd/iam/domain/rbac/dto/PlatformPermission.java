@@ -81,7 +81,13 @@ public enum PlatformPermission {
    * IAM only (user decision 2026-12-03, Q18, E04-T06): administrative reset of another person's MFA when
    * self-service is unavailable. Every reset is audited and needs a step-up proof. {@code platform-admin} holds it.
    */
-  PLATFORM_IAM_MFA_RESET("platform.iam.mfa.reset");
+  PLATFORM_IAM_MFA_RESET("platform.iam.mfa.reset"),
+  /**
+   * IAM only (user decision 2026-12-03, Q20; the name is an ASSUMPTION, needs user confirmation): provision service,
+   * POS, and Mini App client credentials and rotate their secrets through the restricted platform route. Each call also
+   * needs a step-up proof. {@code platform-admin} holds it.
+   */
+  PLATFORM_IAM_CLIENTS_MANAGE("platform.iam.clients.manage");
 
   private final String code;
 

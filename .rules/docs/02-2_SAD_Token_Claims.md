@@ -39,7 +39,7 @@ No email, name, phone, role id, role name, or provider subject is in the token. 
 
 ## 5. Size budget
 
-An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenClaimsServiceTest.theLargestPossibleTokenStaysUnderTheByteBudget` signs a token for the largest possible user (all 28 store codes and all 17 platform codes, four account holder ids, the active store only) and fails when the catalog grows past the budget. Plan R2.
+An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenClaimsServiceTest.theLargestPossibleTokenStaysUnderTheByteBudget` signs a token for the largest possible user (all 28 store codes and all 18 platform codes, four account holder ids, the active store only) and fails when the catalog grows past the budget. Plan R2.
 
 ## 6. Not in version 1
 

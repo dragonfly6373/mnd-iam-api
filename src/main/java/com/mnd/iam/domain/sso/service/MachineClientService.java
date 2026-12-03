@@ -105,7 +105,8 @@ class MachineClientService implements MachineClientContract {
     log.debug("sso.machineClient.rotate.start clientId={}", LogSafe.id(clientId));
     RegisteredClient existing = clientId == null ? null : clients.findByClientId(clientId);
     String kind = existing == null ? null : existing.getClientSettings().getSetting(KIND_SETTING);
-    if (kind == null) {
+    if (kind == null || KIND_MINI_APP.equals(kind)) {
+      // A Mini App client is public: it has no secret to rotate.
       log.info("sso.machineClient.rejected status=404 reason=notAMachineClient");
       throw new ResourceNotFoundException("Machine client was not found");
     }

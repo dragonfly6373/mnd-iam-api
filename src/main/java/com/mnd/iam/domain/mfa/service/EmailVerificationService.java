@@ -28,6 +28,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -67,12 +68,14 @@ class EmailVerificationService implements EmailVerificationContract {
   private final Clock clock;
 
   @Autowired
-  EmailVerificationService(EmailVerificationRepository verifications, List<EmailDelivery> deliveries,
+  EmailVerificationService(EmailVerificationRepository verifications, ObjectProvider<EmailDelivery> deliveries,
       PlatformTransactionManager transactionManager, JsonMapper json,
       @Value("${iam.verification.code.hmac-secret:}") String hmacSecret,
       @Value("${iam.verification.email.code-ttl:PT10M}") Duration codeTtl,
       @Value("${iam.verification.email.resend-interval:PT1M}") Duration resendInterval) {
-    this(verifications, deliveries, transactionManager, json, hmacSecret, codeTtl, resendInterval, Clock.systemUTC());
+    this(verifications, deliveries.orderedStream().sorted(
+            java.util.Comparator.comparing(delivery -> "smtp".equals(delivery.adapter()) ? 0 : 1)).toList(),
+        transactionManager, json, hmacSecret, codeTtl, resendInterval, Clock.systemUTC());
   }
 
   EmailVerificationService(EmailVerificationRepository verifications, List<EmailDelivery> deliveries,

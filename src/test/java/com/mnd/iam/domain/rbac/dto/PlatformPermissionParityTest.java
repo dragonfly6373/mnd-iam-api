@@ -11,14 +11,14 @@ import org.junit.jupiter.api.Test;
 class PlatformPermissionParityTest {
 
   /** Codes IAM has by user decision 2026-12-03 (Q21, Q18) that the store-api snapshot may not carry yet. */
-  static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset");
+  static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset", "platform.iam.clients.manage");
 
   @Test
   void codesEqualTheSourceCatalogInOrderPlusTheIamAdditions() throws IOException {
     List<String> fixture = StorePermissionParityTest.fixtureLines("/rbac/platform-permissions.txt");
     List<String> expected = new java.util.ArrayList<>(fixture);
     IAM_ADDITIONS.stream().filter(code -> !fixture.contains(code)).forEach(expected::add);
-    assertThat(expected).hasSize(17);
+    assertThat(expected).hasSize(18);
     assertThat(Arrays.stream(PlatformPermission.values()).map(PlatformPermission::code).toList())
         .containsExactlyElementsOf(expected);
   }

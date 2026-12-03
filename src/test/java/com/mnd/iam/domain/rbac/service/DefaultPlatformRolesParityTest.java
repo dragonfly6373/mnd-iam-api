@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /** E02-T02: the default platform roles equal store-api's {@code DefaultPlatformRoles} (see the fixture header). */
 class DefaultPlatformRolesParityTest {
 
-  private static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset");
+  private static final List<String> IAM_ADDITIONS = List.of("platform.workflows.operate", "platform.iam.mfa.reset", "platform.iam.clients.manage");
 
   private final DefaultPlatformRoles defaults = new DefaultPlatformRoles();
 
