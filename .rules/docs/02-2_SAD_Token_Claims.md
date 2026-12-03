@@ -42,7 +42,7 @@ An access token is at most **4096 bytes** encoded (RS256, 2048-bit key). `TokenC
 
 ## 6. Not in version 1
 
-- **Account holder id** (input §4.2): needs the provider subject, which the session principal deliberately does not keep. Omitted until a consumer needs it (confirmed by user decision 2026-12-03); adding it later does not change the version.
+- **Account holder id** (input §4.2): **decided: added as the additive claim `account_holder` (user decision 2026-12-03, Q23 = A; contract in §9, built in run 12).** The version does not change and no existing claim changes. (Earlier text: omitted until a consumer needs it; store-api's customer and fulfillment authorization is that consumer.)
 - Step-up and trusted-device state (E04), API-key principals (E05), machine-client claims such as a POS store binding (E03-T06).
 - `GET /iam/me` (E03-T08, with the route).
 

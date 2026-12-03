@@ -90,7 +90,7 @@ Each epic brief holds the task details: [01](../tasks/01-identity-core.md), [02]
 - **Phase 2: Authorization server** (E03)
   - [ ] E03-T01 foundation · E03-T02 signing keys and JWKS · E03-T03 primary sign-in · E03-T04 PKCE clients and refresh rotation · E03-T05 claims and UserInfo · E03-T06 machine clients · E03-T07 revocation and logout · E03-T08 REST-API security chain · E03-T09 static HTML login test client ([plan](static-login-test-plan.md))
 - **Phase 3: Strong authentication and keys** (E04, E05)
-  - [ ] E04-T01 TOTP · E04-T02 OTP engine (Zalo ZNS) · E04-T03 phone and email verification · E04-T04 new-device login · E04-T05 step-up proofs · E04-T06 MFA reset (needs a product decision)
+  - [ ] E04-T01 TOTP · E04-T02 OTP engine (Zalo ZNS) · E04-T03 phone and email verification (email: `spring-boot-starter-mail` approved, user decision 2026-12-03, Q19) · E04-T04 new-device login · E04-T05 step-up proofs · E04-T06 MFA reset (user decision 2026-12-03, Q18: phone-OTP self-service plus admin fallback `platform.iam.mfa.reset`)
   - [ ] E05-T01 API-key issuance · E05-T02 API-key validation for downstream · E05-T03 publishable-key management
 - **Continuous: Operations** (E06)
   - [ ] E06-T01 configuration and secrets · E06-T02 error model · E06-T03 rate limits · E06-T04 container and compose · E06-T05 security review and load test

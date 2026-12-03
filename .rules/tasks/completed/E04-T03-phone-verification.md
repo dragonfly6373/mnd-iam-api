@@ -7,7 +7,7 @@
 - **Canonical References:** [IAM SAD §9.1](../../reference/mnd-store-api/docs/02-1_SAD_IAM_Management.md), [route matrix](../../docs/02-4_SAD_REST_Route_Matrix.md)
 - **Local Specs & ADRs:** [ADR-001](../../adr/001-stack-and-extraction-model.md); store-api ADR-029 (reference)
 - **Prerequisites:** E04-T02 (approved), E04-T05 (approved), E03-T07 (approved)
-- **Status:** approved (autopilot, run 5). Phone part only; the email part is blocked (below).
+- **Status:** approved (autopilot, run 5). Phone part only; the email part is UNBLOCKED by user decision 2026-12-03 (Q19, [ADR-007](../../adr/007-mail-dependency.md)) and is built in run 12 (see the ledger).
 
 ## Objective
 Account-phone and contact-phone verification on the OTP engine, with the store-api contract `PhoneVerificationContract` (`request`, `complete`, `findVerified`), routes for a person and a machine lookup for store-api's customer addresses. **Excluded:** email verification by SMTP (needs a mail library that no approved ADR lists; ADR-001 allows only listed libraries): **blocked, needs a new ADR** (mail library, or a delivery port with a host-only adapter) and the SAD §9 values (`IAM_SMTP_HOST`, `IAM_VERIFICATION_FROM`, `IAM_VERIFICATION_HMAC_SECRET`).

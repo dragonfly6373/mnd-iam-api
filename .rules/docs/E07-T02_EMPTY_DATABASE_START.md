@@ -31,3 +31,7 @@ store-api pushes each store's lifecycle to `PUT /system/store-directory/{storeId
 - [ ] store-api's service client obtains a token and `PUT /system/store-directory/{storeId}` answers `200` (then `STALE` for a replay).
 - [ ] A forged `X-Forwarded-For` from outside the proxy does not change the rate-limited address (F1).
 - [ ] Rollback: restore store-api's previous `IAM_OIDC_ISSUER_URI`/`IAM_OIDC_AUDIENCE` and the apps' `VITE_OIDC_ISSUER`/`VITE_OIDC_CLIENT_ID` (E07-T03); IAM data created meanwhile is discarded with the non-production database.
+
+## Ordering of the owner field (user decision 2026-12-03, Q22; supersedes the run 11 conflict note)
+
+Until the IAM sign-in cutover is active (E07-T03 done), store-api OMITS `ownerIdentityId` from `PUT /system/store-directory/{storeId}`: stores register without an owner, and owners get `STORE_OWNER` through the role routes or an invitation once they have signed in to IAM. After the switch, store-api's identities are IAM `sub`s and it sends the owner. IAM keeps the optional field as built; a push with an unknown owner still answers `404` and registers nothing, which after the switch means "the owner has not signed in yet".

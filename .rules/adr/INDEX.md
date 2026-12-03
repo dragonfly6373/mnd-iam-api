@@ -4,9 +4,9 @@
 
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
-**Total ADRs:** 5
-**Last Updated:** 2026-12-03 (ADR-006 added)
-**Next number:** 006
+**Total ADRs:** 7
+**Last Updated:** 2026-12-03 (ADR-007 added)
+**Next number:** 008
 
 ---
 
@@ -107,6 +107,17 @@ Lists which module provides and which consumes each cross-module contract.
 | `StoreRoleContract` | `rbac` | `rbac` API `/iam/stores/{storeId}/roles/**` (after E03-T08) | E02-T01 |
 
 ---
+
+### ADR 007: spring-boot-starter-mail for Transactional Email (APPROVED)
+**File:** [007-mail-dependency.md](./007-mail-dependency.md)
+
+**Scope:** `mfa` email verification (E04-T03), account notifications
+
+**Key Decisions:**
+1. `spring-boot-starter-mail` approved (user decision 2026-12-03, Q19); no other mail library.
+2. No password credentials are introduced; SMTP settings by environment variable names only; delivery behind a port with a dev sink.
+
+**Status:** approved 2026-12-03; implemented by E04-T03 email part (run 12).
 
 ## ADR Template
 
