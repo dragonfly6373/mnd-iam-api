@@ -37,6 +37,19 @@ class UpstreamProviderGuardTest {
   }
 
   @Test
+  void aConfidentialUpstreamWithoutASecretIsRefusedWithProdAndNamesOnlyTheProperty() {
+    ClientRegistration noSecret = ClientRegistration.withRegistrationId("corp")
+        .clientId("c").authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+        .redirectUri("https://iam.example.com/login/oauth2/code/corp")
+        .authorizationUri("https://idp.example.com/authorize").tokenUri("https://idp.example.com/token")
+        .jwkSetUri("https://idp.example.com/jwks").scope("openid").build();
+
+    assertThatThrownBy(() -> UpstreamProviderGuard.verify(List.of(noSecret), true))
+        .hasMessageContaining("spring.security.oauth2.client.registration.corp.client-secret");
+    assertThatCode(() -> UpstreamProviderGuard.verify(List.of(noSecret), false)).doesNotThrowAnyException();
+  }
+
+  @Test
   void anythingPassesOutsideProd() {
     assertThatCode(() -> UpstreamProviderGuard.verify(
         List.of(registration("mock", "http://localhost:8082")), false)).doesNotThrowAnyException();

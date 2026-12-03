@@ -64,6 +64,11 @@ public class UpstreamProviderGuard implements SmartInitializingSingleton {
       if ("mock".equalsIgnoreCase(registration.getRegistrationId())) {
         problems.add("upstream provider '" + id + "' is a development provider and is refused with the prod profile");
       }
+      // E06-T01: Spring turns a missing secret into a "none" client, which the upstream refuses at the first sign-in.
+      if (registration.getClientSecret() == null || registration.getClientSecret().isBlank()) {
+        problems.add("upstream provider '" + id + "' has no client-secret (spring.security.oauth2.client.registration."
+            + registration.getRegistrationId() + ".client-secret)");
+      }
       ClientRegistration.ProviderDetails details = registration.getProviderDetails();
       String[] uris = {details.getIssuerUri(), details.getAuthorizationUri(), details.getTokenUri(),
           details.getJwkSetUri(), details.getUserInfoEndpoint().getUri()};
