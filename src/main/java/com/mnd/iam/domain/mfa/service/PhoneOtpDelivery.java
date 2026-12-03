@@ -7,7 +7,7 @@ package com.mnd.iam.domain.mfa.service;
  */
 public interface PhoneOtpDelivery {
 
-  /** Value stored in {@code auth_otp_challenge.channel}; constrained by V003 to {@code ZALO_ZNS} until E01-T04. */
+  /** Value stored in {@code auth_otp_challenge.channel}; constrained to {@code ZALO_ZNS} or {@code LOCAL_MAIL} (V015, E01-T04). */
   String channel();
 
   /** A short stable name of the adapter, kept in the outbox ({@code dev_sink}, {@code zalo_zns}). */

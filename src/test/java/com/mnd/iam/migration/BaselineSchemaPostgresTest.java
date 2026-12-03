@@ -159,6 +159,16 @@ class BaselineSchemaPostgresTest {
   }
 
   @Test
+  void otpChannelAcceptsTheTwoStoreApiValuesOnly() throws Exception {
+    String identity = authIdentity();
+    String sql = "INSERT INTO auth_otp_challenge (id, auth_identity_id, purpose, phone_e164, code_hash, expires_at, channel) "
+        + "VALUES (?, ?, 'STEP_UP', '+84901234567', 'h', now() + interval '5 minutes', ?)";
+    exec(sql, unique(), identity, "ZALO_ZNS");
+    exec(sql, unique(), identity, "LOCAL_MAIL"); // V015 (store-api V062)
+    assertViolation("23514", sql, unique(), identity, "SMS");
+  }
+
+  @Test
   void deletingAnAuthIdentityCascadesToItsCredentials() throws Exception {
     String identity = authIdentity();
     exec("INSERT INTO provider_identity (id, entity_id, provider, auth_identity_id) VALUES (?, ?, 'google', ?)", unique(), unique(), identity);
