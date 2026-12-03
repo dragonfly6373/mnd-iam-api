@@ -32,3 +32,6 @@ The `apikey` domain on V001 `api_key` (no migration): `ApiKeyContract` (`create`
 ### 2026-12-03 (Session 2, autopilot run 6) — test-vector intake
 - **CORRECTION:** ASSUMPTION (1) and the `redacted` part of (2) above were WRONG. store-api's answer (`IAM-REQ-2026-12-03-api-key-test-vector.ANSWER`): `salt` and `token` are URL-safe Base64 without padding (we wrote standard Base64), `redacted` is `<pk|sk>_<first 8 of id>_********`, and a credential is split at its first two underscores only. `ApiKeyService` fixed; new `apikey.service.ApiKeyDigestParityTest` pins both vectors. The ASSUMPTION marker for (1) is removed; the key-id and other assumptions stand.
 - **Verified:** `./run.sh test-fast apikey`; `./run.sh test apikey` on scratch `app_test` (PostgreSQL 16): 15/0/0. Rows created before this fix (none outside tests) would not authenticate.
+
+- **Host verify:** PASSED on host `./run.sh verify` at 659c23e (orchestrator, 2026-12-03): 462 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).
+- **Confirmed by user decision 2026-12-03:** API keys are stored only as a SHA-256 digest (the store-api recipe); the plaintext key is returned once, at creation, and never again.

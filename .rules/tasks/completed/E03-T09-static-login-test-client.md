@@ -66,3 +66,5 @@ Deliver `tools/login-test/index.html` and its `README.md`: a dependency-free sta
 - **DEFERRED (host-only):** the plan §6 manual checklist in a real browser against the mock container (needs Docker for `mock-oauth2-server` and a browser). The page was written against the discovery and token contracts but has not been run; the first manual run may find page bugs.
 - **Decisions (ASSUMPTION, needs user confirmation):** the page's CSP `connect-src` is fixed to `localhost:8081`/`127.0.0.1:8081`; dev profile turns self-registration on so a mock sign-in works; the client's TTLs (access 10 min, refresh 8 h) and registered `post_logout_redirect_uri`s are my choice.
 - **Next:** E06-T01.
+
+- **Host verify:** PASSED on host `./run.sh verify` at 659c23e (orchestrator, 2026-12-03): 462 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).

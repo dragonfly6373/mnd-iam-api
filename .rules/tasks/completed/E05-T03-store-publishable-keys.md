@@ -28,3 +28,5 @@ A person holding `store.api_keys.manage` in a store creates, lists, and revokes 
   4. Permission check precedes the proof check (`403` either way); the proof is consumed in the transaction of the change.
 - **Verified:** commands above (scratch `app_test`). `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only.
 - **Next:** E03-T09.
+
+- **Host verify:** PASSED on host `./run.sh verify` at 659c23e (orchestrator, 2026-12-03): 462 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).

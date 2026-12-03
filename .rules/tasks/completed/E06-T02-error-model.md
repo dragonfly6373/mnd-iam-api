@@ -21,3 +21,5 @@
 - **Verified (scratch `app_test`, PostgreSQL 16):** common 29/0 (fast); sso 206/0, apikey 19/0, rbac 72/0, mfa 51/0, authentication 43/0, identity 14/0, health 5/0, architecture 7/0. `./run.sh verify` (PostgreSQL 18): SKIPPED: host-only.
 - **Decisions (ASSUMPTION, needs user confirmation):** the names `UNAUTHORIZED`/`FORBIDDEN` and that they replace `VALIDATION_ERROR` on 401/403. This departs from store-api's wire shape on purpose (the roadmap task says so); any client still parsing `VALIDATION_ERROR` for 401/403 must change before cutover (proposal sent).
 - **Next:** E06-T03.
+
+- **Host verify:** PASSED on host `./run.sh verify` at 659c23e (orchestrator, 2026-12-03): 462 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).
