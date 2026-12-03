@@ -75,7 +75,9 @@ public class AuthorizationServerConfiguration {
       TokenRevocationContract revocation, MfaStatusContract mfa, TrustedDeviceContract devices) {
     RequestMatcher disabled = disabledEndpoints(settings);
     http.oauth2AuthorizationServer(server -> {
-      http.securityMatcher(new AndRequestMatcher(server.getEndpointsMatcher(), new NegatedRequestMatcher(disabled)));
+      // A browser preflight (OPTIONS) for a CORS path must reach this chain's CORS filter, not the last chain's 401.
+      http.securityMatcher(new AndRequestMatcher(new OrRequestMatcher(server.getEndpointsMatcher(), preflights()),
+          new NegatedRequestMatcher(disabled)));
       server.tokenEndpoint(token -> token.errorResponseHandler(new TokenErrorResponseHandler()));
       // A public client may use its refresh token without a secret (E03-T04).
       server.clientAuthentication(client -> client
@@ -101,6 +103,13 @@ public class AuthorizationServerConfiguration {
         .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"), htmlOnly())
         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), AnyRequestMatcher.INSTANCE));
     return http.build();
+  }
+
+  /** {@code OPTIONS} on the paths that serve browser origins ({@link BrowserOriginConfiguration#PATHS}). */
+  static RequestMatcher preflights() {
+    PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+    return new OrRequestMatcher(BrowserOriginConfiguration.PATHS.stream()
+        .map(path -> (RequestMatcher) paths.matcher(org.springframework.http.HttpMethod.OPTIONS, path)).toList());
   }
 
   /** Only a request that explicitly accepts HTML is a browser; no Accept header, or a wildcard one, is not. */

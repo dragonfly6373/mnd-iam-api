@@ -3,7 +3,7 @@
 **Status:** APPROVED (2026-11-20)
 **Date:** 2026-11-20
 **Scope:** development and test tooling only: the upstream sign-in used by the static login test client and by the federated sign-in tests
-**Inputs:** [static login test plan](../plans/static-login-test-plan.md) decision TL3 (answered B, "do as recommendation", 2026-11-20); [E03-T09 brief](../tasks/backlog/E03-T09-static-login-test-client.md)
+**Inputs:** [static login test plan](../plans/static-login-test-plan.md) decision TL3 (answered B, "do as recommendation", 2026-11-20); [E03-T09 brief](../tasks/completed/E03-T09-static-login-test-client.md)
 **Related ADRs:** [ADR-001](001-stack-and-extraction-model.md) D10 (Testcontainers), D18 (federated sign-in only, OD10-C)
 **Related tasks:** E03-T03 (primary sign-in), E03-T09 (static login test client), E06-T04 (compose)
 

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mnd-iam-api login test (development only)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No third-party request is possible: scripts are this page's inline code, connections only go to the issuer below.
+     If you change the issuer, change connect-src and form-action to match. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src http://localhost:8081 http://127.0.0.1:8081; base-uri 'none'; form-action 'none'">
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 62rem; padding: 0 1rem; }
+  .banner { background: #b00020; color: #fff; padding: .5rem 1rem; font-weight: 600; }
+  fieldset { margin: 1rem 0; } label { display: inline-block; min-width: 7rem; }
+  input[type=text] { width: 22rem; } button { margin: .15rem .25rem .15rem 0; }
+  pre { background: #f4f4f4; padding: .5rem; overflow: auto; max-height: 18rem; }
+  #log div { border-bottom: 1px solid #ddd; padding: .15rem 0; } .err { color: #b00020; } .ok { color: #0a6b2d; }
+</style>
+</head>
+<body>
+<div class="banner">DEVELOPMENT TOOL: never point this at a production issuer. Tokens stay in memory only.</div>
+<h1>mnd-iam-api login test</h1>
+
+<fieldset><legend>Settings</legend>
+  <div><label for="issuer">Issuer URL</label><input id="issuer" type="text" value="http://localhost:8081"></div>
+  <div><label for="clientId">client_id</label><input id="clientId" type="text" value="login-test"></div>
+  <div><label for="scope">Scopes</label><input id="scope" type="text" value="openid profile email"></div>
+  <div><label>Redirect URI</label><code id="redirect"></code></div>
+</fieldset>
+
+<div>
+  <button id="discover">1. Discovery</button>
+  <button id="signin">2. Sign in</button>
+  <button id="userinfo" disabled>UserInfo</button>
+  <button id="refresh" disabled>Refresh</button>
+  <button id="reuse" disabled>Reuse the old refresh token</button>
+  <button id="revoke" disabled>Revoke refresh token</button>
+  <button id="signout" disabled>Sign out</button>
+</div>
+
+<h2>Log</h2><div id="log"></div>
+<h2>Tokens</h2>
+<div>expires in: <span id="countdown">-</span> s &nbsp; <label><input id="reveal" type="checkbox"> show raw values</label></div>
+<h3>ID token</h3><pre id="idToken">-</pre>
+<h3>Access token</h3><pre id="accessToken">-</pre>
+<h3>Refresh token</h3><pre id="refreshToken">-</pre>
+<h3>UserInfo</h3><pre id="userinfoOut">-</pre>
+
+<script>
+'use strict';
+// Only state, nonce and the code verifier are written to sessionStorage (they must survive the redirect); the
+// callback clears them. Tokens live in these variables only. localStorage is never used.
+const $ = (id) => document.getElementById(id);
+const redirectUri = location.origin + location.pathname;
+$('redirect').textContent = redirectUri;
+let meta = null, tokens = null, oldRefresh = null, expiresAt = 0;
+
+function log(text, cls) {
+  const line = document.createElement('div');
+  line.textContent = new Date().toISOString().slice(11, 19) + '  ' + text;
+  if (cls) line.className = cls;
+  $('log').prepend(line);
+}
+const issuer = () => $('issuer').value.replace(/\/+$/, '');
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const random = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+async function sha256(text) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); }
+function decode(jwt) {
+  const [h, p] = jwt.split('.');
+  const json = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+  return { header: json(h), payload: json(p) };
+}
+function form(params) { return new URLSearchParams(params).toString(); }
+
+async function discover() {
+  const response = await fetch(issuer() + '/.well-known/openid-configuration');
+  if (!response.ok) throw new Error('Discovery failed: HTTP ' + response.status);
+  meta = await response.json();
+  log('Discovery ok: authorize=' + meta.authorization_endpoint + ' token=' + meta.token_endpoint + ' end_session=' + meta.end_session_endpoint, 'ok');
+  return meta;
+}
+
+async function signIn() {
+  if (!meta) await discover();
+  const state = random(), nonce = random(), verifier = random(48);
+  sessionStorage.setItem('state', state); sessionStorage.setItem('nonce', nonce); sessionStorage.setItem('verifier', verifier);
+  sessionStorage.setItem('issuer', issuer()); sessionStorage.setItem('clientId', $('clientId').value);
+  const challenge = b64url(await sha256(verifier));
+  location.assign(meta.authorization_endpoint + '?' + form({
+    response_type: 'code', client_id: $('clientId').value, redirect_uri: redirectUri, scope: $('scope').value,
+    state, nonce, code_challenge: challenge, code_challenge_method: 'S256' }));
+}
+
+async function tokenRequest(params) {
+  const response = await fetch(meta.token_endpoint, { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form(params) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('Token endpoint: HTTP ' + response.status + ' ' + (body.error || '') + ' ' + (body.error_description || ''));
+  return body;
+}
+
+async function callback() {
+  const query = new URLSearchParams(location.search);
+  if (!query.has('code') && !query.has('error')) return;
+  const state = sessionStorage.getItem('state'), nonce = sessionStorage.getItem('nonce'), verifier = sessionStorage.getItem('verifier');
+  const savedIssuer = sessionStorage.getItem('issuer'), savedClient = sessionStorage.getItem('clientId');
+  ['state', 'nonce', 'verifier', 'issuer', 'clientId'].forEach((k) => sessionStorage.removeItem(k));
+  const code = query.get('code'), returnedState = query.get('state'), error = query.get('error');
+  history.replaceState(null, '', redirectUri);   // the code and state leave the URL
+  if (savedIssuer) $('issuer').value = savedIssuer;
+  if (savedClient) $('clientId').value = savedClient;
+  if (error) { log('Authorization error: ' + error + ' ' + (query.get('error_description') || ''), 'err'); return; }
+  if (!state || returnedState !== state) { log('REJECTED: the returned state does not match', 'err'); return; }
+  try {
+    await discover();
+    const body = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirectUri,
+      client_id: $('clientId').value, code_verifier: verifier });
+    if (body.id_token && decode(body.id_token).payload.nonce !== nonce) { log('REJECTED: nonce mismatch in the ID token', 'err'); return; }
+    setTokens(body);
+    log('Signed in', 'ok');
+  } catch (e) { log(e.message, 'err'); }
+}
+
+function setTokens(body) {
+  tokens = body; expiresAt = Date.now() + (body.expires_in || 0) * 1000; render();
+  ['userinfo', 'refresh', 'revoke', 'signout'].forEach((id) => { $(id).disabled = false; });
+}
+function render() {
+  const raw = $('reveal').checked;
+  const show = (jwt) => { if (!jwt) return '-'; try { const d = decode(jwt); return JSON.stringify(d, null, 2) + (raw ? '\n\n' + jwt : ''); } catch { return '(opaque)'; } };
+  $('idToken').textContent = tokens ? show(tokens.id_token) : '-';
+  $('accessToken').textContent = tokens ? show(tokens.access_token) : '-';
+  $('refreshToken').textContent = tokens && tokens.refresh_token ? (raw ? tokens.refresh_token : '(hidden; tick "show raw values")') : '-';
+}
+setInterval(() => { $('countdown').textContent = tokens ? Math.max(0, Math.round((expiresAt - Date.now()) / 1000)) : '-'; }, 1000);
+$('reveal').addEventListener('change', render);
+
+async function run(action) { try { await action(); } catch (e) { log(e.message, 'err'); } }
+$('discover').onclick = () => run(discover);
+$('signin').onclick = () => run(signIn);
+$('userinfo').onclick = () => run(async () => {
+  const response = await fetch(meta.userinfo_endpoint, { headers: { Authorization: 'Bearer ' + tokens.access_token } });
+  $('userinfoOut').textContent = response.ok ? JSON.stringify(await response.json(), null, 2) : 'HTTP ' + response.status;
+  log('UserInfo: HTTP ' + response.status, response.ok ? 'ok' : 'err');
+});
+$('refresh').onclick = () => run(async () => {
+  oldRefresh = tokens.refresh_token;
+  const body = await tokenRequest({ grant_type: 'refresh_token', refresh_token: oldRefresh, client_id: $('clientId').value });
+  setTokens(body);
+  log('Refreshed. The refresh token ' + (body.refresh_token !== oldRefresh ? 'CHANGED (rotation works)' : 'did NOT change'), body.refresh_token !== oldRefresh ? 'ok' : 'err');
+  $('reuse').disabled = false;
+});
+$('reuse').onclick = () => run(async () => {
+  try {
+    await tokenRequest({ grant_type: 'refresh_token', refresh_token: oldRefresh, client_id: $('clientId').value });
+    log('UNEXPECTED: the old refresh token was accepted', 'err');
+  } catch (e) { log('The server rejected the old refresh token, as it must (the whole grant is revoked now): ' + e.message, 'ok'); }
+});
+$('revoke').onclick = () => run(async () => {
+  const response = await fetch(meta.revocation_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form({ token: tokens.refresh_token, token_type_hint: 'refresh_token', client_id: $('clientId').value }) });
+  log('Revoke: HTTP ' + response.status, response.ok ? 'ok' : 'err');
+});
+$('signout').onclick = () => run(async () => {
+  const idToken = tokens.id_token;
+  tokens = null; render();
+  location.assign(meta.end_session_endpoint + '?' + form({ id_token_hint: idToken, client_id: $('clientId').value, post_logout_redirect_uri: redirectUri }));
+});
+
+callback();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
 ## 1. Scope & References
 
 - **Owner:** not assigned and Claude Code
-- **Parent Roadmap/Epic:** [Epic Implementation Index](../tasks/README.md); [03 SSO Authorization Server](../tasks/03-sso-authorization-server.md), task E03-T09 ([brief](../tasks/backlog/E03-T09-static-login-test-client.md))
+- **Parent Roadmap/Epic:** [Epic Implementation Index](../tasks/README.md); [03 SSO Authorization Server](../tasks/03-sso-authorization-server.md), task E03-T09 ([brief](../tasks/completed/E03-T09-static-login-test-client.md))
 - **Objective:** a single static HTML page, with no build step and no third-party script, that acts as a public OAuth2/OIDC client of `mnd-iam-api`. With it a developer can sign in through the authorization-code flow with PKCE, see the ID and access token claims, call UserInfo, refresh (and see rotation), revoke, and sign out. It is the manual smoke test of milestone M1 and a working reference for client teams.
 - **Boundaries:**
   - A **development and test tool only**. It is not packaged into the service jar, and it is never registered as a client in production.
