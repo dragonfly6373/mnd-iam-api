@@ -27,3 +27,6 @@ Sign a Zalo Mini App user in by RFC 8693 token exchange at `POST /oauth2/token`:
 - **Verified (scratch `app_test`, PostgreSQL 16):** `GraphZaloAdapterTest` 8/0/0, `ZaloTokenExchangePostgresTest` 7/0/0 (incl. location route, E03-T11); `ClientPolicyTest` in test-fast sso 102/0/0.
 - **Decisions:** ADR-006 D6 (TOTP identities refused) and D8 (phone token not in this slice) are design details of this run: ASSUMPTION (needs user confirmation).
 - **Next:** E03-T11 (same run), E04-T07 (blocked on D8, see its note).
+
+### 2026-12-03 (autopilot run 9) — host evidence
+- **Verified (host):** PASSED on host `./run.sh verify` at `91b7bfc` (orchestrator, 2026-12-03): 495 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18 and the two proxy HTTP tests).

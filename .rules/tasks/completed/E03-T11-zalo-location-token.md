@@ -21,3 +21,6 @@
 ### 2026-12-03 (Session 1, autopilot run 8)
 - **Changes:** `authentication.api.ZaloLocationController`, `ZaloMiniAppLocationContract/Service`, `dto.ZaloLocation(Request)`, chain-3 matcher, scope constant `SCOPE_ZALO_LOCATION_RESOLVE`, route-matrix row.
 - **Next:** store-api calls the route from its localmarket code (a request for them: see the final report; no file written unless they ask).
+
+### 2026-12-03 (autopilot run 9) — host evidence
+- **Verified (host):** PASSED on host `./run.sh verify` at `91b7bfc` (orchestrator, 2026-12-03): 495 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18 and the two proxy HTTP tests).
