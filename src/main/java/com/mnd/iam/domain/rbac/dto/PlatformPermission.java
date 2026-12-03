@@ -87,7 +87,19 @@ public enum PlatformPermission {
    * POS, and Mini App client credentials and rotate their secrets through the restricted platform route. Each call also
    * needs a step-up proof. {@code platform-admin} holds it.
    */
-  PLATFORM_IAM_CLIENTS_MANAGE("platform.iam.clients.manage");
+  PLATFORM_IAM_CLIENTS_MANAGE("platform.iam.clients.manage"),
+  /**
+   * Catalog parity with store-api (IAM-REQ-2026-12-03-notification-search-read-permissions, store ADR-086 D2): read the
+   * staff notification delivery log. ASSUMPTION (needs user confirmation): the code name is a store-api assumption.
+   * Like every platform code it is effective only with an enabled MFA factor. {@code platform-admin} holds it.
+   */
+  PLATFORM_NOTIFICATIONS_READ("platform.notifications.read"),
+  /**
+   * Catalog parity with store-api (same request, store ADR-086 D2): read the search index status. ASSUMPTION (needs
+   * user confirmation): the code name is a store-api assumption. Effective only with an enabled MFA factor.
+   * {@code platform-admin} holds it.
+   */
+  PLATFORM_SEARCH_READ("platform.search.read");
 
   private final String code;
 
