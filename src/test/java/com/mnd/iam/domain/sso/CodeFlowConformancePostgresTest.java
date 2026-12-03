@@ -92,6 +92,7 @@ class CodeFlowConformancePostgresTest {
 
   @LocalServerPort int port;
   @Autowired RegisteredClientRepository clients;
+  @Autowired com.mnd.iam.domain.sso.service.BrowserClientContract browserClients;
   @Autowired IdentityResolutionContract identities;
   @Autowired JdbcTemplate jdbc;
   @Autowired JsonMapper json;
@@ -215,6 +216,35 @@ class CodeFlowConformancePostgresTest {
     logs.assertNotContains(first, second, (String) tokens.get("access_token"), VERIFIER);
   }
 
+
+  /** User decision 2026-12-04 (D1): a registered browser client (system-web) renews with a rotating refresh token. */
+  @Test
+  void aRegisteredBrowserClientRefreshesWithoutASecretRotatesAndReuseRevokesTheFamily() throws Exception {
+    String subject = "subject-" + UUID.randomUUID();
+    identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
+    String clientId = "system-" + UUID.randomUUID().toString().substring(0, 12);
+    browserClients.registerBrowserClient("test", clientId, "System web", java.util.List.of(REDIRECT),
+        java.util.List.of(), java.util.List.of("profile"));
+    HttpResponse<String> exchanged = token(exchange(clientId, authorizationCode(clientId, subject), VERIFIER));
+    assertThat(exchanged.statusCode()).as(exchanged.body()).isEqualTo(200);
+    String first = (String) body(exchanged).get("refresh_token");
+    assertThat(first).as("a refresh token without offline_access").isNotBlank();
+
+    HttpResponse<String> refreshed = token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=" + first);
+    assertThat(refreshed.statusCode()).as(refreshed.body()).isEqualTo(200);
+    String second = (String) body(refreshed).get("refresh_token");
+    assertThat(second).isNotBlank().isNotEqualTo(first);
+
+    HttpResponse<String> reuse = token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=" + first);
+    assertThat(reuse.statusCode()).isEqualTo(400);
+    assertThat(body(reuse)).containsEntry("error", "invalid_grant");
+    logs.assertLogged(Severity.WARNING, "com.mnd.iam.domain.sso.repository.DigestingAuthorizationService",
+        "sso.refresh_token.reuse_detected");
+    HttpResponse<String> afterRevocation = token("grant_type=refresh_token&client_id=" + clientId
+        + "&refresh_token=" + second);
+    assertThat(afterRevocation.statusCode()).isEqualTo(400);
+    logs.assertNotContains(first, second);
+  }
 
   @Test
   void replayingAnAuthorizationCodeFailsAndInvalidatesTheTokensIssuedFromIt() {

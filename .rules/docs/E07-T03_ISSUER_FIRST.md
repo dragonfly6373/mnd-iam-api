@@ -33,6 +33,7 @@ Order matters: the issuer must already answer before anything points at it.
 4. Leave the other apps on the old issuer until E07-T04.
 
 5. API gateway route (user decision 2026-12-03 (decision 25), Option A; the gateway configuration is host-side, with store E20-T02): route `/api/system/iam/**` to mnd-iam-api with a path rewrite to `/system/iam/**`. The admin app keeps one base URL (`/api`) and one token; no CORS entry for the admin origin. The platform-role, MFA-reset and client-provisioning screens (admin TASK-032, 035, 036) wait for this route.
+5a. API gateway step-up route (user decision 2026-12-04, D2, decided host step): route `/api/auth/step-up/**` to mnd-iam-api with a path rewrite to `/auth/step-up/**`, so the proofs accepted by `/system/iam/**` are minted by IAM (`/auth/step-up`, `/completion`, `/totp`). mnd-system-webapp keeps calling `/api/auth/step-up*` (no client change); store-api consumes proofs through IAM `POST /system/step-up/consume`, and its own proof table becomes unused. Owner: the cutover runbook with store E20-T02. Not decided: `/api/auth/mfa/**` to IAM (SR-02 option 3 stays OPEN with the user).
 6. Non-production issuer cutover is a host action (user decision 2026-12-03 (decision 26g)), validated with an IAM-issued staff token against permission-guarded store routes; keep this runbook in step with store E20-T02.
 
 ## 4. Acceptance (host-only)

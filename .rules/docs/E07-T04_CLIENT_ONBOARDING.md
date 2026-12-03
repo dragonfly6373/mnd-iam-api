@@ -27,6 +27,8 @@ The last three have no startup path or route: a secret must be shown once to the
 
 Fixed by the service: public client, PKCE `S256` required, no consent screen, access token 10 minutes, refresh token 8 hours and rotating (confirmed by user decision 2026-12-03 (E): these lifetimes; scopes `openid profile email`; the dev `login-test` client uses the same). Idempotent: an existing client id is left as it is; to change one, register a new id. A refused entry (policy) stops startup with `CRITICAL sso.startup.failed`. Every registration is `NOTICE audit.sso.browser_client`.
 
+**Silent renewal (user decision 2026-12-04, D1).** A browser client such as `system-web` renews with its rotating refresh token, held in memory by the SPA only (no `localStorage`/`sessionStorage`; an HTTP-only cookie would need a backend-for-frontend and its own ADR). The refresh token is issued without `offline_access`; the renewal request is `grant_type=refresh_token&client_id=...&refresh_token=...` with no secret. Every renewal returns a new refresh token and the old one stops working; presenting a rotated-out token revokes the whole authorization (`WARNING sso.refresh_token.reuse_detected`), so the SPA must keep exactly one token and serialize renewals. Rotation is enforced for every client by `ClientPolicy` (`reuseRefreshTokens=false`); proven by `BrowserClientPostgresTest` (settings) and `CodeFlowConformancePostgresTest` (behavior, also for a client registered through `BrowserClientContract`). No policy change.
+
 Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers call the token, revoke, JWKS, UserInfo, and discovery endpoints).
 
 ## 2. Per repository
