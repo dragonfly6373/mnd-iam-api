@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
  *       without fragment or wildcard: {@code https}; or a loopback IP literal over {@code http} (RFC
  *       8252 §7.3, native apps); or a private-use scheme with a dot (RFC 8252 §7.1); or, outside
  *       {@code prod}, {@code http://localhost}.
+ *   <li>Post-logout redirect URIs follow the same rules as redirect URIs.
  *   <li>PKCE is required for every authorization-code client (public clients always; confidential
  *       ones by this policy, OAuth 2.1).
  *   <li>A public client (no secret) cannot use {@code client_credentials}.
@@ -94,6 +95,9 @@ public final class ClientPolicy {
     } else if (!client.getRedirectUris().isEmpty()) {
       problems.add("only an authorization-code client has redirect URIs");
     }
+    // Where logout may send the browser back: the same exactness as a redirect URI (an open redirect otherwise).
+    client.getPostLogoutRedirectUris().forEach(uri -> redirectProblem(uri)
+        .map(problem -> problem.replace("redirect URI", "post-logout redirect URI")).ifPresent(problems::add));
     if (isPublic && grants.contains(AuthorizationGrantType.CLIENT_CREDENTIALS)) {
       problems.add("a public client cannot use client_credentials");
     }

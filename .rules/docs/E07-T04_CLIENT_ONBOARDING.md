@@ -1,0 +1,51 @@
+# E07-T04: Client Onboarding (configuration list per repository)
+
+**Status:** built by autopilot run 10 as far as it goes without a deployment. Nothing here was run against a real environment; the sign-in of each real app is host-only. Sibling repositories were not read: the names below come from `E07-T03_ISSUER_FIRST.md` (admin app, store-api) and from this repository's code; anything else is marked *unknown*.
+
+## 1. How a client gets registered
+
+| Kind | How | Secret |
+|---|---|---|
+| Web and mobile apps (authorization code + PKCE, refresh) | **Configuration at startup** (`BrowserClientRegistrar`, below) or `BrowserClientContract.registerBrowserClient` | none (public client) |
+| Zalo Mini App (token exchange) | `MachineClientContract.registerMiniAppClient` | none |
+| store-api and other services | `MachineClientContract.registerServiceClient` | returned once |
+| POS terminals | `MachineClientContract.registerPosClient` | returned once |
+
+The last three have no startup path or route: a secret must be shown once to the operator, so they stay an operator call (no platform permission for it is decided). **Remaining gap:** nothing in this repository runs that call for an operator on a deployed instance (no CLI, no route); until a platform permission and route are decided (user), it needs a one-off `jshell`/test harness or a small admin command added later. Browser clients do not have this gap.
+
+### Browser clients from configuration
+
+`iam.clients.browser[n]` (environment `IAM_CLIENTS_BROWSER_<n>_…`, listed in `.env.example`):
+
+| Property | Meaning |
+|---|---|
+| `client-id` | `[a-z0-9][a-z0-9._-]{2,63}`; this is also the token audience |
+| `name` | display name (optional) |
+| `redirect-uris` | comma-separated exact URIs: `https`, a loopback IP over `http`, a private-use scheme with a dot (`com.mnd.market://callback`); `localhost` only outside `prod`; no wildcard |
+| `post-logout-redirect-uris` | same rules; where `/connect/logout` may send the browser back |
+| `scopes` | `openid` is always added; `profile`, `email` optional |
+
+Fixed by the service: public client, PKCE `S256` required, no consent screen, access token 10 minutes, refresh token 8 hours and rotating (ASSUMPTION (needs user confirmation): these lifetimes; the dev `login-test` client uses the same). Idempotent: an existing client id is left as it is; to change one, register a new id. A refused entry (policy) stops startup with `CRITICAL sso.startup.failed`. Every registration is `NOTICE audit.sso.browser_client`.
+
+Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers call the token, revoke, JWKS, UserInfo, and discovery endpoints).
+
+## 2. Per repository
+
+| Repository | Setting to change | Value | Notes |
+|---|---|---|---|
+| mnd-iam-api | `IAM_CLIENTS_BROWSER_0_CLIENT_ID`, `_REDIRECT_URIS`, `_POST_LOGOUT_REDIRECT_URIS`, `_SCOPES` | admin app: `admin-web`, `https://<admin origin>/auth/callback`, `https://<admin origin>/`, `profile,email` | client ids are examples |
+| mnd-iam-api | same, index 1 | system web app; redirect URI path *unknown* (not read) | |
+| mnd-iam-api | same, index 2 | market web app; redirect URI path *unknown* | |
+| mnd-iam-api | same, index 3.. | mobile apps: a private-use scheme (`com.mnd.market://callback`) | the scheme must contain a dot |
+| mnd-admin-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, the admin client id | compile-time variables (E07-T03 §3) |
+| mnd-system-webapp, mnd-market-application | OIDC settings *unknown* | issuer = `IAM_ISSUER_URI`; client id = the id registered above | not read here |
+| mnd-store-api | `IAM_OIDC_ISSUER_URI`, `IAM_OIDC_AUDIENCE` | issuer; **one** audience per client (E07-T03 §1: a second app needs store-api to accept a list: a store-api change, not decided) | |
+| store-api (service client) | its secret store | `registerServiceClient` credentials, scopes `iam.store_directory.write`, `iam.step_up.consume`, `iam.phone_verification.read`, `iam.api_keys.introspect`, `iam.zalo_location.resolve` | |
+| Mini App | its client id | `registerMiniAppClient`; exchange at `/oauth2/token` (ADR-006) | |
+| POS terminals | per terminal | `registerPosClient(actor, id, storeId)` | |
+
+## 3. Acceptance (host-only)
+
+- [ ] Each client signs in through the service in a non-production environment (E07-T04 acceptance): authorize → upstream → code → token, with `aud` = the client id.
+- [ ] A wrong redirect URI answers `400` with no redirect.
+- [ ] The first start with the configuration registers the clients (`NOTICE audit.sso.browser_client`); a second start registers none and logs `sso.browserClient.config.present`.

@@ -1,0 +1,102 @@
+package com.mnd.iam.domain.sso.service;
+
+import com.mnd.iam.common.exception.BadRequestException;
+import com.mnd.iam.common.exception.ConflictException;
+import com.mnd.iam.common.logging.AuditLoggers;
+import com.mnd.iam.common.logging.LogSafe;
+import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
+import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
+import org.springframework.stereotype.Service;
+
+/**
+ * {@link BrowserClientContract}. The saved client passes through {@code DigestingRegisteredClientRepository}, so
+ * {@link ClientPolicy} (exact {@code https}/loopback redirect URIs, PKCE, rotating refresh tokens, lifetime caps) is
+ * enforced there; this service only turns a policy refusal into a {@code 400}.
+ *
+ * <p>Logging: {@code NOTICE} on {@code audit.sso.browser_client} for a registration (client id, actor, counts); refusals are
+ * {@code INFO} with a reason; URIs are not logged.
+ */
+@Service
+class BrowserClientService implements BrowserClientContract {
+
+  /** ASSUMPTION (needs user confirmation): the first-party browser lifetimes (the dev {@code login-test} client uses the same). */
+  static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(10);
+  static final Duration REFRESH_TOKEN_TTL = Duration.ofHours(8);
+  static final Set<String> ALLOWED_SCOPES = Set.of("openid", "profile", "email");
+
+  private static final Logger log = LoggerFactory.getLogger(BrowserClientService.class);
+  private static final Logger audit = AuditLoggers.get("sso", "browser_client");
+
+  private final RegisteredClientRepository clients;
+
+  BrowserClientService(RegisteredClientRepository clients) {
+    this.clients = clients;
+  }
+
+  @Override
+  public void registerBrowserClient(String actor, String clientId, String displayName, List<String> redirectUris,
+      List<String> postLogoutRedirectUris, List<String> scopes) {
+    log.debug("sso.browserClient.register.start clientId={}", LogSafe.id(clientId));
+    if (clientId == null || !MachineClientService.CLIENT_ID.matcher(clientId).matches()) {
+      throw rejected("invalidClientId", "clientId: must match " + MachineClientService.CLIENT_ID.pattern());
+    }
+    if (redirectUris == null || redirectUris.isEmpty()) {
+      throw rejected("noRedirectUri", "redirectUris: at least one exact redirect URI is required");
+    }
+    Set<String> granted = new LinkedHashSet<>();
+    granted.add("openid");
+    if (scopes != null) {
+      for (String scope : scopes) {
+        if (scope == null || !ALLOWED_SCOPES.contains(scope)) {
+          throw rejected("unknownScope", "scopes: only openid, profile, and email are allowed");
+        }
+        granted.add(scope);
+      }
+    }
+    if (clients.findByClientId(clientId) != null) {
+      log.info("sso.browserClient.rejected status=409 reason=duplicateClientId");
+      throw new ConflictException("A client with this id already exists");
+    }
+    RegisteredClient.Builder client = RegisteredClient.withId(UUID.randomUUID().toString())
+        .clientId(clientId)
+        .clientName(displayName == null || displayName.isBlank() ? clientId : displayName.strip())
+        .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+        .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+        .scopes(scopeSet -> scopeSet.addAll(granted))
+        .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false)
+            .setting(MachineClientContract.KIND_SETTING, KIND).build())
+        .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(ACCESS_TOKEN_TTL)
+            .refreshTokenTimeToLive(REFRESH_TOKEN_TTL).reuseRefreshTokens(false).build());
+    redirectUris.forEach(client::redirectUri);
+    if (postLogoutRedirectUris != null) {
+      postLogoutRedirectUris.forEach(client::postLogoutRedirectUri);
+    }
+    try {
+      clients.save(client.build());
+    } catch (IllegalArgumentException refused) {
+      // ClientPolicy named the violations (without secrets) in the message.
+      log.info("sso.browserClient.rejected status=400 reason=policy");
+      throw new BadRequestException(refused.getMessage());
+    }
+    audit.info("sso.browserClient.registered clientId={} actor={} redirectUris={} postLogoutRedirectUris={} scopes={}",
+        LogSafe.id(clientId), LogSafe.id(actor), redirectUris.size(),
+        postLogoutRedirectUris == null ? 0 : postLogoutRedirectUris.size(), granted);
+  }
+
+  private static BadRequestException rejected(String reason, String message) {
+    log.info("sso.browserClient.rejected status=400 reason={}", reason);
+    return new BadRequestException(message);
+  }
+}
