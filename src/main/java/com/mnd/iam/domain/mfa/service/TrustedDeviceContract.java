@@ -5,6 +5,7 @@ import com.mnd.iam.domain.mfa.dto.IssuedDevice;
 import com.mnd.iam.domain.mfa.dto.StepUpOtpRequest;
 import com.mnd.iam.domain.mfa.dto.TrustedDeviceView;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Trusted devices and the new-device check (store-api ADR-029 D1, D2, D7; E04-T04). Trust lasts 30 days and slides on
@@ -15,8 +16,9 @@ import java.util.List;
 public interface TrustedDeviceContract {
 
   /**
-   * Decides what a sign-in with this device token needs. Without a verified account phone (D1) an unknown device is
-   * registered unverified and its token returned once. With one, only a device that passed a phone code is trusted.
+   * Decides what a sign-in with this device token needs. Without a verified account phone (D1) no check is possible and
+   * nothing is registered. With one, only a device that passed a phone code and was explicitly trusted is trusted. The
+   * check never registers a device (user decision 2026-12-03).
    */
   DeviceCheck check(String authIdentityId, String deviceToken, String userAgent);
 
@@ -30,11 +32,14 @@ public interface TrustedDeviceContract {
   StepUpOtpRequest requestChallenge(String authIdentityId);
 
   /**
-   * Verifies the code, registers a device verified by phone, and returns its token once.
+   * Verifies the code. Only when {@code trustDevice} is true (the user ticked the choice, unticked by default; user
+   * decision 2026-12-03) is a device verified by phone registered and its token returned once; otherwise the result is
+   * empty and nothing is stored.
    *
    * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) when the account phone changed since the send
    */
-  IssuedDevice completeChallenge(String authIdentityId, String challengeId, String code, String userAgent);
+  Optional<IssuedDevice> completeChallenge(String authIdentityId, String challengeId, String code, String userAgent,
+      boolean trustDevice);
 
   /** The identity's active devices, most recently seen first. */
   List<TrustedDeviceView> list(String authIdentityId);

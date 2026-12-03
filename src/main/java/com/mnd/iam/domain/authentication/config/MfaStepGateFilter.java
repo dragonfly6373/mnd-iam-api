@@ -8,6 +8,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,9 @@ public final class MfaStepGateFilter extends OncePerRequestFilter {
 
   /** The new-device page of chain 2 (E04-T04). */
   public static final String DEVICE_PAGE = "/login/device";
+
+  /** Session attribute (the identity id): the phone code was passed in this session without trusting the device. */
+  public static final String DEVICE_STEP_PASSED = MfaStepGateFilter.class.getName() + ".DEVICE_STEP_PASSED";
 
   private final MfaStatusContract mfa;
   private final TrustedDeviceContract devices;
@@ -63,7 +67,13 @@ public final class MfaStepGateFilter extends OncePerRequestFilter {
         response.sendRedirect(request.getContextPath() + MFA_PAGE);
         return;
       }
-      // No factor: the new-device check (ADR-029 D1, D2). A TOTP step satisfies it, so it never runs after one.
+      // No factor: the new-device check (ADR-029 D1, D2). A TOTP step satisfies it, so it never runs after one. A code
+      // passed in this session without trusting the device also satisfies it for this session only.
+      HttpSession session = request.getSession(false);
+      if (session != null && identity.equals(session.getAttribute(DEVICE_STEP_PASSED))) {
+        chain.doFilter(request, response);
+        return;
+      }
       String presented = DeviceCookie.read(request);
       DeviceCheck check = devices.check(identity, presented, request.getHeader("User-Agent"));
       switch (check.outcome()) {
@@ -72,7 +82,7 @@ public final class MfaStepGateFilter extends OncePerRequestFilter {
             DeviceCookie.write(request, response, presented);
           }
         }
-        case REGISTERED -> DeviceCookie.write(request, response, check.newDeviceToken());
+        case NO_CHECK_POSSIBLE -> { }
         case CHALLENGE_REQUIRED -> {
           requests.saveRequest(request, response);
           log.info("auth.device.required");

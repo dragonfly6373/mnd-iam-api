@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * The new-device step of the sign-in flow (E04-T04, ADR-029 D1, D2): a person with a verified account phone on a device
  * that has not passed a phone code gets a code at that phone, before the authorization code is issued. Sending is a
  * {@code POST} (a page load never sends a message); the pending challenge lives in the session. Success sets the
- * {@code IAM_DEVICE} cookie and replays the saved authorization request. A wrong, expired, or used code shows one
+ * {@code IAM_DEVICE} cookie (only when the user ticked "trust this device", unticked by default) and replays the saved authorization request. A wrong, expired, or used code shows one
  * message; the OTP engine owns the attempt limit (three) and the send limits.
  */
 @Controller
@@ -77,7 +78,8 @@ class DeviceStepController {
 
   @PostMapping(MfaStepGateFilter.DEVICE_PAGE)
   String verify(Authentication authentication, HttpServletRequest request, HttpServletResponse response, HttpSession session,
-      Model model, @RequestParam(name = "code", required = false) String code) throws IOException {
+      Model model, @RequestParam(name = "code", required = false) String code,
+      @RequestParam(name = "trustDevice", required = false) String trustDevice) throws IOException {
     String identity = identity(authentication);
     String challenge = (String) session.getAttribute(CHALLENGE);
     if (identity == null) {
@@ -88,9 +90,10 @@ class DeviceStepController {
       response.sendRedirect(request.getContextPath() + MfaStepGateFilter.DEVICE_PAGE);
       return null;
     }
-    IssuedDevice device;
+    Optional<IssuedDevice> device;
     try {
-      device = devices.completeChallenge(identity, challenge, code, request.getHeader("User-Agent"));
+      device = devices.completeChallenge(identity, challenge, code, request.getHeader("User-Agent"),
+          "true".equals(trustDevice));
     } catch (ApiException refused) {
       // The engine logs the reason (WARNING for a wrong code); the page never says which.
       int status = refused.getStatus().value();
@@ -103,7 +106,9 @@ class DeviceStepController {
     }
     session.removeAttribute(CHALLENGE);
     session.removeAttribute(MASKED);
-    DeviceCookie.write(request, response, device.deviceToken());
+    // Only an explicit, ticked choice trusts the device (user decision 2026-12-03); the code still counts for this session.
+    device.ifPresent(trusted -> DeviceCookie.write(request, response, trusted.deviceToken()));
+    session.setAttribute(MfaStepGateFilter.DEVICE_STEP_PASSED, identity);
     log.info("auth.device.step.passed");
     return replay(request, response);
   }

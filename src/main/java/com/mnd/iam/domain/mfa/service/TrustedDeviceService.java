@@ -91,15 +91,17 @@ class TrustedDeviceService implements TrustedDeviceContract {
           devices.touch(row.id(), now, now.plus(TRUST));
         }
         log.debug("mfa.device.trusted identity={}", LogSafe.id(authIdentityId));
-        return new DeviceCheck(DeviceCheck.Outcome.TRUSTED, null);
+        return new DeviceCheck(DeviceCheck.Outcome.TRUSTED);
       }
     }
     if (hasPhone) {
       log.info("mfa.device.challengeRequired identity={}", LogSafe.id(authIdentityId));
-      return new DeviceCheck(DeviceCheck.Outcome.CHALLENGE_REQUIRED, null);
+      return new DeviceCheck(DeviceCheck.Outcome.CHALLENGE_REQUIRED);
     }
-    IssuedDevice issued = register(authIdentityId, UNVERIFIED_LOGIN, userAgent);
-    return new DeviceCheck(DeviceCheck.Outcome.REGISTERED, issued.deviceToken());
+    // Without a verified phone no code can ever be asked, so a trusted device would change nothing, and a device is
+    // trusted only on the user's explicit choice (user decision 2026-12-03). Nothing is registered.
+    log.debug("mfa.device.noCheckPossible identity={}", LogSafe.id(authIdentityId));
+    return new DeviceCheck(DeviceCheck.Outcome.NO_CHECK_POSSIBLE);
   }
 
   @Override
@@ -114,13 +116,18 @@ class TrustedDeviceService implements TrustedDeviceContract {
   }
 
   @Override
-  public IssuedDevice completeChallenge(String authIdentityId, String challengeId, String code, String userAgent) {
+  public Optional<IssuedDevice> completeChallenge(String authIdentityId, String challengeId, String code, String userAgent,
+      boolean trustDevice) {
     VerifiedOtpChallenge verified = otp.verify(authIdentityId, challengeId, OtpPurpose.NEW_DEVICE_LOGIN, code);
     if (!phones.accountPhones(authIdentityId).contains(verified.phoneE164())) {
       audit.warn("device.rejected identity={} reason=accountPhoneChanged", LogSafe.id(authIdentityId));
       throw new ConflictException("The account phone has changed");
     }
-    return register(authIdentityId, PHONE_OTP, userAgent);
+    if (!trustDevice) {
+      audit.info("device.challenge.passedNotTrusted identity={}", LogSafe.id(authIdentityId));
+      return Optional.empty();
+    }
+    return Optional.of(register(authIdentityId, PHONE_OTP, userAgent));
   }
 
   private IssuedDevice register(String authIdentityId, String verifiedBy, String userAgent) {

@@ -12,6 +12,7 @@
     input[type=text] { width: 100%; padding: .6rem; box-sizing: border-box; }
     button { margin-top: 1rem; padding: .7rem 1rem; width: 100%; }
     .error { color: #a00; }
+    label.choice { display: flex; gap: .5rem; align-items: flex-start; margin-top: 1rem; }
   </style>
 </head>
 <body>
@@ -31,6 +32,7 @@
     <form method="post" th:action="@{/login/device}" autocomplete="off">
       <label for="code">Code</label>
       <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <label class="choice"><input type="checkbox" name="trustDevice" value="true"> Trust this device for 30 days (skip this code next time on this browser)</label>
       <button type="submit">Verify</button>
     </form>
     <form method="post" th:action="@{/login/device/send}">

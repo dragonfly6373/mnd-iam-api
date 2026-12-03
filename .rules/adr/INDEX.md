@@ -4,9 +4,9 @@
 
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
-**Total ADRs:** 4
-**Last Updated:** 2026-12-02 (ADR-004 approved)
-**Next number:** 005
+**Total ADRs:** 5
+**Last Updated:** 2026-12-03 (ADR-005 approved)
+**Next number:** 006
 
 ---
 
@@ -59,6 +59,17 @@ This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd
 2. A brand-new invitee accepts inside `/oauth2/authorize` carrying `invite_token`: identity, profile, roles and invite consumed in one locked transaction (user decision 2026-12-02, F14 = A).
 
 **Status:** approved 2026-12-02; implemented by E04-T01 and E02-T04 (run 4).
+
+### ADR 005: Trusting a Device Needs the User's Explicit Choice (APPROVED)
+**File:** [005-trusted-device-needs-explicit-choice.md](./005-trusted-device-needs-explicit-choice.md)
+
+**Scope:** trusted devices (`mfa`), new-device page and gate (`authentication`)
+
+**Key Decisions:**
+1. A device is trusted only through an unticked-by-default checkbox on the new-device page; without it no row and no `IAM_DEVICE` cookie.
+2. No verified phone: no check, no registration (departs from store-api ADR-029 D1). A TOTP success does not register a device.
+
+**Status:** approved 2026-12-03 (user decision 2026-12-03); implemented in E04-T04 (run 7).
 
 <!-- Entry format:
 ### ADR NNN: <Title> (<PROPOSED | APPROVED | DEFERRED | REJECTED | SUPERSEDED by NNN>)
