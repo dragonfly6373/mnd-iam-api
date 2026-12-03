@@ -217,7 +217,7 @@ class IdentityDomainPostgresTest {
           assertThat(jdbc.queryForObject("SELECT count(*) FROM provider_identity WHERE entity_id = ?", Long.class, subject))
               .isEqualTo(1);
           assertThat(jdbc.queryForObject(
-              "SELECT count(*) FROM auth_identity a WHERE NOT EXISTS (SELECT 1 FROM provider_identity p WHERE p.auth_identity_id = a.id) "
+              "SELECT count(*) FROM auth_identity a WHERE a.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM provider_identity p WHERE p.auth_identity_id = a.id) "
                   + "AND a.app_metadata->>'provisionedVia' = 'signin'", Long.class)).isZero();
         }
       } finally {

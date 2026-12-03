@@ -185,6 +185,15 @@ class PhoneVerificationService implements PhoneVerificationContract {
   }
 
   @Override
+  @Transactional
+  public int releaseAccountPhones(String authIdentityId) {
+    int released = phones.accountPhones(authIdentityId).size();
+    phones.softDeleteAccountPhones(authIdentityId);
+    log.info("mfa.phone.released identity={} count={}", LogSafe.id(authIdentityId), released);
+    return released;
+  }
+
+  @Override
   public String normalizeMobile(String phoneInput) {
     return PhoneNumbers.normalize(phoneInput);
   }

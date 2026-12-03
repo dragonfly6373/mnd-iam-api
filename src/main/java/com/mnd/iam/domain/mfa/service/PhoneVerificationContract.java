@@ -44,6 +44,9 @@ public interface PhoneVerificationContract {
    */
   ProviderPhoneOutcome recordProviderVerifiedAccountPhone(String authIdentityId, String phoneInput, String source);
 
+  /** Soft-deletes the identity's verified account phone so a deactivated identity does not keep holding it (identity link). Returns the rows released. */
+  int releaseAccountPhones(String authIdentityId);
+
   /** The E.164 form of a Vietnamese mobile number in any usual notation. @throws com.mnd.iam.common.exception.BadRequestException (400) for anything else */
   String normalizeMobile(String phoneInput);
 

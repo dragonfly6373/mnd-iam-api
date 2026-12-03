@@ -76,6 +76,11 @@ public class ProviderIdentity extends AuditedSoftDeleteEntity {
   }
 
   /** Active when neither this binding nor its auth identity is soft-deleted. */
+  /** Re-points this binding at another auth identity (the identity link, store-api ADR-049 D4). */
+  public void moveTo(AuthIdentity target) {
+    this.authIdentity = target;
+  }
+
   public boolean isActive() {
     return !isDeleted() && !authIdentity.isDeleted();
   }

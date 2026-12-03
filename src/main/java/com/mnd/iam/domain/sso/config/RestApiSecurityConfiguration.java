@@ -98,6 +98,8 @@ public class RestApiSecurityConfiguration {
         .requestMatchers(HttpMethod.DELETE, "/auth/devices/*").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/phone-verification", "/auth/phone-verification/completion")
             .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/auth/identity-link", "/auth/identity-link/completion")
+            .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/system/api-keys/introspection")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),

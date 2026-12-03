@@ -82,6 +82,7 @@ class StepUpService implements StepUpContract {
   @Override
   public StepUpOtpRequest requestOtp(String authIdentityId, StepUpAction action, String targetRef) {
     log.debug("mfa.stepUp.request.start action={}", action);
+    refuseLinkAction(action);
     String target = canonicalTarget(action, targetRef);
     String phone = verifiedAccountPhone(authIdentityId).orElseThrow(() -> {
       log.info("mfa.stepUp.rejected status=409 reason=noVerifiedPhone identity={}", LogSafe.id(authIdentityId));
@@ -102,6 +103,7 @@ class StepUpService implements StepUpContract {
       throw new ConflictException("The account phone has changed");
     }
     StepUpAction action = StepUpAction.valueOf(verified.binding().get(BINDING_ACTION));
+    refuseLinkAction(action);
     return issueProof(authIdentityId, action, verified.binding().get(BINDING_TARGET), StepUpMethod.PHONE_OTP,
         verified.id());
   }
@@ -111,7 +113,7 @@ class StepUpService implements StepUpContract {
     log.debug("mfa.stepUp.linkRequest.start");
     String phone = verifiedAccountPhone(holderId).orElseThrow(() -> {
       log.info("mfa.stepUp.rejected status=409 reason=noVerifiedPhone identity={}", LogSafe.id(holderId));
-      return new ConflictException("The linked account has no verified phone");
+      return new ConflictException("noPhoneHolder");
     });
     IssuedOtpChallenge issued = otp.issue(actorId, OtpPurpose.STEP_UP, phone,
         Map.of(BINDING_ACTION, StepUpAction.IDENTITY_LINK.name(), BINDING_TARGET, holderId));
@@ -131,13 +133,14 @@ class StepUpService implements StepUpContract {
     String holderId = verified.binding().get(BINDING_TARGET);
     if (!verifiedAccountPhone(holderId).map(verified.phoneE164()::equals).orElse(false)) {
       log.info("mfa.stepUp.rejected status=409 reason=holderPhoneChanged identity={}", LogSafe.id(actorId));
-      throw new ConflictException("The linked account's phone has changed");
+      throw new ConflictException("phoneHolderChanged");
     }
     return issueProof(actorId, StepUpAction.IDENTITY_LINK, holderId, StepUpMethod.PHONE_OTP, verified.id());
   }
 
   @Override
   public StepUpProof completeTotp(String authIdentityId, StepUpAction action, String targetRef, String code) {
+    refuseLinkAction(action);
     String target = canonicalTarget(action, targetRef);
     if (!status.hasEnabledFactor(authIdentityId)) {
       log.info("mfa.stepUp.rejected status=409 reason=noFactor identity={}", LogSafe.id(authIdentityId));
@@ -219,6 +222,14 @@ class StepUpService implements StepUpContract {
 
   private Optional<String> verifiedAccountPhone(String authIdentityId) {
     return verifications.findVerifiedAccountPhones(authIdentityId).stream().findFirst();
+  }
+
+  /** {@code IDENTITY_LINK} proofs come only from the link's own code to the linked account's phone, never from a generic step-up. */
+  private static void refuseLinkAction(StepUpAction action) {
+    if (action == StepUpAction.IDENTITY_LINK) {
+      log.info("mfa.stepUp.rejected status=400 reason=linkActionHasItsOwnRoute");
+      throw new BadRequestException("IDENTITY_LINK has its own route");
+    }
   }
 
   /** The target as the proof binds it: a phone must be E.164, any other target is trimmed text of 1..255 characters. */
