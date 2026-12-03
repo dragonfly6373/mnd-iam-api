@@ -1,6 +1,7 @@
 package com.mnd.iam.domain.sso.config;
 
 import com.mnd.iam.common.logging.LogSafe;
+import com.mnd.iam.domain.authentication.dto.ZaloExchangeResult;
 import com.mnd.iam.domain.authentication.service.ZaloMiniAppSignInContract;
 import com.mnd.iam.domain.authentication.service.ZaloSignInException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,10 +66,17 @@ final class ZaloTokenExchange {
   static final class Request extends OAuth2AuthorizationGrantAuthenticationToken {
 
     private final String subjectToken;
+    private final String phoneToken;
 
-    Request(String subjectToken, Authentication clientPrincipal, Map<String, Object> additionalParameters) {
+    Request(String subjectToken, String phoneToken, Authentication clientPrincipal, Map<String, Object> additionalParameters) {
       super(GRANT, clientPrincipal, additionalParameters);
       this.subjectToken = subjectToken;
+      this.phoneToken = phoneToken;
+    }
+
+    /** The optional Mini App phone token, or {@code null}. */
+    String phoneToken() {
+      return phoneToken;
     }
 
     String subjectToken() {
@@ -94,9 +102,14 @@ final class ZaloTokenExchange {
           throw invalid(unsupported + ": not supported");
         }
       }
+      String[] phones = request.getParameterValues("phone_token");
+      if (phones != null && (phones.length != 1 || phones[0].isBlank())) {
+        throw invalid("phone_token: exactly one value is required");
+      }
+      String phoneToken = phones == null ? null : phones[0];
       Authentication client = SecurityContextHolder.getContext().getAuthentication();
       Map<String, Object> additional = new HashMap<>();
-      return new Request(subjectToken, client, additional);
+      return new Request(subjectToken, phoneToken, client, additional);
     }
 
     private static String single(HttpServletRequest request, String name) {
@@ -137,18 +150,23 @@ final class ZaloTokenExchange {
         log.warn("sso.token_exchange.rejected clientId={} reason=grantNotAllowed", LogSafe.id(client.getClientId()));
         throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.UNAUTHORIZED_CLIENT));
       }
-      String identityId;
+      ZaloExchangeResult exchanged;
       try {
-        identityId = signIn.signIn(request.subjectToken());
+        exchanged = signIn.exchange(request.subjectToken(), request.phoneToken());
       } catch (ZaloSignInException e) {
         log.warn("sso.token_exchange.rejected clientId={} reason={}", LogSafe.id(client.getClientId()), e.reason());
         if (e.reason() == ZaloSignInException.Reason.UNAVAILABLE) {
           throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.TEMPORARILY_UNAVAILABLE,
               "Zalo sign-in is not available", null));
         }
+        if (e.reason() == ZaloSignInException.Reason.INVALID_PHONE_TOKEN) {
+          throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST,
+              "phone_token: not accepted", null));
+        }
         throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
             "The Zalo token was not accepted", null));
       }
+      String identityId = exchanged.identityId();
       Authentication principal = UsernamePasswordAuthenticationToken.authenticated(identityId, null, List.of());
       OAuth2TokenContext context = DefaultOAuth2TokenContext.builder()
           .registeredClient(client)
@@ -180,7 +198,17 @@ final class ZaloTokenExchange {
       authorizations.save(authorization.build());
       log.debug("sso.token_exchange.issued clientId={}", LogSafe.id(client.getClientId()));
       return new OAuth2AccessTokenAuthenticationToken(client, clientPrincipal, accessToken, null,
-          Map.of("issued_token_type", ISSUED_TOKEN_TYPE));
+          answer(exchanged));
+    }
+
+    /** {@code accountLinkAvailable} is present only when a phone token was processed (ADR-049 D3). */
+    private static Map<String, Object> answer(ZaloExchangeResult exchanged) {
+      Map<String, Object> answer = new HashMap<>();
+      answer.put("issued_token_type", ISSUED_TOKEN_TYPE);
+      if (exchanged.phoneProcessed()) {
+        answer.put("accountLinkAvailable", exchanged.accountLinkAvailable());
+      }
+      return answer;
     }
 
     @Override

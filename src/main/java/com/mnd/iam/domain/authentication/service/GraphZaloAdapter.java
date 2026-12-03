@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * answer HTTP 200 with a non-zero {@code error}, so the body is checked. Connect 2 s, read 3 s, no retry. It logs nothing
  * itself (the callers do) and never puts a token or coordinate in a message. Needs credentials: host-only against Zalo.
  */
-public final class GraphZaloAdapter implements ZaloIdentityVerifier, ZaloLocationResolver {
+public final class GraphZaloAdapter implements ZaloIdentityVerifier, ZaloLocationResolver, ZaloPhoneResolver {
 
   static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
   static final Duration READ_TIMEOUT = Duration.ofSeconds(3);
@@ -54,6 +54,20 @@ public final class GraphZaloAdapter implements ZaloIdentityVerifier, ZaloLocatio
       throw new ZaloException(ZaloException.Kind.UNAVAILABLE, "Zalo answered without a user id");
     }
     return id;
+  }
+
+  @Override
+  public String resolvePhone(String accessToken, String phoneToken) {
+    JsonNode body = get("/v2.0/me/info", java.util.Map.of("access_token", accessToken, "code", phoneToken,
+        "secret_key", secretKeyText));
+    if (body.path("error").asInt(0) != 0) {
+      throw new ZaloException(ZaloException.Kind.REFUSED, "Zalo refused the phone token");
+    }
+    String number = body.path("data").path("number").asString("");
+    if (number.isBlank()) {
+      throw new ZaloException(ZaloException.Kind.REFUSED, "Zalo returned no phone number");
+    }
+    return number;
   }
 
   @Override

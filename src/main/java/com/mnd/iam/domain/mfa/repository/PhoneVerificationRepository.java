@@ -54,6 +54,18 @@ public class PhoneVerificationRepository {
         + "requested_at) VALUES (?, ?, ?, ?, 'zalo_zns', now(), now())", id, identityId, phone, entityType);
   }
 
+  public void insertVerified(String id, String identityId, String phone, String entityType, String codeProvider) {
+    jdbc.update("INSERT INTO auth_verification (id, auth_identity_id, entity_id, entity_type, code_provider, verified_at, "
+        + "requested_at) VALUES (?, ?, ?, ?, ?, now(), now())", id, identityId, phone, entityType, codeProvider);
+  }
+
+  /** The active identity (other than {@code exceptIdentityId}) holding the phone as its verified account phone. */
+  public Optional<String> accountPhoneHolder(String phone, String exceptIdentityId) {
+    return jdbc.queryForList("SELECT v.auth_identity_id FROM auth_verification v JOIN auth_identity i ON i.id = v.auth_identity_id "
+        + "AND i.deleted_at IS NULL WHERE v.entity_id = ? AND v.entity_type = 'phone' AND v.verified_at IS NOT NULL "
+        + "AND v.deleted_at IS NULL AND v.auth_identity_id <> ?", String.class, phone, exceptIdentityId).stream().findFirst();
+  }
+
   /** Re-verifies an existing active contact phone: refreshes its time and marks it verified. */
   public int refreshVerified(String identityId, String phone, String entityType) {
     return jdbc.update("UPDATE auth_verification SET verified_at = now(), updated_at = now() WHERE auth_identity_id = ? "

@@ -61,6 +61,99 @@ class ZaloTokenExchangePostgresTest {
         + "&subject_token=" + enc(zaloToken) + "&subject_token_type=" + enc(TYPE) + "&client_id=" + clientId);
   }
 
+  private HttpResponse<String> exchange(String clientId, String zaloToken, String phoneToken) {
+    return BrowserSession.postForm("http://localhost:" + port + "/oauth2/token", "grant_type=" + enc(GRANT)
+        + "&subject_token=" + enc(zaloToken) + "&subject_token_type=" + enc(TYPE) + "&client_id=" + clientId
+        + "&phone_token=" + enc(phoneToken));
+  }
+
+  private static String mobile() {
+    return "09" + String.format("%08d", java.util.concurrent.ThreadLocalRandom.current().nextInt(100_000_000));
+  }
+
+  private static String e164(String local) {
+    return "+84" + local.substring(1);
+  }
+
+  private String identityOf(HttpResponse<String> response) throws Exception {
+    return SignedJWT.parse((String) body(response).get("access_token")).getJWTClaimsSet().getSubject();
+  }
+
+  private long accountPhones(String identityId, String phone) {
+    return jdbc.queryForObject("SELECT count(*) FROM auth_verification WHERE auth_identity_id = ? AND entity_id = ? "
+        + "AND entity_type = 'phone' AND verified_at IS NOT NULL AND deleted_at IS NULL", Long.class, identityId, phone);
+  }
+
+  @Test
+  void aMiniAppPhoneIsRecordedAsVerifiedWithoutAnSmsCodeAndAnswersNoLink() throws Exception {
+    String client = miniAppClient();
+    String local = mobile();
+    HttpResponse<String> response = exchange(client, "dev-zalo:zu-" + UUID.randomUUID(), "dev-phone:" + local);
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    assertThat(body(response).get("accountLinkAvailable")).isEqualTo(false);
+    String identity = identityOf(response);
+    assertThat(accountPhones(identity, e164(local))).isEqualTo(1);
+    assertThat(jdbc.queryForObject("SELECT code_provider FROM auth_verification WHERE auth_identity_id = ?", String.class,
+        identity)).isEqualTo("zalo_mini_app");
+    logs.assertLogged(Severity.NOTICE, "audit.mfa.phone", "phone.verified identity=");
+    logs.assertNotContains(local, e164(local), "dev-phone:");
+
+    // The same phone again is the account phone already: nothing new, still no link.
+    HttpResponse<String> again = exchange(client, "dev-zalo:" + jdbc.queryForObject(
+        "SELECT entity_id FROM provider_identity WHERE auth_identity_id = ?", String.class, identity), "dev-phone:" + local);
+    assertThat(body(again).get("accountLinkAvailable")).isEqualTo(false);
+    assertThat(accountPhones(identity, e164(local))).isEqualTo(1);
+  }
+
+  @Test
+  void aPhoneAnotherAccountHoldsIsNotRecordedAndOffersTheLink() throws Exception {
+    String client = miniAppClient();
+    String local = mobile();
+    String holder = identityOf(exchange(client, "dev-zalo:zu-" + UUID.randomUUID(), "dev-phone:" + local));
+    HttpResponse<String> second = exchange(client, "dev-zalo:zu-" + UUID.randomUUID(), "dev-phone:" + local);
+    assertThat(second.statusCode()).as(second.body()).isEqualTo(200);
+    assertThat(body(second).get("accountLinkAvailable")).isEqualTo(true);
+    String other = identityOf(second);
+    assertThat(other).isNotEqualTo(holder);
+    assertThat(accountPhones(other, e164(local))).isZero();
+    assertThat(accountPhones(holder, e164(local))).isEqualTo(1);
+  }
+
+  @Test
+  void aDifferentPhoneNeverReplacesTheAccountPhone() throws Exception {
+    String client = miniAppClient();
+    String zalo = "zu-" + UUID.randomUUID();
+    String first = mobile();
+    String identity = identityOf(exchange(client, "dev-zalo:" + zalo, "dev-phone:" + first));
+    HttpResponse<String> second = exchange(client, "dev-zalo:" + zalo, "dev-phone:" + mobile());
+    assertThat(body(second).get("accountLinkAvailable")).isEqualTo(false);
+    assertThat(accountPhones(identity, e164(first))).isEqualTo(1);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_verification WHERE auth_identity_id = ? AND deleted_at IS NULL",
+        Long.class, identity)).isEqualTo(1);
+  }
+
+  @Test
+  void anInvalidPhoneTokenFailsTheRequestAndWritesNothing() {
+    String client = miniAppClient();
+    String zalo = "zu-" + UUID.randomUUID();
+    HttpResponse<String> bad = exchange(client, "dev-zalo:" + zalo, "not-a-phone-token-value");
+    assertThat(bad.statusCode()).isEqualTo(400);
+    assertThat(body(bad).get("error")).isEqualTo("invalid_request");
+    HttpResponse<String> notAMobile = exchange(client, "dev-zalo:" + zalo, "dev-phone:0241234567");
+    assertThat(notAMobile.statusCode()).isEqualTo(400);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM provider_identity WHERE provider = 'zalo_mini_app' AND entity_id = ?",
+        Long.class, zalo)).as("no identity was created").isZero();
+    logs.assertLogged(Severity.WARNING, "audit.authentication.login", "auth.login.failed provider=zalo_mini_app reason=invalidPhoneToken");
+    logs.assertNotContains("not-a-phone-token-value");
+    assertThat(exchange(client, "dev-zalo:" + zalo, "dev-phone-down").statusCode()).isEqualTo(503);
+  }
+
+  @Test
+  void withoutAPhoneTokenTheAnswerHasNoLinkField() {
+    HttpResponse<String> response = exchange(miniAppClient(), "dev-zalo:zu-" + UUID.randomUUID());
+    assertThat(body(response)).doesNotContainKey("accountLinkAvailable");
+  }
+
   private static String enc(String value) {
     return java.net.URLEncoder.encode(value, StandardCharsets.UTF_8);
   }

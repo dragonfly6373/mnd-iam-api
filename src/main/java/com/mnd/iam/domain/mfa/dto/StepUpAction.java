@@ -14,5 +14,7 @@ public enum StepUpAction {
   /** Granting or revoking a platform role. Target: {@code roleId:userId}. */
   PLATFORM_ROLE_CHANGE,
   /** A refund by a human session. Target: the payment id. */
-  PAYMENT_REFUND
+  PAYMENT_REFUND,
+  /** Linking a Zalo-only identity to the existing owner of its phone (store-api ADR-049 D4). Target: the id of the identity linked to. */
+  IDENTITY_LINK
 }

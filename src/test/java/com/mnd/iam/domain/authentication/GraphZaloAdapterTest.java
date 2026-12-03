@@ -132,6 +132,20 @@ class GraphZaloAdapterTest {
   }
 
   @Test
+  void phoneReadsTheNumberFromTheDataObjectAndRefusesAnErrorOrNoNumber() {
+    body = "{\"error\":0,\"data\":{\"number\":\"84901234567\"}}";
+    assertThat(adapter.resolvePhone("access", "phone-token")).isEqualTo("84901234567");
+    assertThat(headers.get().getFirst("code")).isEqualTo("phone-token");
+    assertThat(headers.get().getFirst("secret_key")).isEqualTo(SECRET);
+    body = "{\"error\":0,\"data\":{}}";
+    assertThatThrownBy(() -> adapter.resolvePhone("a", "p")).isInstanceOfSatisfying(ZaloException.class,
+        e -> assertThat(e.kind()).isEqualTo(ZaloException.Kind.REFUSED));
+    body = "{\"error\":-1}";
+    assertThatThrownBy(() -> adapter.resolvePhone("a", "p")).isInstanceOfSatisfying(ZaloException.class,
+        e -> assertThat(e.kind()).isEqualTo(ZaloException.Kind.REFUSED));
+  }
+
+  @Test
   void theDevAdapterAcceptsOnlyItsOwnTokenShapes() {
     DevZaloAdapter dev = new DevZaloAdapter();
     assertThat(dev.verify("dev-zalo:abc")).isEqualTo("abc");

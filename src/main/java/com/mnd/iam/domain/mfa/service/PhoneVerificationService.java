@@ -8,6 +8,7 @@ import com.mnd.iam.common.logging.LogSafe;
 import com.mnd.iam.domain.mfa.dto.IssuedOtpChallenge;
 import com.mnd.iam.domain.mfa.dto.OtpPurpose;
 import com.mnd.iam.domain.mfa.dto.PhoneKind;
+import com.mnd.iam.domain.mfa.dto.ProviderPhoneOutcome;
 import com.mnd.iam.domain.mfa.dto.PhoneVerificationRequest;
 import com.mnd.iam.domain.mfa.dto.StepUpAction;
 import com.mnd.iam.domain.mfa.dto.VerifiedOtpChallenge;
@@ -154,6 +155,50 @@ class PhoneVerificationService implements PhoneVerificationContract {
     }
     return phones.findVerified(authIdentityId, phone, type).map(row -> toDto(row, PhoneKind.CONTACT))
         .orElseThrow(() -> new IllegalStateException("The verified phone row is missing"));
+  }
+
+  @Override
+  public ProviderPhoneOutcome recordProviderVerifiedAccountPhone(String authIdentityId, String phoneInput, String source) {
+    String phone = PhoneNumbers.normalize(phoneInput);
+    ProviderPhoneOutcome outcome = transactions.execute(status -> {
+      if (!identityLock.lockIdentity(authIdentityId)) {
+        throw new ConflictException("The identity is not active");
+      }
+      phones.lockPhone(phone);
+      List<String> current = phones.accountPhones(authIdentityId);
+      if (!current.isEmpty()) {
+        return current.get(0).equals(phone) ? ProviderPhoneOutcome.ALREADY_ACCOUNT_PHONE
+            : ProviderPhoneOutcome.DIFFERENT_PHONE_KEPT;
+      }
+      if (phones.accountPhoneOwnedByOther(phone, authIdentityId)) {
+        return ProviderPhoneOutcome.HELD_BY_OTHER;
+      }
+      String id = UUID.randomUUID().toString();
+      phones.insertVerified(id, authIdentityId, phone, PhoneKind.ACCOUNT.entityType(), source);
+      devices.revokeAll(authIdentityId, "accountPhone");
+      audit.info("phone.verified identity={} kind={} phone={} verification={} source={}", LogSafe.id(authIdentityId),
+          PhoneKind.ACCOUNT, LogMasking.phone(phone), id, source);
+      return ProviderPhoneOutcome.RECORDED;
+    });
+    log.info("mfa.phone.providerVerified identity={} outcome={}", LogSafe.id(authIdentityId), outcome);
+    return outcome;
+  }
+
+  @Override
+  public String normalizeMobile(String phoneInput) {
+    return PhoneNumbers.normalize(phoneInput);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<String> findAccountPhoneHolder(String phoneInput, String exceptIdentityId) {
+    String phone;
+    try {
+      phone = PhoneNumbers.normalize(phoneInput);
+    } catch (BadRequestException invalid) {
+      return Optional.empty();
+    }
+    return phones.accountPhoneHolder(phone, exceptIdentityId == null ? "" : exceptIdentityId);
   }
 
   @Override

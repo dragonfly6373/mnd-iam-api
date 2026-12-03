@@ -5,11 +5,23 @@ import java.math.BigDecimal;
 
 /**
  * The development and test adapter (ADR-006 D3): no network. An access token {@code dev-zalo:<id>} verifies as user
- * {@code <id>}; a location token {@code dev-loc:<lat>,<lng>} resolves to those coordinates; anything else is refused;
+ * {@code <id>}; a phone token {@code dev-phone:<number>} resolves to that number; a location token {@code dev-loc:<lat>,<lng>} resolves to those coordinates; anything else is refused;
  * {@code dev-zalo-down} / {@code dev-loc-down} simulate an unreachable Zalo. Exists only with
  * {@code iam.zalo-mini-app.dev-stub.enabled=true} and never with {@code prod}.
  */
-public final class DevZaloAdapter implements ZaloIdentityVerifier, ZaloLocationResolver {
+public final class DevZaloAdapter implements ZaloIdentityVerifier, ZaloLocationResolver, ZaloPhoneResolver {
+
+  @Override
+  public String resolvePhone(String accessToken, String phoneToken) {
+    verify(accessToken);
+    if ("dev-phone-down".equals(phoneToken)) {
+      throw new ZaloException(ZaloException.Kind.UNAVAILABLE, "dev adapter: Zalo is down");
+    }
+    if (phoneToken != null && phoneToken.startsWith("dev-phone:") && phoneToken.length() > "dev-phone:".length()) {
+      return phoneToken.substring("dev-phone:".length());
+    }
+    throw new ZaloException(ZaloException.Kind.REFUSED, "dev adapter: not a dev phone token");
+  }
 
   @Override
   public String verify(String accessToken) {

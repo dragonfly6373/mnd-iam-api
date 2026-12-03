@@ -169,6 +169,16 @@ class BaselineSchemaPostgresTest {
   }
 
   @Test
+  void stepUpActionAcceptsIdentityLinkFromV016AndNothingUnknown() throws Exception {
+    String identity = authIdentity();
+    String sql = "INSERT INTO auth_step_up_proof (id, auth_identity_id, action, target_ref, proof_hash, method, expires_at) "
+        + "VALUES (?, ?, ?, 't', ?, 'TOTP', now() + interval '5 minutes')";
+    exec(sql, unique(), identity, "PAYMENT_REFUND", unique());
+    exec(sql, unique(), identity, "IDENTITY_LINK", unique()); // V016: the one departure from store-api parity (Q15)
+    assertViolation("23514", sql, unique(), identity, "IDENTITY_UNLINK", unique());
+  }
+
+  @Test
   void deletingAnAuthIdentityCascadesToItsCredentials() throws Exception {
     String identity = authIdentity();
     exec("INSERT INTO provider_identity (id, entity_id, provider, auth_identity_id) VALUES (?, ?, 'google', ?)", unique(), unique(), identity);

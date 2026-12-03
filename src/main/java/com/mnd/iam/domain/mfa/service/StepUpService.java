@@ -107,6 +107,36 @@ class StepUpService implements StepUpContract {
   }
 
   @Override
+  public StepUpOtpRequest requestOtpToHolderOfLinkedPhone(String actorId, String holderId) {
+    log.debug("mfa.stepUp.linkRequest.start");
+    String phone = verifiedAccountPhone(holderId).orElseThrow(() -> {
+      log.info("mfa.stepUp.rejected status=409 reason=noVerifiedPhone identity={}", LogSafe.id(holderId));
+      return new ConflictException("The linked account has no verified phone");
+    });
+    IssuedOtpChallenge issued = otp.issue(actorId, OtpPurpose.STEP_UP, phone,
+        Map.of(BINDING_ACTION, StepUpAction.IDENTITY_LINK.name(), BINDING_TARGET, holderId));
+    log.info("mfa.stepUp.requested identity={} action={} challenge={}", LogSafe.id(actorId), StepUpAction.IDENTITY_LINK,
+        issued.id());
+    return new StepUpOtpRequest(issued.id(), mask(phone), issued.expiresAt());
+  }
+
+  @Override
+  public StepUpProof completeOtpOfLinkedPhone(String actorId, String challengeId, String code) {
+    VerifiedOtpChallenge verified = otp.verify(actorId, challengeId, OtpPurpose.STEP_UP, code);
+    if (!StepUpAction.IDENTITY_LINK.name().equals(verified.binding().get(BINDING_ACTION))) {
+      audit.warn("stepUp.rejected identity={} action={} reason=wrongChallengeAction", LogSafe.id(actorId),
+          StepUpAction.IDENTITY_LINK);
+      throw new ForbiddenException(ApiErrorCode.STEP_UP_REQUIRED, "A valid step-up proof is required for this change");
+    }
+    String holderId = verified.binding().get(BINDING_TARGET);
+    if (!verifiedAccountPhone(holderId).map(verified.phoneE164()::equals).orElse(false)) {
+      log.info("mfa.stepUp.rejected status=409 reason=holderPhoneChanged identity={}", LogSafe.id(actorId));
+      throw new ConflictException("The linked account's phone has changed");
+    }
+    return issueProof(actorId, StepUpAction.IDENTITY_LINK, holderId, StepUpMethod.PHONE_OTP, verified.id());
+  }
+
+  @Override
   public StepUpProof completeTotp(String authIdentityId, StepUpAction action, String targetRef, String code) {
     String target = canonicalTarget(action, targetRef);
     if (!status.hasEnabledFactor(authIdentityId)) {
@@ -210,7 +240,7 @@ class StepUpService implements StepUpContract {
     return switch (action) {
       case ACCOUNT_PHONE_CHANGE -> LogMasking.phone(target);
       case PAYMENT_METHOD_CHANGE -> "omitted";
-      case STORE_SETTINGS_CHANGE, PLATFORM_ROLE_CHANGE, PAYMENT_REFUND -> LogSafe.id(target);
+      case STORE_SETTINGS_CHANGE, PLATFORM_ROLE_CHANGE, PAYMENT_REFUND, IDENTITY_LINK -> LogSafe.id(target);
     };
   }
 

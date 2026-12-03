@@ -27,6 +27,23 @@ public interface StepUpContract {
   StepUpProof completeOtp(String authIdentityId, String challengeId, String code);
 
   /**
+   * Identity link (store-api ADR-049 D4): sends an {@code IDENTITY_LINK} code to the verified account phone of
+   * {@code holderId}, the identity the caller wants to link to; the challenge is the caller's ({@code actorId}) and binds
+   * the holder as the proof target.
+   *
+   * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) when the holder has no verified phone
+   */
+  StepUpOtpRequest requestOtpToHolderOfLinkedPhone(String actorId, String holderId);
+
+  /**
+   * Completes that step-up: verifies the code and returns a single-use {@code IDENTITY_LINK} proof for the caller, with
+   * the holder id as target.
+   *
+   * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) when the holder's phone changed since the send
+   */
+  StepUpProof completeOtpOfLinkedPhone(String actorId, String challengeId, String code);
+
+  /**
    * Completes a TOTP step-up (recovery codes are not accepted; the login factor's replay guard and lockout apply).
    *
    * @throws com.mnd.iam.common.exception.ConflictException ({@code 409}) without an enabled factor

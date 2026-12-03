@@ -32,7 +32,7 @@ class ZaloMiniAppConfiguration {
       }
       log.warn("zalo.devStub.enabled");
       DevZaloAdapter dev = new DevZaloAdapter();
-      return new ZaloAdapters(dev, dev);
+      return new ZaloAdapters(dev, dev, dev);
     }
     String secretKey = env.getProperty("iam.zalo-mini-app.secret-key", "");
     if (secretKey.isBlank()) {
@@ -45,11 +45,11 @@ class ZaloMiniAppConfiguration {
       throw new IllegalStateException("iam.zalo-mini-app.graph-base-url must be https with the prod profile");
     }
     GraphZaloAdapter graph = new GraphZaloAdapter(base, secretKey, json);
-    return new ZaloAdapters(graph, graph);
+    return new ZaloAdapters(graph, graph, graph);
   }
 
-  /** The two ports, possibly absent. */
-  record ZaloAdapters(ZaloIdentityVerifier verifier, ZaloLocationResolver location) {
-    static final ZaloAdapters NONE = new ZaloAdapters(null, null);
+  /** The three ports, possibly absent. */
+  record ZaloAdapters(ZaloIdentityVerifier verifier, ZaloLocationResolver location, ZaloPhoneResolver phone) {
+    static final ZaloAdapters NONE = new ZaloAdapters(null, null, null);
   }
 }

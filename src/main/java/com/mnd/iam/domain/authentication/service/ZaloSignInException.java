@@ -5,7 +5,7 @@ public class ZaloSignInException extends RuntimeException {
 
   /** {@code UNAVAILABLE}: off, no adapter, or Zalo unreachable (retry later); the others are the caller's problem. */
   public enum Reason {
-    UNAVAILABLE, INVALID_TOKEN, IDENTITY_REFUSED, MFA_REQUIRED
+    UNAVAILABLE, INVALID_TOKEN, INVALID_PHONE_TOKEN, IDENTITY_REFUSED, MFA_REQUIRED
   }
 
   private final Reason reason;
