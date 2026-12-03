@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
 @Service
 class BrowserClientService implements BrowserClientContract {
 
-  /** ASSUMPTION (needs user confirmation): the first-party browser lifetimes (the dev {@code login-test} client uses the same). */
+  /** Confirmed by user decision 2026-12-03 (E): the first-party browser lifetimes (the dev {@code login-test} client uses the same). */
   static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(10);
   static final Duration REFRESH_TOKEN_TTL = Duration.ofHours(8);
   static final Set<String> ALLOWED_SCOPES = Set.of("openid", "profile", "email");

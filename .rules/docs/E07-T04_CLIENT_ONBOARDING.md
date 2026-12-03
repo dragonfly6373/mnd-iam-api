@@ -25,7 +25,7 @@ The last three have no startup path or route: a secret must be shown once to the
 | `post-logout-redirect-uris` | same rules; where `/connect/logout` may send the browser back |
 | `scopes` | `openid` is always added; `profile`, `email` optional |
 
-Fixed by the service: public client, PKCE `S256` required, no consent screen, access token 10 minutes, refresh token 8 hours and rotating (ASSUMPTION (needs user confirmation): these lifetimes; the dev `login-test` client uses the same). Idempotent: an existing client id is left as it is; to change one, register a new id. A refused entry (policy) stops startup with `CRITICAL sso.startup.failed`. Every registration is `NOTICE audit.sso.browser_client`.
+Fixed by the service: public client, PKCE `S256` required, no consent screen, access token 10 minutes, refresh token 8 hours and rotating (confirmed by user decision 2026-12-03 (E): these lifetimes; scopes `openid profile email`; the dev `login-test` client uses the same). Idempotent: an existing client id is left as it is; to change one, register a new id. A refused entry (policy) stops startup with `CRITICAL sso.startup.failed`. Every registration is `NOTICE audit.sso.browser_client`.
 
 Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers call the token, revoke, JWKS, UserInfo, and discovery endpoints).
 

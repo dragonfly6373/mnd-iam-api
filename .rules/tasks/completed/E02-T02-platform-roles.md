@@ -43,3 +43,4 @@ The `rbac` platform-role service slice: `PlatformPermission` (15 codes) and `Def
 
 ### 2026-12-03 (run 13, host evidence)
 - **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors. Full suite on the host; the run 12 scoped evidence above stays as recorded.
+- **Host evidence (run 13):** PASSED on host (scoped gate) at `23e796a` (orchestrator, 2026-12-03): `BoundaryTest`, `PlatformPermissionParityTest`, `DefaultPlatformRolesParityTest`, `PlatformPermission*Test`: 12 run, 0 failures (`logs/host-gate-iam-scoped-23e796a.log`). The code names of `platform.notifications.read` / `platform.search.read` are confirmed by user decision 2026-12-03 (D).

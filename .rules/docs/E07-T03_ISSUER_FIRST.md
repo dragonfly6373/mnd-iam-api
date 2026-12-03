@@ -31,6 +31,9 @@ Order matters: the issuer must already answer before anything points at it.
 3. Admin app: set `VITE_OIDC_ISSUER={issuer}` and `VITE_OIDC_CLIENT_ID={admin client id}`; rebuild (Vite variables are compile-time) and deploy.
 4. Leave the other apps on the old issuer until E07-T04.
 
+5. API gateway route (user decision 2026-12-03 (decision 25), Option A; the gateway configuration is host-side, with store E20-T02): route `/api/system/iam/**` to mnd-iam-api with a path rewrite to `/system/iam/**`. The admin app keeps one base URL (`/api`) and one token; no CORS entry for the admin origin. The platform-role, MFA-reset and client-provisioning screens (admin TASK-032, 035, 036) wait for this route.
+6. Non-production issuer cutover is a host action (user decision 2026-12-03 (decision 26g)), validated with an IAM-issued staff token against permission-guarded store routes; keep this runbook in step with store E20-T02.
+
 ## 4. Acceptance (host-only)
 
 - [ ] A person opens the admin app, is sent to `{issuer}/oauth2/authorize`, signs in through the upstream, returns to `/auth/callback`, and the app holds an ID token with `iss={issuer}` and `aud={admin client id}`.
@@ -38,6 +41,7 @@ Order matters: the issuer must already answer before anything points at it.
 - [ ] A token with a wrong audience or a wrong issuer is refused by store-api (`401`).
 - [ ] After `POST /oauth2/revoke` or a logout, the refresh token no longer works (access tokens stay valid up to 5 minutes, plan R3).
 - [ ] IAM logs show `NOTICE audit.authentication.login auth.login.succeeded` and no subject or email.
+- [ ] Through the gateway: an admin token issued by IAM reaches `GET /api/system/iam/platform-roles` and `POST /api/system/iam/identities/{id}/mfa-reset` (without a step-up proof the answer is `403 STEP_UP_REQUIRED` from IAM, not a gateway or CORS error) (decision 25).
 
 ## 5. Rollback
 

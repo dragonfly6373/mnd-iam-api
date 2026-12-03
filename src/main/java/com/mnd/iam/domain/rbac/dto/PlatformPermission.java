@@ -90,7 +90,7 @@ public enum PlatformPermission {
   PLATFORM_IAM_CLIENTS_MANAGE("platform.iam.clients.manage"),
   /**
    * Catalog parity with store-api (IAM-REQ-2026-12-03-notification-search-read-permissions, store ADR-086 D2): read the
-   * staff notification delivery log. ASSUMPTION (needs user confirmation): the code name is a store-api assumption.
+   * staff notification delivery log. Confirmed by user decision 2026-12-03 (D): code parity with store-api.
    * Like every platform code it is effective only with an enabled MFA factor. {@code platform-admin} holds it.
    */
   PLATFORM_NOTIFICATIONS_READ("platform.notifications.read"),
