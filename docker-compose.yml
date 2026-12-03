@@ -1,0 +1,54 @@
+# mnd-iam-api and its own PostgreSQL 18 database (E06-T04, ADR-001 D6, D17). Local and CI use; the workspace-level
+# compose file can include this one (`include: [mnd-iam-api/docker-compose.yml]`).
+#
+#   cp .env.example .env     # then fill the required values below (names in .env.example)
+#   docker compose up --build
+#
+# Required (compose stops with the message if one is missing): IAM_DB_PASSWORD, IAM_TOKEN_DIGEST_KEY,
+# IAM_SIGNING_KEY_ENCRYPTION_KEY. Nothing else is needed to start: an empty database gets the schema from Flyway and
+# one signing key; sign-in needs an upstream provider (see .env.example). The image's default profile is `prod`
+# (https issuer, JSON logs); this file runs the default profile so that a local http issuer is accepted.
+# No value is written here; the database has no published port.
+
+services:
+  iam-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: iam_db
+      POSTGRES_USER: ${IAM_DB_USERNAME:-iam}
+      POSTGRES_PASSWORD: ${IAM_DB_PASSWORD:?set IAM_DB_PASSWORD in .env}
+    volumes:
+      - iam-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d iam_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  mnd-iam-api:
+    build:
+      context: .
+    depends_on:
+      iam-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      IAM_HTTP_PORT: "8081"
+      IAM_DB_URL: jdbc:postgresql://iam-db:5432/iam_db
+      IAM_DB_USERNAME: ${IAM_DB_USERNAME:-iam}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD:?set IAM_DB_PASSWORD in .env}
+      IAM_ISSUER_URI: ${IAM_ISSUER_URI:-http://localhost:8081}
+      IAM_TOKEN_DIGEST_KEY: ${IAM_TOKEN_DIGEST_KEY:?set IAM_TOKEN_DIGEST_KEY in .env (openssl rand -base64 32)}
+      IAM_SIGNING_KEY_ENCRYPTION_KEY: ${IAM_SIGNING_KEY_ENCRYPTION_KEY:?set IAM_SIGNING_KEY_ENCRYPTION_KEY in .env (openssl rand -base64 32)}
+      IAM_MFA_ENCRYPTION_SECRET: ${IAM_MFA_ENCRYPTION_SECRET:-}
+      IAM_VERIFICATION_CODE_HMAC_SECRET: ${IAM_VERIFICATION_CODE_HMAC_SECRET:-}
+      IAM_SELF_REGISTRATION_ENABLED: ${IAM_SELF_REGISTRATION_ENABLED:-}
+      IAM_CORS_ALLOWED_ORIGINS: ${IAM_CORS_ALLOWED_ORIGINS:-}
+      IAM_RBAC_BOOTSTRAP_PLATFORM_ADMINS: ${IAM_RBAC_BOOTSTRAP_PLATFORM_ADMINS:-}
+    ports:
+      - "${IAM_HTTP_PORT:-8081}:8081"
+    restart: unless-stopped
+
+volumes:
+  iam-db-data:
