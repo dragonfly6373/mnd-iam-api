@@ -1,6 +1,8 @@
 package com.mnd.iam.domain.rbac.service;
 
+import com.mnd.iam.domain.rbac.dto.StoreDirectoryPushResponse;
 import com.mnd.iam.domain.rbac.dto.StoreRoleProvisioningResult;
+import com.mnd.iam.domain.rbac.dto.StoreStatus;
 import java.time.OffsetDateTime;
 
 /**
@@ -23,4 +25,17 @@ public interface StoreRoleProvisioningContract {
    */
   StoreRoleProvisioningResult provisionDefaultRoles(
       String storeId, String ownerAuthIdentityId, OffsetDateTime storeChangedAt);
+
+  /**
+   * The store push of store-api with an optional owner (user decision 2026-12-03, Q14 = B), in one transaction:
+   * applies the directory change; when {@code ownerAuthIdentityId} is given, the status is {@code ACTIVE}, and
+   * the store is still active afterwards, provisions the default roles and grants the owner as
+   * {@link #provisionDefaultRoles} does (re-pushes never re-grant; a different owner in a later push changes
+   * nothing). An owner sent with {@code DEACTIVATED}, or for a store a newer change keeps deactivated, is ignored.
+   *
+   * @throws com.mnd.iam.common.exception.ResourceNotFoundException ({@code 404}) for an unknown or deleted
+   *     owner identity; the whole push is rolled back, so the sender retries
+   */
+  StoreDirectoryPushResponse push(
+      String storeId, StoreStatus status, OffsetDateTime changedAt, String ownerAuthIdentityId);
 }

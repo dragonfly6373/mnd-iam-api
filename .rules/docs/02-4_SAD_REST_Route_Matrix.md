@@ -38,7 +38,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `POST` | `/auth/mfa/enrollment` | person | creates a pending TOTP factor; secret and URI returned once (E04-T01); `409` when enabled, `503` without `IAM_MFA_ENCRYPTION_SECRET` |
 | `POST` | `/auth/mfa/enrollment/confirmation` | person | body `{factorId, code}`; enables the factor, returns ten recovery codes once; `410` after 10 minutes |
 | `POST` | `/auth/mfa/recovery-codes/rotation` | person | needs an enabled factor; returns ten fresh codes once |
-| `PUT` | `/system/store-directory/{storeId}` | machine | scope `iam.store_directory.write` (store-api's client, ADR-003 D5); body `{status, changedAt}` |
+| `PUT` | `/system/store-directory/{storeId}` | machine | scope `iam.store_directory.write` (store-api's client, ADR-003 D5); body `{status, changedAt, ownerIdentityId?}` (the owner is optional; with `active` the same request provisions the default roles and grants `STORE_OWNER`, user decision 2026-12-03 Q14 = B) |
 
 ## Not routed yet
 

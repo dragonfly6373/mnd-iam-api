@@ -249,6 +249,28 @@ class RestApiChainPostgresTest {
   }
 
   @Test
+  void theStorePushWithAnOwnerMakesTheFirstOwnerWithoutAnyOtherStep() throws Exception {
+    MachineClientCredentials storeApi = machines.registerServiceClient("test", "store-api-" + UUID.randomUUID(),
+        Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE));
+    String token = machineToken(storeApi, MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE);
+    String store = "store_" + UUID.randomUUID();
+    String owner = identity();
+    String at = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1).toString();
+    String path = "/system/store-directory/" + store;
+
+    HttpResponse<String> unknown = call("PUT", path, token,
+        "{\"status\":\"active\",\"changedAt\":\"" + at + "\",\"ownerIdentityId\":\"nobody-" + UUID.randomUUID() + "\"}");
+    assertThat(unknown.statusCode()).as(unknown.body()).isEqualTo(404);
+
+    HttpResponse<String> pushed = call("PUT", path, token,
+        "{\"status\":\"active\",\"changedAt\":\"" + at + "\",\"ownerIdentityId\":\"" + owner + "\"}");
+    assertThat(pushed.statusCode()).as(pushed.body()).isEqualTo(200);
+    assertThat(pushed.body()).contains("REGISTERED").contains("\"ownerGranted\":true");
+    assertThat(call("GET", "/iam/stores/" + store + "/roles", personToken(owner), null).statusCode())
+        .as("the owner now manages the store roles").isEqualTo(200);
+  }
+
+  @Test
   void aPersonTokenIssuedBeforeARevocationIsRefused() {
     String identity = identity();
     String token = personToken(identity);

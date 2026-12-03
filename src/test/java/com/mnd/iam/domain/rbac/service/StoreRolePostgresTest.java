@@ -158,6 +158,58 @@ class StoreRolePostgresTest {
   // ----- provisioning -----
 
   @Test
+  void aPushWithAnOwnerRegistersTheStoreAndGrantsTheOwnerOnce() {
+    String store = store();
+    String owner = identity();
+    var first = provisioning.push(store, StoreStatus.ACTIVE, earlier(), owner);
+    assertThat(first.outcome()).isEqualTo(com.mnd.iam.domain.rbac.dto.StoreDirectoryChange.Outcome.REGISTERED);
+    assertThat(first.ownership().ownerGranted()).isTrue();
+    assertThat(activeRoles(store)).isEqualTo(5);
+    assertThat(holders(store, "store.roles.manage")).isEqualTo(1);
+
+    // A replay and a push naming another owner change nothing (ASSUMPTION: ownership moves through the role routes).
+    var replay = provisioning.push(store, StoreStatus.ACTIVE, earlier(), owner);
+    var other = provisioning.push(store, StoreStatus.ACTIVE, OffsetDateTime.now(ZoneOffset.UTC), identity());
+    assertThat(replay.ownership().ownerGranted()).isFalse();
+    assertThat(other.ownership().ownerGranted()).isFalse();
+    assertThat(holders(store, "store.roles.manage")).isEqualTo(1);
+    assertThat(stores.isActiveStore(store)).isTrue();
+  }
+
+  @Test
+  void aPushWithoutAnOwnerOnlyRegistersTheStore() {
+    String store = store();
+    var result = provisioning.push(store, StoreStatus.ACTIVE, earlier(), null);
+    assertThat(result.ownership()).isNull();
+    assertThat(activeRoles(store)).isZero();
+    assertThat(stores.isActiveStore(store)).isTrue();
+  }
+
+  @Test
+  void aPushWithAnUnknownOwnerIsRefusedAndRegistersNothing() {
+    String store = store();
+    assertThatThrownBy(() -> provisioning.push(store, StoreStatus.ACTIVE, earlier(), "ident_missing_" + UUID.randomUUID()))
+        .isInstanceOf(ResourceNotFoundException.class);
+    assertThatThrownBy(() -> provisioning.push(store, StoreStatus.ACTIVE, earlier(), deletedIdentity()))
+        .isInstanceOf(ResourceNotFoundException.class);
+    assertThat(stores.isActiveStore(store)).as("rolled back with the refusal").isFalse();
+    assertThat(activeRoles(store)).isZero();
+  }
+
+  @Test
+  void anOwnerSentWithADeactivationOrAfterANewerDeactivationIsIgnored() {
+    String store = store();
+    var off = provisioning.push(store, StoreStatus.DEACTIVATED, earlier(), identity());
+    assertThat(off.ownership()).isNull();
+    assertThat(activeRoles(store)).isZero();
+    // An older "active" push is stale; the store stays deactivated and gets no roles.
+    var stale = provisioning.push(store, StoreStatus.ACTIVE, earlier().minusMinutes(5), identity());
+    assertThat(stale.ownership()).isNull();
+    assertThat(activeRoles(store)).isZero();
+    assertThat(stores.isActiveStore(store)).isFalse();
+  }
+
+  @Test
   void provisioningRegistersTheStoreCreatesTheDefaultRolesAndGrantsOwner() {
     String store = store();
     String owner = identity();

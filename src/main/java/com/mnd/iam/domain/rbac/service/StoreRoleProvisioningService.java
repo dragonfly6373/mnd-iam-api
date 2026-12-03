@@ -4,6 +4,8 @@ import com.mnd.iam.common.exception.ResourceNotFoundException;
 import com.mnd.iam.common.logging.AuditLoggers;
 import com.mnd.iam.common.logging.LogSafe;
 import com.mnd.iam.domain.identity.service.UserLookupContract;
+import com.mnd.iam.domain.rbac.dto.StoreDirectoryChange;
+import com.mnd.iam.domain.rbac.dto.StoreDirectoryPushResponse;
 import com.mnd.iam.domain.rbac.dto.StorePermission;
 import com.mnd.iam.domain.rbac.dto.StoreRoleProvisioningResult;
 import com.mnd.iam.domain.rbac.dto.StoreStatus;
@@ -63,12 +65,33 @@ class StoreRoleProvisioningService implements StoreRoleProvisioningContract {
 
   @Override
   @Transactional
+  public StoreDirectoryPushResponse push(
+      String storeId, StoreStatus status, OffsetDateTime changedAt, String ownerAuthIdentityId) {
+    StoreDirectoryChange change = directoryChanges.applyChange(storeId, status, changedAt);
+    if (ownerAuthIdentityId == null || ownerAuthIdentityId.isBlank()) {
+      return StoreDirectoryPushResponse.of(change, null);
+    }
+    boolean active = status == StoreStatus.ACTIVE
+        && directory.lockStatus(storeId).map(StoreStatus.ACTIVE.code()::equals).orElse(false);
+    if (!active) {
+      log.info("rbac.storeRole.push.ownerIgnored store={} status={}", LogSafe.id(storeId), status.code());
+      return StoreDirectoryPushResponse.of(change, null);
+    }
+    return StoreDirectoryPushResponse.of(change, provision(storeId, ownerAuthIdentityId));
+  }
+
+  @Override
+  @Transactional
   public StoreRoleProvisioningResult provisionDefaultRoles(
       String storeId, String ownerAuthIdentityId, OffsetDateTime storeChangedAt) {
     log.debug("rbac.storeRole.provision.start store={} owner={}", LogSafe.id(storeId),
         LogSafe.id(ownerAuthIdentityId));
     // ADR-003 D6: the request that provisions a store also registers it (400 for invalid input).
     directoryChanges.applyChange(storeId, StoreStatus.ACTIVE, storeChangedAt);
+    return provision(storeId, ownerAuthIdentityId);
+  }
+
+  private StoreRoleProvisioningResult provision(String storeId, String ownerAuthIdentityId) {
     // A newer deactivation wins over this registration (D3): then the store is not provisioned.
     boolean active = directory.lockStatus(storeId).map(StoreStatus.ACTIVE.code()::equals).orElse(false);
     if (!active) {
