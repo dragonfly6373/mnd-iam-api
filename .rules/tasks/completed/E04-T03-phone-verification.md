@@ -28,3 +28,5 @@ Account-phone and contact-phone verification on the OTP engine, with the store-a
 - **Decisions (ASSUMPTION, needs user confirmation):** (1) tokens are revoked only when a verified account phone is *replaced*, not on the first verification; trusted devices are revoked on both. (2) the lookup route and its scope name. (3) the proof is consumed after the send; a race on one proof can send two codes, both for the phone the proof authorized.
 - **Cross-module:** proposal in `/contracts/iam-requests/IAM-REQ-2026-12-03-phone-verification-lookup.md`.
 - **Next:** E04-T04 (new-device login).
+
+- **Host verify:** PASSED on host `./run.sh verify` at 12b6c43 (orchestrator, 2026-12-03): 441 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).

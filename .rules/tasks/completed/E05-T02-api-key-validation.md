@@ -26,3 +26,5 @@ Opaque keys cannot be verified through JWKS, so a downstream service asks this o
 - **Decisions (ASSUMPTION, needs user confirmation):** (1) P5 = A taken from the plan's recommendation; (2) route and scope names; (3) the 60-second default TTL; (4) the answer is `200` with `active=false` for a bad key (RFC 7662 style) rather than `401`.
 - **Cross-module:** proposal for store-api's downstream filter in `/contracts/iam-requests/IAM-REQ-2026-12-03-api-key-introspection.md`.
 - **Next:** E05-T03 (store permission `store.api_keys.manage` plus step-up) is a policy-shaped task (who may create publishable keys through which route); not started in this run (task cap).
+
+- **Host verify:** PASSED on host `./run.sh verify` at 12b6c43 (orchestrator, 2026-12-03): 441 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).

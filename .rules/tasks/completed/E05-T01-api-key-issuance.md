@@ -26,3 +26,5 @@ The `apikey` domain on V001 `api_key` (no migration): `ApiKeyContract` (`create`
 - **Decisions (ASSUMPTION, needs user confirmation):** (1) digest encoding: standard Base64 of SHA-256(decoded salt ‖ UTF-8 secret segment), salt stored as standard Base64 (the SAD gives the recipe, not the alphabet); a copied store-api row must authenticate, so store-api is asked for a test vector (below). (2) the key id is `UUID.randomUUID().toString()`; `redacted` is `<prefix>_<id>_***` (store-api's format is not in the references). (3) `/keys` accepts only a secret key; there is no person route to create the first secret key (SAD §11: a trusted operational process; the data copy brings existing keys). (4) title limit 255. (5) `revoked_by` is the creator id.
 - **Cross-module:** `/contracts/iam-requests/IAM-REQ-2026-12-03-api-key-test-vector.md`.
 - **Next:** E05-T02 needs plan decision P5 (introspection endpoint; recommended) and the ADR-053 header table.
+
+- **Host verify:** PASSED on host `./run.sh verify` at 12b6c43 (orchestrator, 2026-12-03): 441 run, 0 failures, 0 errors, 0 skipped (incl. BaselineSchemaPostgresTest on PostgreSQL 18).
