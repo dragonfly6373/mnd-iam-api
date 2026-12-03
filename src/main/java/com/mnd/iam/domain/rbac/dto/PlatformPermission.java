@@ -95,11 +95,23 @@ public enum PlatformPermission {
    */
   PLATFORM_NOTIFICATIONS_READ("platform.notifications.read"),
   /**
-   * Catalog parity with store-api (same request, store ADR-086 D2): read the search index status. ASSUMPTION (needs
-   * user confirmation): the code name is a store-api assumption. Effective only with an enabled MFA factor.
+   * Catalog parity with store-api (same request, store ADR-086 D2): read the search index status. Confirmed by user decision
+   * 2026-12-03 (D): code parity with store-api. Effective only with an enabled MFA factor.
    * {@code platform-admin} holds it.
    */
-  PLATFORM_SEARCH_READ("platform.search.read");
+  PLATFORM_SEARCH_READ("platform.search.read"),
+  /**
+   * Catalog parity (user decision 2026-12-03 (decision 26b), approved): manage the platform-wide default layout
+   * configuration (admin and store-api UI defaults). Effective only with an enabled MFA factor. {@code platform-admin}
+   * holds it. The store-api snapshot does not carry it yet, so the parity tests list it in {@code IAM_ADDITIONS}.
+   */
+  PLATFORM_UI_DEFAULTS_MANAGE("platform.ui.defaults.manage"),
+  /**
+   * Catalog parity (STORE-REQ-2026-12-03-platform-chat-moderate, store ADR-084 A7): read the queue of buyer reports of chat
+   * messages, read the reported conversation, and resolve a report. The code name is a store-api ASSUMPTION (needs user
+   * confirmation). Effective only with an enabled MFA factor. {@code platform-admin} holds it.
+   */
+  PLATFORM_CHAT_MODERATE("platform.chat.moderate");
 
   private final String code;
 
