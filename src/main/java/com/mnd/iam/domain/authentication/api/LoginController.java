@@ -31,7 +31,9 @@ class LoginController {
 
   @GetMapping("/login")
   String login(Authentication authentication, Model model,
-      @org.springframework.web.bind.annotation.RequestParam(name = "error", required = false) String error) {
+      @org.springframework.web.bind.annotation.RequestParam(name = "error", required = false) String error,
+      @org.springframework.web.bind.annotation.RequestParam(name = "mfaReset", required = false) String mfaReset) {
+    model.addAttribute("mfaReset", mfaReset != null);
     model.addAttribute("providers", providers.list());
     model.addAttribute("failed", error != null);
     model.addAttribute("reason", error == null ? null : INVITE_MESSAGES.get(error));

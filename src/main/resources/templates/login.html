@@ -17,6 +17,7 @@
 <body>
 <main>
   <h1>Sign in</h1>
+  <p th:if="${mfaReset}">Your authenticator was reset and you were signed out everywhere. Sign in again, then set up a new authenticator.</p>
   <p th:if="${signedIn}">You are signed in. Return to the application that sent you here.</p>
   <p class="error" role="alert" th:if="${failed && reason == null}">Sign-in failed. Try again, or use another account.</p>
   <p class="error" role="alert" th:if="${failed && reason != null}" th:text="${reason}">Invitation refused.</p>

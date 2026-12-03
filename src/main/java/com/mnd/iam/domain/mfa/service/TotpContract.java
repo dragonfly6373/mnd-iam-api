@@ -34,6 +34,13 @@ public interface TotpContract {
    */
   void verifyLogin(String authIdentityId, String totpCode, String recoveryCode);
 
+  /**
+   * Removes the identity's TOTP factor (pending or enabled, locked or not) and every recovery code (E04-T06, user
+   * decision 2026-12-03, Q18). Locks the identity row first. Returns whether an enabled factor was removed; idempotent.
+   * The caller owns the authorization and the revocation of tokens, sessions, and trusted devices.
+   */
+  boolean removeFactors(String authIdentityId);
+
   /** TOTP-only check for step-up (E04-T05); {@code false} for a wrong code, no factor, or a lock. Counts failures. */
   boolean verifyStepUpCode(String authIdentityId, String totpCode);
 }

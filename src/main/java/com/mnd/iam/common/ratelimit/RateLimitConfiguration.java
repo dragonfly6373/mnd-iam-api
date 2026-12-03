@@ -27,7 +27,7 @@ public class RateLimitConfiguration {
     return List.of(
         rule(env, "token", List.of("POST"), List.of("/oauth2/token", "/oauth2/revoke"), 120, true),
         rule(env, "sign-in", List.of("GET"), List.of("/oauth2/authorization/*", "/login/oauth2/code/*"), 30, false),
-        rule(env, "login-steps", List.of("POST"), List.of("/login/mfa", "/login/device", "/login/device/send"), 30, false),
+        rule(env, "login-steps", List.of("POST"), List.of("/login/mfa", "/login/mfa/reset", "/login/mfa/reset/send", "/login/device", "/login/device/send"), 30, false),
         rule(env, "auth-api", List.of("POST", "PUT", "DELETE"), List.of("/auth/**"), 30, false));
   }
 

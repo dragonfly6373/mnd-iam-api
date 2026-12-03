@@ -21,6 +21,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | `GET` | `/system/iam/platform-roles` | person | `platform.roles.grant` (effective: active staff, MFA) |
 | `POST` | `/system/iam/platform-roles/{roleId}/assignments` | person | `platform.roles.grant` and a `PLATFORM_ROLE_CHANGE` proof in `X-Step-Up-Token` (refused until E04-T05) |
 | `DELETE` | `/system/iam/platform-roles/{roleId}/assignments/{userId}` | person | the same |
+| `POST` | `/system/iam/identities/{identityId}/mfa-reset` | person | `platform.iam.mfa.reset` (effective: active staff, MFA) and a `PLATFORM_ROLE_CHANGE` proof bound to `mfa-reset:<identityId>` in `X-Step-Up-Token` (ASSUMPTION (needs user confirmation): reuses the action to avoid a V005 CHECK migration); `409` for one's own identity or a target without an enabled factor; `204`; removes the authenticator and recovery codes and revokes tokens, sessions, and trusted devices (E04-T06, user decision 2026-12-03, Q18) |
 | `POST` | `/auth/step-up` | person | body `{action, targetRef}`; sends a step-up code to the verified account phone (`409` without one); `429` over the OTP limits, `503` when delivery fails (E04-T05) |
 | `POST` | `/auth/step-up/completion` | person | body `{challengeId, code}`; returns the proof `stepUpToken` once (5 minutes, single use) |
 | `POST` | `/auth/step-up/totp` | person | body `{action, targetRef, code}`; TOTP instead of a phone code (no recovery codes); `409` without an enabled factor |

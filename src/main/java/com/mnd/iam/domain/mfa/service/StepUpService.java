@@ -102,7 +102,13 @@ class StepUpService implements StepUpContract {
       log.info("mfa.stepUp.rejected status=409 reason=accountPhoneChanged identity={}", LogSafe.id(authIdentityId));
       throw new ConflictException("The account phone has changed");
     }
-    StepUpAction action = StepUpAction.valueOf(verified.binding().get(BINDING_ACTION));
+    String boundAction = verified.binding().get(BINDING_ACTION);
+    if (boundAction == null) {
+      // A challenge issued for something else (an MFA reset, E04-T06) never becomes a step-up proof.
+      audit.warn("stepUp.rejected identity={} reason=wrongChallengeAction", LogSafe.id(authIdentityId));
+      throw new ForbiddenException(ApiErrorCode.STEP_UP_REQUIRED, "A valid step-up proof is required for this change");
+    }
+    StepUpAction action = StepUpAction.valueOf(boundAction);
     refuseLinkAction(action);
     return issueProof(authIdentityId, action, verified.binding().get(BINDING_TARGET), StepUpMethod.PHONE_OTP,
         verified.id());

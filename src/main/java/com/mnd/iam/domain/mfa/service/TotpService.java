@@ -187,6 +187,18 @@ class TotpService implements TotpContract {
   }
 
   @Override
+  @Transactional
+  public boolean removeFactors(String authIdentityId) {
+    lockIdentity(authIdentityId);
+    Optional<FactorRow> found = factors.lockActiveTotp(authIdentityId);
+    found.ifPresent(row -> factors.softDelete(row.id()));
+    factors.deleteRecoveryCodes(authIdentityId);
+    boolean wasEnabled = found.filter(row -> "enabled".equals(row.status())).isPresent();
+    audit.info("auth.mfa.removed identity={} enabled={}", LogSafe.id(authIdentityId), wasEnabled);
+    return wasEnabled;
+  }
+
+  @Override
   @Transactional(noRollbackFor = ApiException.class)
   public boolean verifyStepUpCode(String authIdentityId, String totpCode) {
     requireConfigured();

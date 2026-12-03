@@ -92,6 +92,7 @@ class SignInMfaPostgresTest {
   @Autowired IdentityResolutionContract identities;
   @Autowired TotpContract totp;
   @Autowired JdbcTemplate jdbc;
+  @Autowired com.mnd.iam.domain.mfa.service.DevOtpSink sink;
   @Autowired JsonMapper json;
 
   private String base() {
@@ -282,6 +283,44 @@ class SignInMfaPostgresTest {
     assertThat(access.getStringListClaim("amr")).containsExactly("fed");
     assertThat(access.getStringClaim("acr")).isEqualTo("urn:mnd:iam:acr:fed");
     assertThat(access.getStringListClaim("platform_permissions")).isEmpty();
+  }
+
+  @Test
+  void aLostDeviceIsResetByAPhoneCodeFromTheMfaPageAndEverySessionEnds() {
+    Person person = person(true);
+    String phone = "+849" + String.format("%08d", Math.abs(UUID.randomUUID().getMostSignificantBits()) % 100_000_000);
+    jdbc.update("INSERT INTO auth_verification (id, auth_identity_id, entity_id, entity_type, code_provider, verified_at, requested_at) "
+        + "VALUES (?, ?, ?, 'phone', 'zalo', now(), now())", "v-" + UUID.randomUUID(), person.id(), phone);
+    AfterSignIn step = signInUpstream(registerClient(), person.subject());
+    HttpResponse<String> mfaPage = step.browser().get(step.location());
+    assertThat(mfaPage.body()).contains("/login/mfa/reset");
+
+    // A page load sends nothing; the POST does.
+    HttpResponse<String> resetPage = step.browser().get(base() + "/login/mfa/reset");
+    assertThat(resetPage.statusCode()).isEqualTo(200);
+    HttpResponse<String> sent = step.browser().submit(base() + "/login/mfa/reset/send",
+        "_csrf=" + BrowserSession.csrfToken(resetPage));
+    assertThat(sent.statusCode()).isEqualTo(302);
+    HttpResponse<String> codePage = step.browser().get(base() + "/login/mfa/reset");
+    assertThat(codePage.body()).contains("Enter the code sent to");
+    HttpResponse<String> wrong = step.browser().submit(base() + "/login/mfa/reset",
+        "code=000000&_csrf=" + BrowserSession.csrfToken(codePage));
+    assertThat(wrong.statusCode()).isEqualTo(200);
+    assertThat(wrong.body()).contains("That code was not accepted");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_mfa_factor WHERE auth_identity_id = ? AND deleted_at IS NULL",
+        Long.class, person.id())).isEqualTo(1);
+
+    String code = sink.lastCode(phone);
+    HttpResponse<String> done = step.browser().submit(base() + "/login/mfa/reset",
+        "code=" + code + "&_csrf=" + BrowserSession.csrfToken(wrong));
+    assertThat(done.statusCode()).isEqualTo(302);
+    assertThat(BrowserSession.location(done)).endsWith("/login?mfaReset");
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_mfa_factor WHERE auth_identity_id = ? AND deleted_at IS NULL",
+        Long.class, person.id())).isZero();
+    // Every session of the identity is gone: the old cookie no longer leads anywhere signed in.
+    HttpResponse<String> after = step.browser().get(base() + "/login/mfa/reset");
+    assertThat(after.statusCode()).isIn(302, 401);
+    logs.assertNotContains(code, person.secret());
   }
 
   @Test

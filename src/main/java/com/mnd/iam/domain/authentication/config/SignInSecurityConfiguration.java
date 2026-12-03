@@ -43,7 +43,7 @@ public class SignInSecurityConfiguration {
     http.securityMatcher(LOGIN_PAGE, LOGIN_PAGE + "/**", "/oauth2/authorization/**")
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers(LOGIN_PAGE, "/oauth2/authorization/**", LOGIN_PAGE + "/oauth2/code/**").permitAll()
-            .requestMatchers(MfaStepGateFilter.MFA_PAGE).authenticated()
+            .requestMatchers(MfaStepGateFilter.MFA_PAGE, MfaStepGateFilter.MFA_PAGE + "/reset", MfaStepGateFilter.MFA_PAGE + "/reset/send").authenticated()
             .requestMatchers(MfaStepGateFilter.DEVICE_PAGE, MfaStepGateFilter.DEVICE_PAGE + "/send").authenticated()
             .anyRequest().denyAll())
         .formLogin(form -> form.disable())
