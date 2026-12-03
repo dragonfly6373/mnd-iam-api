@@ -40,3 +40,6 @@ The `rbac` platform-role service slice: `PlatformPermission` (15 codes) and `Def
 
 ### 2026-12-03 (autopilot run 12)
 - **Verified:** `platform.workflows.operate` and `platform.iam.mfa.reset` added to the catalog and the platform-admin template (user decision 2026-12-03, Q21/Q18); parity tests compare the store-api snapshot plus `IAM_ADDITIONS`. `./run.sh test-fast rbac` 9/0/0; PostgreSQL 16 scratch `rbac` 77/0/0.
+
+### 2026-12-03 (run 13, host evidence)
+- **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors. Full suite on the host; the run 12 scoped evidence above stays as recorded.

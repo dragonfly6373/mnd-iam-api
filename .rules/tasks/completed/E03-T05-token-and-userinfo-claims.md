@@ -42,3 +42,6 @@ Write the claims contract and implement it: the access-token customizer (store s
 
 ### 2026-12-03 (autopilot run 12)
 - **Verified:** additive `account_holder` claim (user decision 2026-12-03, Q23 = A; SAD §9, `AccountHolderLookupContract`). `test-fast sso` 107/0/0; `TokenClaimsPostgresTest` 7/0/0 on PostgreSQL 16 scratch. ASSUMPTION (needs user confirmation): the claim is a list (one id per provider binding), see SAD §9.
+
+### 2026-12-03 (run 13, host evidence)
+- **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors. Full suite on the host; the run 12 scoped evidence above stays as recorded.

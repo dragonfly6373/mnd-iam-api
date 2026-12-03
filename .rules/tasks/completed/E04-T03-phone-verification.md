@@ -36,3 +36,6 @@ Account-phone and contact-phone verification on the OTP engine, with the store-a
 - **Built:** `EmailVerificationContract`/`EmailVerificationService` on `auth_verification` (store-api SAD §9 values), routes `POST /auth/email-verification` and `/completion`, port `EmailDelivery` with `SmtpEmailDelivery` (active only with `IAM_SMTP_HOST`; names in `.env.example`) and `DevEmailSink`, `EmailVerificationRepository`; matrix lines added.
 - **Verified:** PostgreSQL 16 scratch DB: `EmailVerificationPostgresTest` 5/0/0, `SmtpEmailDeliveryTest` 2/0/0, `EmailDeliveryConfigurationTest` 3/0/0, `RestRouteMatrixPostgresTest`/`RestApiChainPostgresTest` 12/0/0, `test-fast architecture` 7/0/0. A real SMTP send is SKIPPED: host-only (SMTP settings are supplied by the user on the host).
 - **ASSUMPTIONS (needs user confirmation):** an address is proof of control, not a unique key (several identities may verify the same address); the code HMAC uses `IAM_VERIFICATION_CODE_HMAC_SECRET`, shared with the OTP engine; at most ten codes per identity per day; a machine lookup for store-api (like the phone one) is not built until store-api asks.
+
+### 2026-12-03 (run 13, host evidence, email part)
+- **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors.

@@ -35,3 +35,6 @@
 
 ### 2026-12-02 (autopilot run 3, host evidence)
 - **Verified:** `JAVA_HOME=openjdk-25.0.2 ./run.sh verify` PASSED on host at `83f8a03` (orchestrator, 2026-12-02; PostgreSQL 18 Testcontainers): 344 run, 0 failures, 0 errors, 0 skipped (including `BaselineSchemaPostgresTest`). Container `./run.sh test-fast` (JDK 25): 166/0. This closes the "host-only pending" criterion above. The confirmed by user decision 2026-12-03 markers of this task are not confirmed and stay.
+
+### 2026-12-03 (run 13, host evidence, client provisioning route)
+- **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors.

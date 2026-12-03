@@ -29,3 +29,6 @@
 - **Verified:** PostgreSQL 16 scratch database (no Docker): `mfa` structure 59/0/0 (incl. `MfaResetPostgresTest` 7), `authentication` 70/0/0 (incl. the browser reset test), `RestRouteMatrixPostgresTest` 2/0/0, `test-fast architecture` 7/0/0.
 - **Changes:** `MfaResetContract`/`MfaResetService`, `MfaResetController`, `MfaResetStepController`, `mfa-reset.html`, `TotpContract.removeFactors`, `StepUpService.completeOtp` guard, `PlatformPermission.PLATFORM_IAM_MFA_RESET`, route matrix line.
 - **Next:** none for this task (host `./run.sh verify`).
+
+### 2026-12-03 (run 13, host evidence)
+- **Host evidence:** PASSED on host `./run.sh verify` at `1b10b65` (orchestrator, 2026-12-03): 558 run, 0 failures, 0 errors. Full suite on the host; the run 12 scoped evidence above stays as recorded.
