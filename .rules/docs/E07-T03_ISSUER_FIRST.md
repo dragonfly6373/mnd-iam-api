@@ -19,7 +19,8 @@ Scope: configuration only, in a **non-production** environment first (store-api 
 3. **Upstream provider:** at least one real upstream (`spring.security.oauth2.client.registration.<id>.*`); the `mock` upstream is refused with `prod`. Without one nobody can sign in. Google needs a client id and secret from the user; Apple (E03-T12) and Zalo web (E03-T13) are optional and need theirs.
 4. **First people:** the platform administrator workaround and the store-owner **GAP** of E07-T02 §4 are still open; the sign-in test in §4 below needs only an ordinary identity (`IAM_SELF_REGISTRATION_ENABLED=true`), while the admin app's pages need permissions.
 5. **store-api's service client:** register it (E07-T02 step 4) and store its credentials in store-api's secret store. Enable store-api's directory push (`STORE_IAM_DIRECTORY_*`) **before** the switch so the first reconcile replays every store once (its E20-T03); check `PUT /system/store-directory/{storeId}` answers `200`.
-6. Write down the current values of the four settings (rollback, §5).
+6. **Owner reference ordering (run 11, OPEN conflict, see the run 11 note in [07-cutover](../tasks/07-cutover.md)).** store-api's push names the owner by its *local* identity id (store E20-T11); IAM expects the IAM `sub`. They are equal only with a data copy, which P6 excludes. Switch the issuer first (§3) and let the owners sign in once, but do not rely on the owner push to register stores until the user picks a resolution (store-api maps the owner to the IAM `sub`; or IAM accepts another reference; or the push omits the owner and owners are granted through roles or invitations). A `404` from the push is expected until then.
+7. Write down the current values of the four settings (rollback, §5).
 
 ## 3. The switch
 
