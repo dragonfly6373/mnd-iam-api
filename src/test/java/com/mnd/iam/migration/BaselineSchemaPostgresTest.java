@@ -48,6 +48,7 @@ class BaselineSchemaPostgresTest {
     migration = Flyway.configure()
         .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
         .locations("classpath:db/migration")
+        .placeholders(java.util.Map.of("iam_bootstrap_admin_id", "", "iam_bootstrap_admin_email", ""))
         .load()
         .migrate();
   }

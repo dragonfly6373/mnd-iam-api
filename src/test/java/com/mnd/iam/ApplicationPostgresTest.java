@@ -64,8 +64,9 @@ class ApplicationPostgresTest {
   @Test
   void flywayAppliedTheBaselineOnStartup() {
     assertThat(flyway.info().pending()).isEmpty();
-    assertThat(flyway.info().applied()).extracting(info -> info.getVersion().getVersion())
-        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017");
+    assertThat(flyway.info().applied()).extracting(info -> info.getVersion() == null ? "R:" + info.getDescription() : info.getVersion().getVersion())
+        .containsExactly("001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017",
+            "R:platform admin bootstrap");
   }
 
   @Test
