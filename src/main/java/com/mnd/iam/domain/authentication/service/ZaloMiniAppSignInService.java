@@ -57,7 +57,7 @@ class ZaloMiniAppSignInService implements ZaloMiniAppSignInContract {
   }
 
   @Override
-  public ZaloExchangeResult exchange(String zaloAccessToken, String phoneToken) {
+  public ZaloExchangeResult exchange(String zaloAccessToken, String phoneToken, String clientId) {
     log.debug("zalo.signin.begin");
     if (!available()) {
       log.info("zalo.signin.unavailable reason={}", enabled ? "noAdapter" : "disabled");
@@ -101,7 +101,7 @@ class ZaloMiniAppSignInService implements ZaloMiniAppSignInContract {
     }
     OidcUser user;
     try {
-      user = signIn.signIn(PROVIDER, zaloUserId, ISSUER);
+      user = signIn.signIn(PROVIDER, zaloUserId, ISSUER, null, clientId);
     } catch (SignInRefusedException refused) {
       // FederatedSignInService has logged the reason on the audit logger.
       throw new ZaloSignInException(Reason.IDENTITY_REFUSED);

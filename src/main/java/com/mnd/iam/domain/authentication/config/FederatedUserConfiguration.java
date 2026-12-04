@@ -43,9 +43,10 @@ class FederatedUserConfiguration {
       String issuer = idToken.getIssuer() == null ? null : idToken.getIssuer().toString();
       Map<String, Object> claims = idToken.getClaims();
       String token = inviteToken();
+      String clientId = savedClientId();
       InviteContext invite = token == null ? null : new InviteContext(token, claimText(claims, "email"),
           verified(claims.get("email_verified")), claimText(claims, "given_name"), claimText(claims, "family_name"));
-      return signInOrFail(signIn, registration, idToken.getSubject(), issuer, invite);
+      return signInOrFail(signIn, registration, idToken.getSubject(), issuer, invite, clientId);
     };
   }
 
@@ -59,17 +60,28 @@ class FederatedUserConfiguration {
       String token = inviteToken();
       InviteContext invite = token == null ? null : new InviteContext(token, null, false, null, null);
       return signInOrFail(signIn, registration, upstream.getName(), request.getClientRegistration()
-          .getProviderDetails().getIssuerUri(), invite);
+          .getProviderDetails().getIssuerUri(), invite, savedClientId());
     };
   }
 
   private static OidcUser signInOrFail(FederatedSignInService signIn,
-      String registration, String subject, String issuer, InviteContext invite) {
+      String registration, String subject, String issuer, InviteContext invite, String clientId) {
     try {
-      return signIn.signIn(registration, subject, issuer, invite);
+      return signIn.signIn(registration, subject, issuer, invite, clientId);
     } catch (SignInRefusedException refusal) {
       throw new SignInFailureHandler.SignInFailure(refusal);
     }
+  }
+
+  /** The {@code client_id} of the saved authorization request (the client this sign-in is for); {@code null} when none or repeated. */
+  static String savedClientId() {
+    RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+    if (!(attributes instanceof ServletRequestAttributes servlet)) {
+      return null;
+    }
+    SavedRequest saved = new HttpSessionRequestCache().getRequest(servlet.getRequest(), null);
+    String[] values = saved == null ? null : saved.getParameterValues("client_id");
+    return values != null && values.length == 1 && !values[0].isBlank() ? values[0] : null;
   }
 
   /** The invitation of the saved authorization request; {@code null} when none. A repeated parameter is an unusable token. */

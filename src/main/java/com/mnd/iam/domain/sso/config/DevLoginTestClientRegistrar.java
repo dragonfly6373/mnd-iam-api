@@ -74,7 +74,8 @@ public class DevLoginTestClientRegistrar implements SmartInitializingSingleton {
         .postLogoutRedirectUri("http://localhost:5173/")
         .postLogoutRedirectUri("http://127.0.0.1:5173/")
         .scope("openid").scope("profile").scope("email")
-        .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false).build())
+        .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false)
+            .setting(com.mnd.iam.domain.sso.service.BrowserClientContract.SELF_REGISTRATION_SETTING, true).build())
         .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(Duration.ofMinutes(10))
             .refreshTokenTimeToLive(Duration.ofHours(8)).reuseRefreshTokens(false).build())
         .build());

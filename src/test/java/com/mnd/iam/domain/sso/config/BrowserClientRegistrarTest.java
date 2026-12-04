@@ -20,7 +20,30 @@ class BrowserClientRegistrarTest {
 
   @RegisterExtension final LogCapture logs = new LogCapture();
 
-  private record Call(String id, String name, List<String> redirects, List<String> postLogout, List<String> scopes) {}
+  private record Call(String id, String name, List<String> redirects, List<String> postLogout, List<String> scopes,
+      boolean selfRegistration) {}
+
+  private interface Registration {
+    void register(String id, String name, List<String> redirects, List<String> postLogout, List<String> scopes,
+        boolean selfRegistration);
+  }
+
+  private final List<String> selfRegistrationSets = new ArrayList<>();
+
+  private BrowserClientContract contract(Registration registration) {
+    return new BrowserClientContract() {
+      @Override
+      public void registerBrowserClient(String actor, String id, String name, List<String> r, List<String> p,
+          List<String> s, boolean self) {
+        registration.register(id, name, r, p, s, self);
+      }
+
+      @Override
+      public void setSelfRegistration(String actor, String id, boolean self) {
+        selfRegistrationSets.add(id + "=" + self);
+      }
+    };
+  }
 
   private final List<Call> calls = new ArrayList<>();
 
@@ -31,7 +54,7 @@ class BrowserClientRegistrarTest {
   }
 
   private BrowserClientContract recording() {
-    return (actor, id, name, redirects, postLogout, scopes) -> calls.add(new Call(id, name, redirects, postLogout, scopes));
+    return contract((id, name, redirects, postLogout, scopes, self) -> calls.add(new Call(id, name, redirects, postLogout, scopes, self)));
   }
 
   @Test
@@ -64,20 +87,41 @@ class BrowserClientRegistrarTest {
   void anExistingClientIsLeftAsItIsAndIsNotAnError() {
     MockEnvironment env = new MockEnvironment().withProperty("iam.clients.browser[0].client-id", "admin-app")
         .withProperty("iam.clients.browser[0].redirect-uris", "https://admin.example.com/cb");
-    BrowserClientContract exists = (actor, id, name, r, p, s) -> {
+    BrowserClientContract exists = contract((id, name, r, p, s, self) -> {
       throw new ConflictException("A client with this id already exists");
-    };
+    });
 
     registrar(env, exists).afterSingletonsInstantiated();
+    assertThat(selfRegistrationSets).containsExactly("admin-app=false");
+  }
+
+  @Test
+  void selfRegistrationIsOffUnlessConfiguredAndAppliesToAnExistingClient() {
+    MockEnvironment env = new MockEnvironment()
+        .withProperty("iam.clients.browser[0].client-id", "buyer-web")
+        .withProperty("iam.clients.browser[0].redirect-uris", "https://shop.example.com/cb")
+        .withProperty("iam.clients.browser[0].self-registration", "true")
+        .withProperty("iam.clients.browser[1].client-id", "admin-app")
+        .withProperty("iam.clients.browser[1].redirect-uris", "https://admin.example.com/cb");
+    registrar(env, recording()).afterSingletonsInstantiated();
+    assertThat(calls).extracting(Call::id, Call::selfRegistration).containsExactly(
+        org.assertj.core.groups.Tuple.tuple("buyer-web", true), org.assertj.core.groups.Tuple.tuple("admin-app", false));
+
+    BrowserClientContract exists = contract((id, name, r, p, s, self) -> {
+      throw new ConflictException("A client with this id already exists");
+    });
+    selfRegistrationSets.clear();
+    registrar(env, exists).afterSingletonsInstantiated();
+    assertThat(selfRegistrationSets).containsExactly("buyer-web=true", "admin-app=false");
   }
 
   @Test
   void aRefusedEntryStopsStartupNamingTheEntryAndNeverTheUris() {
     MockEnvironment env = new MockEnvironment().withProperty("iam.clients.browser[0].client-id", "admin-app")
         .withProperty("iam.clients.browser[0].redirect-uris", "http://insecure.example.com/cb");
-    BrowserClientContract refusing = (actor, id, name, r, p, s) -> {
+    BrowserClientContract refusing = contract((id, name, r, p, s, self) -> {
       throw new BadRequestException("client registration refused: redirect URI must use https");
-    };
+    });
 
     assertThatThrownBy(() -> registrar(env, refusing).afterSingletonsInstantiated())
         .isInstanceOf(IllegalStateException.class).hasMessageContaining("iam.clients.browser");

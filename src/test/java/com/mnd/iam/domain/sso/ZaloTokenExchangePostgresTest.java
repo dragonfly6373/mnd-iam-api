@@ -47,6 +47,7 @@ class ZaloTokenExchangePostgresTest {
 
   @LocalServerPort int port;
   @Autowired MachineClientContract machines;
+  @Autowired com.mnd.iam.domain.sso.service.BrowserClientContract browserClients;
   @Autowired JsonMapper json;
   @Autowired JdbcTemplate jdbc;
 
@@ -82,6 +83,24 @@ class ZaloTokenExchangePostgresTest {
   private long accountPhones(String identityId, String phone) {
     return jdbc.queryForObject("SELECT count(*) FROM auth_verification WHERE auth_identity_id = ? AND entity_id = ? "
         + "AND entity_type = 'phone' AND verified_at IS NOT NULL AND deleted_at IS NULL", Long.class, identityId, phone);
+  }
+
+  @Test
+  void aMiniAppClientWithSelfRegistrationOffRefusesAnUnknownPersonButNotAKnownOne() throws Exception {
+    String client = miniAppClient();
+    browserClients.setSelfRegistration("test", client, false);
+    String zalo = "zu-" + UUID.randomUUID();
+    HttpResponse<String> refused = exchange(client, "dev-zalo:" + zalo);
+    assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+    assertThat(jdbc.queryForObject("SELECT count(*) FROM provider_identity WHERE entity_id = ? AND provider = 'zalo_mini_app'",
+        Long.class, zalo)).isZero();
+    logs.assertLogged(Severity.WARNING, "audit.authentication.login", "auth.login.failed provider=zalo_mini_app reason=unknownIdentity detail=clientNotAllowedToRegister clientId=" + client);
+    logs.assertNotContains(zalo);
+
+    // The same person, registered through a buyer client, signs in through the one that does not allow registration.
+    String buyer = miniAppClient();
+    assertThat(exchange(buyer, "dev-zalo:" + zalo).statusCode()).isEqualTo(200);
+    assertThat(exchange(client, "dev-zalo:" + zalo).statusCode()).isEqualTo(200);
   }
 
   @Test

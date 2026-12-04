@@ -42,8 +42,11 @@ class FederatedSignInServiceTest {
 
   private final InvitationContract invitations = mock(InvitationContract.class);
 
+  private static final String BUYER = "buyer-web";
+  private static final String ADMIN = "admin-web";
+
   private FederatedSignInService service(boolean selfRegistration) {
-    return new FederatedSignInService(identities, invitations, selfRegistration, clock);
+    return new FederatedSignInService(identities, invitations, BUYER::equals, selfRegistration, clock);
   }
 
   @Test
@@ -52,7 +55,7 @@ class FederatedSignInServiceTest {
     when(invitations.acceptDuringSignIn(any(), eq("raw-invite-token")))
         .thenReturn(new InviteAcceptance("ai-9", List.of("role-1"), true));
 
-    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com", invite);
+    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com", invite, ADMIN);
 
     assertThat(identity.getName()).isEqualTo("ai-9");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-9 created=true");
@@ -65,7 +68,7 @@ class FederatedSignInServiceTest {
     InviteContext invite = new InviteContext("raw-invite-token", "lan@example.test", true, null, null);
     when(invitations.acceptDuringSignIn(any(), any())).thenThrow(new InviteRefusedException(InviteRefusedException.Reason.EXPIRED));
 
-    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, invite))
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, invite, ADMIN))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> {
           assertThat(e.reason()).isEqualTo(Reason.INVITE_REFUSED);
           assertThat(e.publicCode()).isEqualTo("invite_expired");
@@ -80,7 +83,7 @@ class FederatedSignInServiceTest {
   void aKnownSubjectSignsInAndIsAuditedWithoutTheSubject() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT))
         .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
-    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com");
+    OidcUser identity = service(false).signIn("google", SUBJECT, "https://accounts.google.com", null, BUYER);
     assertThat(identity.getName()).isEqualTo("ai-1");
     assertThat(SignedInIdentity.provider(identity)).isEqualTo("google");
     assertThat(SignedInIdentity.signedInAt(identity)).isEqualTo(clock.instant());
@@ -93,7 +96,7 @@ class FederatedSignInServiceTest {
   @Test
   void anUnknownSubjectIsRefusedByDefaultWithAWarning() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
-    assertThatThrownBy(() -> service(false).signIn("google", SUBJECT, "https://accounts.google.com"))
+    assertThatThrownBy(() -> service(false).signIn("google", SUBJECT, "https://accounts.google.com", null, BUYER))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_IDENTITY));
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=unknownIdentity");
     logs.assertNotContains(SUBJECT);
@@ -105,9 +108,44 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
         .thenReturn(new ProvisionedIdentity("ai-2", "pi-2", "google", true));
-    OidcUser identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com");
+    OidcUser identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com", null, BUYER);
     assertThat(SignedInIdentity.authIdentityId(identity)).isEqualTo("ai-2");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-2 created=true");
+  }
+
+  @Test
+  void aClientWithoutSelfRegistrationRefusesAnUnknownSubjectEvenWithTheMasterSwitchOn() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, "https://accounts.google.com", null, ADMIN))
+        .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_IDENTITY));
+    logs.assertLogged(Severity.WARNING, AUDIT,
+        "auth.login.failed provider=google reason=unknownIdentity detail=clientNotAllowedToRegister clientId=admin-web");
+    logs.assertNotContains(SUBJECT);
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+  }
+
+  @Test
+  void noKnownClientRefusesAnUnknownSubject() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, null))
+        .isInstanceOf(SignInRefusedException.class);
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+  }
+
+  @Test
+  void anExistingPersonSignsInThroughAClientThatDoesNotAllowRegistration() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT))
+        .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
+    assertThat(service(true).signIn("google", SUBJECT, null, null, ADMIN).getName()).isEqualTo("ai-1");
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+  }
+
+  @Test
+  void theMasterSwitchOffRefusesEvenAClientThatAllowsRegistration() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> service(false).signIn("google", SUBJECT, null, null, BUYER))
+        .isInstanceOf(SignInRefusedException.class);
+    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
   }
 
   @Test
@@ -115,7 +153,7 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
         .thenThrow(new ConflictException("This identity has been deactivated"));
-    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null))
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, BUYER))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DEACTIVATED));
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=deactivated");
   }
@@ -125,15 +163,15 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
         .thenThrow(new ConflictException("This identity is already being provisioned"));
-    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null))
+    assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, BUYER))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.CONFLICT));
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=concurrentProvisioning");
   }
 
   @Test
   void aBlankSubjectOrProviderIsRefusedWithoutAnyLookup() {
-    assertThatThrownBy(() -> service(true).signIn("google", " ", null)).isInstanceOf(SignInRefusedException.class);
-    assertThatThrownBy(() -> service(true).signIn(null, SUBJECT, null)).isInstanceOf(SignInRefusedException.class);
+    assertThatThrownBy(() -> service(true).signIn("google", " ", null, null, BUYER)).isInstanceOf(SignInRefusedException.class);
+    assertThatThrownBy(() -> service(true).signIn(null, SUBJECT, null, null, BUYER)).isInstanceOf(SignInRefusedException.class);
     verify(identities, never()).resolveVerifiedIdentity(any(), any());
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=null reason=invalidSubject");
   }
@@ -141,7 +179,7 @@ class FederatedSignInServiceTest {
   @Test
   void aProviderNameCannotForgeLogLines() {
     when(identities.resolveVerifiedIdentity(any(), any())).thenReturn(Optional.empty());
-    assertThatThrownBy(() -> service(false).signIn("google\n forged", SUBJECT, null))
+    assertThatThrownBy(() -> service(false).signIn("google\n forged", SUBJECT, null, null, BUYER))
         .isInstanceOf(SignInRefusedException.class);
     logs.assertNotContains(" ");
   }

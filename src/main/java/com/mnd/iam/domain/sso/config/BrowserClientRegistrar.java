@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 /**
  * Registers the browser and mobile clients named in configuration at startup (E07-T04), so a deployment needs no runbook
  * command for them. Entry {@code n} of {@code iam.clients.browser[n]} has {@code client-id}, {@code name}, and the lists
- * {@code redirect-uris}, {@code post-logout-redirect-uris}, {@code scopes} (environment: {@code IAM_CLIENTS_BROWSER_0_CLIENT_ID},
+ * {@code redirect-uris}, {@code post-logout-redirect-uris}, {@code scopes}, and the optional boolean {@code self-registration} (default {@code false}: only a client with it set lets an unknown person register at first sign-in, and only while {@code iam.self-registration.enabled} is on too; a change applies to a client registered earlier) (environment: {@code IAM_CLIENTS_BROWSER_0_CLIENT_ID},
  * {@code IAM_CLIENTS_BROWSER_0_REDIRECT_URIS=https://a/cb,https://b/cb}, ...). Nothing here is a secret: the clients are
  * public. Idempotent: a client that exists is left as it is (change one with a new client id; the registration contract
  * does not edit). An entry that {@code ClientPolicy} refuses stops startup ({@code ERROR} naming the entry index, then
@@ -34,7 +34,7 @@ public class BrowserClientRegistrar implements SmartInitializingSingleton {
 
   /** One configured client. */
   public record Entry(String clientId, String name, List<String> redirectUris, List<String> postLogoutRedirectUris,
-      List<String> scopes) {}
+      List<String> scopes, Boolean selfRegistration) {}
 
   private final Environment environment;
   private final ObjectProvider<BrowserClientContract> contract;
@@ -60,8 +60,10 @@ public class BrowserClientRegistrar implements SmartInitializingSingleton {
       Entry entry = entries.get(index);
       try {
         registrar.registerBrowserClient(ACTOR, entry.clientId(), entry.name(), nullToEmpty(entry.redirectUris()),
-            nullToEmpty(entry.postLogoutRedirectUris()), nullToEmpty(entry.scopes()));
+            nullToEmpty(entry.postLogoutRedirectUris()), nullToEmpty(entry.scopes()),
+            Boolean.TRUE.equals(entry.selfRegistration()));
       } catch (ConflictException exists) {
+        applySelfRegistration(registrar, index, entry);
         log.info("sso.browserClient.config.present index={} clientId={}", index, LogSafe.id(entry.clientId()));
       } catch (ApiException refused) {
         problems++;
@@ -72,6 +74,15 @@ public class BrowserClientRegistrar implements SmartInitializingSingleton {
       log.error(SeverityMarkers.CRITICAL, "sso.startup.failed problems={} reason=browserClientConfig action=fixAndRestart",
           problems);
       throw new IllegalStateException(PREFIX + ": " + problems + " configured client(s) are refused");
+    }
+  }
+
+  private static void applySelfRegistration(BrowserClientContract registrar, int index, Entry entry) {
+    try {
+      registrar.setSelfRegistration(ACTOR, entry.clientId(), Boolean.TRUE.equals(entry.selfRegistration()));
+    } catch (ApiException notApplicable) {
+      log.warn("sso.browserClient.config.selfRegistrationNotApplied index={} clientId={} reason=\"{}\"", index,
+          LogSafe.id(entry.clientId()), notApplicable.getMessage());
     }
   }
 

@@ -45,6 +45,7 @@ class BrowserClientPostgresTest {
   @LocalServerPort int port;
   @Autowired BrowserClientContract browserClients;
   @Autowired RegisteredClientRepository clients;
+  @Autowired com.mnd.iam.domain.authentication.service.ClientSelfRegistrationPolicy policy;
 
   private static String id() {
     return "admin-" + UUID.randomUUID().toString().substring(0, 12);
@@ -70,6 +71,29 @@ class BrowserClientPostgresTest {
     assertThat(client.getRedirectUris()).containsExactly(REDIRECT);
     assertThat(client.getPostLogoutRedirectUris()).containsExactly("https://admin.example.com/");
     logs.assertLogged(Severity.NOTICE, "audit.sso.browser_client", "sso.browserClient.registered clientId=");
+  }
+
+  @Test
+  void selfRegistrationIsOffByDefaultAndTheSettingCanBeChangedForAnExistingClient() {
+    String id = id();
+    browserClients.registerBrowserClient("test", id, null, List.of(REDIRECT), List.of(), List.of());
+    assertThat(policy.allows(id)).isFalse();
+    assertThat(policy.allows("no-such-client")).isFalse();
+    assertThat(policy.allows(null)).isFalse();
+
+    browserClients.setSelfRegistration("test", id, true);
+    assertThat(policy.allows(id)).isTrue();
+    logs.assertLogged(Severity.NOTICE, "audit.sso.browser_client", "sso.browserClient.selfRegistration clientId=" + id
+        + " actor=test selfRegistration=true");
+    browserClients.setSelfRegistration("test", id, false);
+    assertThat(policy.allows(id)).isFalse();
+
+    String other = id();
+    browserClients.registerBrowserClient("test", other, null, List.of(REDIRECT), List.of(), List.of(), true);
+    assertThat(policy.allows(other)).isTrue();
+    assertThat(clients.findByClientId(other).getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.NONE);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> browserClients.setSelfRegistration("test", "no-such-client", true))
+        .isInstanceOf(com.mnd.iam.common.exception.ResourceNotFoundException.class);
   }
 
   @Test

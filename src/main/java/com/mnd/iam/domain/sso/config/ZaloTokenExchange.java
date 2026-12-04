@@ -152,7 +152,7 @@ final class ZaloTokenExchange {
       }
       ZaloExchangeResult exchanged;
       try {
-        exchanged = signIn.exchange(request.subjectToken(), request.phoneToken());
+        exchanged = signIn.exchange(request.subjectToken(), request.phoneToken(), client.getClientId());
       } catch (ZaloSignInException e) {
         log.warn("sso.token_exchange.rejected clientId={} reason={}", LogSafe.id(client.getClientId()), e.reason());
         if (e.reason() == ZaloSignInException.Reason.UNAVAILABLE) {

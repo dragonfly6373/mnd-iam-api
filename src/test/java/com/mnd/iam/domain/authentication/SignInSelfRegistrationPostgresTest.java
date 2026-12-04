@@ -4,6 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mnd.iam.common.logging.Severity;
 import com.mnd.iam.domain.identity.service.IdentityResolutionContract;
+import com.mnd.iam.domain.identity.dto.IdentityProvenance;
+import com.mnd.iam.domain.sso.service.BrowserClientContract;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import com.mnd.iam.testsupport.BrowserSession;
 import com.mnd.iam.testsupport.LogCapture;
 import com.mnd.iam.testsupport.PostgresTestConfiguration;
@@ -60,26 +67,91 @@ class SignInSelfRegistrationPostgresTest {
 
   @LocalServerPort int port;
   @Autowired IdentityResolutionContract identities;
+  @Autowired RegisteredClientRepository clients;
+
+  private String base() {
+    return "http://localhost:" + port;
+  }
+
+  /** A public authorization-code client; {@code selfRegistration} {@code null} leaves the setting out. */
+  private String registerClient(Boolean selfRegistration) {
+    String clientId = "app-" + UUID.randomUUID();
+    ClientSettings.Builder settings = ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false);
+    if (selfRegistration != null) {
+      settings.setting(BrowserClientContract.SELF_REGISTRATION_SETTING, selfRegistration);
+    }
+    clients.save(RegisteredClient.withId(UUID.randomUUID().toString())
+        .clientId(clientId)
+        .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+        .redirectUri("http://localhost:5173/callback")
+        .scope("openid")
+        .clientSettings(settings.build())
+        .build());
+    return clientId;
+  }
+
+  /** Authorize through the client, sign in at the upstream, and return the callback response. */
+  private HttpResponse<String> signInThrough(String clientId) {
+    BrowserSession browser = new BrowserSession();
+    String authorize = base() + "/oauth2/authorize?response_type=code&client_id=" + clientId + "&scope=openid"
+        + "&redirect_uri=http://localhost:5173/callback&state=s1"
+        + "&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256";
+    assertThat(browser.get(authorize).statusCode()).isEqualTo(302);
+    HttpResponse<String> start = browser.get(base() + "/oauth2/authorization/stub");
+    HttpResponse<String> upstream = browser.get(BrowserSession.location(start));
+    return browser.get(BrowserSession.location(upstream));
+  }
 
   @Test
-  void anUnknownSubjectIsProvisionedOnItsFirstSignInAndRecognisedOnTheSecond() {
+  void aClientThatAllowsItProvisionsAnUnknownSubjectAndRecognisesItTheSecondTime() {
     String subject = "newcomer-" + UUID.randomUUID();
+    String clientId = registerClient(true);
     assertThat(identities.resolveVerifiedIdentity("stub", subject)).isEmpty();
-    UPSTREAM.nextSubject(subject);
-    String base = "http://localhost:" + port;
 
     for (int round = 0; round < 2; round++) {
-      BrowserSession browser = new BrowserSession();
-      HttpResponse<String> start = browser.get(base + "/oauth2/authorization/stub");
-      HttpResponse<String> upstream = browser.get(BrowserSession.location(start));
-      HttpResponse<String> callback = browser.get(BrowserSession.location(upstream));
-      assertThat(callback.statusCode()).isEqualTo(302);
-      assertThat(BrowserSession.location(callback)).isEqualTo(base + "/login");
-      assertThat(browser.get(base + "/login").body()).contains("You are signed in");
       UPSTREAM.nextSubject(subject);
+      HttpResponse<String> callback = signInThrough(clientId);
+      assertThat(callback.statusCode()).isEqualTo(302);
+      assertThat(BrowserSession.location(callback)).startsWith(base() + "/oauth2/authorize?");
     }
     assertThat(identities.resolveVerifiedIdentity("stub", subject)).isPresent();
     logs.assertLogged(Severity.NOTICE, "audit.authentication.login", "auth.login.succeeded provider=stub authIdentity=");
     logs.assertNotContains(subject);
+  }
+
+  @Test
+  void aClientWithoutTheSettingOrWithItOffRefusesAnUnknownSubjectAndCreatesNoAccount() {
+    for (Boolean setting : new Boolean[] {null, false}) {
+      String subject = "stranger-" + UUID.randomUUID();
+      String clientId = registerClient(setting);
+      UPSTREAM.nextSubject(subject);
+      HttpResponse<String> callback = signInThrough(clientId);
+      assertThat(BrowserSession.location(callback)).isEqualTo(base() + "/login?error");
+      assertThat(identities.resolveVerifiedIdentity("stub", subject)).isEmpty();
+      logs.assertLogged(Severity.WARNING, "audit.authentication.login",
+          "auth.login.failed provider=stub reason=unknownIdentity detail=clientNotAllowedToRegister clientId=" + clientId);
+      logs.assertNotContains(subject);
+    }
+  }
+
+  @Test
+  void anExistingPersonSignsInThroughAClientThatDoesNotAllowRegistration() {
+    String subject = "known-" + UUID.randomUUID();
+    identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
+    UPSTREAM.nextSubject(subject);
+    HttpResponse<String> callback = signInThrough(registerClient(false));
+    assertThat(BrowserSession.location(callback)).startsWith(base() + "/oauth2/authorize?");
+  }
+
+  @Test
+  void aSignInThatBelongsToNoClientCreatesNoAccount() {
+    String subject = "direct-" + UUID.randomUUID();
+    UPSTREAM.nextSubject(subject);
+    BrowserSession browser = new BrowserSession();
+    HttpResponse<String> start = browser.get(base() + "/oauth2/authorization/stub");
+    HttpResponse<String> callback = browser.get(BrowserSession.location(browser.get(BrowserSession.location(start))));
+    assertThat(BrowserSession.location(callback)).isEqualTo(base() + "/login?error");
+    assertThat(identities.resolveVerifiedIdentity("stub", subject)).isEmpty();
   }
 }

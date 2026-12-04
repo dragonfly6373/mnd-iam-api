@@ -42,16 +42,19 @@ public class FederatedSignInService {
   private final IdentityResolutionContract identities;
   private final InvitationContract invitations;
   private final boolean selfRegistration;
+  private final ClientSelfRegistrationPolicy clientPolicy;
   private final Clock clock;
 
   @Autowired
   public FederatedSignInService(IdentityResolutionContract identities, InvitationContract invitations,
+      ClientSelfRegistrationPolicy clientPolicy,
       @Value("${iam.self-registration.enabled:false}") boolean selfRegistration) {
-    this(identities, invitations, selfRegistration, Clock.systemUTC());
+    this(identities, invitations, clientPolicy, selfRegistration, Clock.systemUTC());
   }
 
-  FederatedSignInService(IdentityResolutionContract identities, InvitationContract invitations, boolean selfRegistration,
-      Clock clock) {
+  FederatedSignInService(IdentityResolutionContract identities, InvitationContract invitations,
+      ClientSelfRegistrationPolicy clientPolicy, boolean selfRegistration, Clock clock) {
+    this.clientPolicy = clientPolicy;
     this.identities = identities;
     this.invitations = invitations;
     this.selfRegistration = selfRegistration;
@@ -59,20 +62,10 @@ public class FederatedSignInService {
   }
 
   /**
-   * @param provider the registration id of the upstream (stored as {@code provider_identity.provider})
-   * @param subject the upstream's stable subject (never logged)
-   * @param issuer the upstream issuer, recorded as provenance when an identity is created
-   * @throws SignInRefusedException when the sign-in is refused
-   */
-  public OidcUser signIn(String provider, String subject, String issuer) {
-    return signIn(provider, subject, issuer, null);
-  }
-
-  /**
-   * As {@link #signIn(String, String, String)}, with an invitation (ADR-004 D6-D8): the invitation is accepted in the
+   * Signs in (or, where allowed, registers) the subject. With an invitation (ADR-004 D6-D8): the invitation is accepted in the
    * same step, creating the identity of a new subject; without a valid one an unknown subject is still refused.
    */
-  public OidcUser signIn(String provider, String subject, String issuer, InviteContext invite) {
+  public OidcUser signIn(String provider, String subject, String issuer, InviteContext invite, String clientId) {
     String shownProvider = LogSafe.id(provider);
     log.debug("auth.login.resolve provider={}", shownProvider);
     if (provider == null || provider.isBlank() || subject == null || subject.isBlank()) {
@@ -87,6 +80,12 @@ public class FederatedSignInService {
     }
     if (!selfRegistration) {
       throw refuse(shownProvider, Reason.UNKNOWN_IDENTITY);
+    }
+    if (!clientPolicy.allows(clientId)) {
+      // The master switch is on, but this client (or none known) is invitation or provisioning only.
+      audit.warn("auth.login.failed provider={} reason={} detail=clientNotAllowedToRegister clientId={}", shownProvider,
+          Reason.UNKNOWN_IDENTITY.logValue(), LogSafe.id(clientId));
+      throw new SignInRefusedException(Reason.UNKNOWN_IDENTITY);
     }
     try {
       ProvisionedIdentity created = identities.provisionFederatedIdentity(provider, subject,

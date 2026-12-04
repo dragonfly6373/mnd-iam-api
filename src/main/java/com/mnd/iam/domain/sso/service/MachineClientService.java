@@ -94,7 +94,8 @@ class MachineClientService implements MachineClientContract {
         .clientId(clientId)
         .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
         .authorizationGrantType(AuthorizationGrantType.TOKEN_EXCHANGE)
-        .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).setting(KIND_SETTING, KIND_MINI_APP).build())
+        .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).setting(KIND_SETTING, KIND_MINI_APP)
+            .setting(BrowserClientContract.SELF_REGISTRATION_SETTING, true).build())
         .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(MINI_APP_TOKEN_TTL).build())
         .build());
     audit.info("sso.machineClient.registered kind=mini_app clientId={} actor={}", LogSafe.id(clientId), LogSafe.id(actor));

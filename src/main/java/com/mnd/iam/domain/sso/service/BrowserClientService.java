@@ -2,6 +2,7 @@ package com.mnd.iam.domain.sso.service;
 
 import com.mnd.iam.common.exception.BadRequestException;
 import com.mnd.iam.common.exception.ConflictException;
+import com.mnd.iam.common.exception.ResourceNotFoundException;
 import com.mnd.iam.common.logging.AuditLoggers;
 import com.mnd.iam.common.logging.LogSafe;
 import java.time.Duration;
@@ -46,7 +47,7 @@ class BrowserClientService implements BrowserClientContract {
 
   @Override
   public void registerBrowserClient(String actor, String clientId, String displayName, List<String> redirectUris,
-      List<String> postLogoutRedirectUris, List<String> scopes) {
+      List<String> postLogoutRedirectUris, List<String> scopes, boolean selfRegistration) {
     log.debug("sso.browserClient.register.start clientId={}", LogSafe.id(clientId));
     if (clientId == null || !MachineClientService.CLIENT_ID.matcher(clientId).matches()) {
       throw rejected("invalidClientId", "clientId: must match " + MachineClientService.CLIENT_ID.pattern());
@@ -76,7 +77,8 @@ class BrowserClientService implements BrowserClientContract {
         .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
         .scopes(scopeSet -> scopeSet.addAll(granted))
         .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false)
-            .setting(MachineClientContract.KIND_SETTING, KIND).build())
+            .setting(MachineClientContract.KIND_SETTING, KIND)
+            .setting(SELF_REGISTRATION_SETTING, selfRegistration).build())
         .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(ACCESS_TOKEN_TTL)
             .refreshTokenTimeToLive(REFRESH_TOKEN_TTL).reuseRefreshTokens(false).build());
     redirectUris.forEach(client::redirectUri);
@@ -90,9 +92,30 @@ class BrowserClientService implements BrowserClientContract {
       log.info("sso.browserClient.rejected status=400 reason=policy");
       throw new BadRequestException(refused.getMessage());
     }
-    audit.info("sso.browserClient.registered clientId={} actor={} redirectUris={} postLogoutRedirectUris={} scopes={}",
+    audit.info("sso.browserClient.registered clientId={} actor={} redirectUris={} postLogoutRedirectUris={} scopes={} selfRegistration={}",
         LogSafe.id(clientId), LogSafe.id(actor), redirectUris.size(),
-        postLogoutRedirectUris == null ? 0 : postLogoutRedirectUris.size(), granted);
+        postLogoutRedirectUris == null ? 0 : postLogoutRedirectUris.size(), granted, selfRegistration);
+  }
+
+  @Override
+  public void setSelfRegistration(String actor, String clientId, boolean selfRegistration) {
+    log.debug("sso.browserClient.selfRegistration.start clientId={}", LogSafe.id(clientId));
+    RegisteredClient existing = clientId == null ? null : clients.findByClientId(clientId);
+    String kind = existing == null ? null : existing.getClientSettings().getSetting(MachineClientContract.KIND_SETTING);
+    if (existing == null || !(KIND.equals(kind) || MachineClientContract.KIND_MINI_APP.equals(kind))) {
+      log.info("sso.browserClient.rejected status=404 reason=unknownClient");
+      throw new ResourceNotFoundException("No browser or Mini App client with this id");
+    }
+    if (Boolean.valueOf(selfRegistration).equals(existing.getClientSettings().getSetting(SELF_REGISTRATION_SETTING))) {
+      log.debug("sso.browserClient.selfRegistration.unchanged clientId={}", LogSafe.id(clientId));
+      return;
+    }
+    clients.save(RegisteredClient.from(existing)
+        .clientSettings(ClientSettings.withSettings(existing.getClientSettings().getSettings())
+            .setting(SELF_REGISTRATION_SETTING, selfRegistration).build())
+        .build());
+    audit.info("sso.browserClient.selfRegistration clientId={} actor={} selfRegistration={}", LogSafe.id(clientId),
+        LogSafe.id(actor), selfRegistration);
   }
 
   private static BadRequestException rejected(String reason, String message) {
