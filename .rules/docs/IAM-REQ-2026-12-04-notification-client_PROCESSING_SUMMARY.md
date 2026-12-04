@@ -18,3 +18,12 @@ Originals moved to `/contracts/iam-requests/processed/`.
 | items 4-10 | Other modules; information only. |
 
 Original moved to `/contracts/iam-requests/processed/`.
+
+## Run 25 addendum (2026-12-04)
+
+| Source | Disposition |
+| --- | --- |
+| `IAM-DECISION-2026-12-04-run24-q11-q12.md` (user) | Q11: guard on `iam.smtp.host` only, CONFIRMED. Q12: ADR-009 in-place correction ACCEPTED (change note in the ADR), no superseding ADR. |
+| `IAM-DECISION-2026-12-04-q13-q14-caller-assumptions.md` (user) | Q14: timeouts `PT1S`/`PT4S`, audience `notification-api`, one `otp.phone` template CONFIRMED (runbook, ADR-009, E07-T06 brief). Q13 and gateway items: store-side, information only. |
+
+Originals moved to `/contracts/iam-requests/processed/`.

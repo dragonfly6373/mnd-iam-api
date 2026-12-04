@@ -9,8 +9,8 @@ IAM sends phone OTP and email verification codes through mnd-notification-api (p
 | `iam.notification.client.enabled` | `IAM_NOTIFICATION_API_ENABLED` | `false` | Never ON in a profile or a test configuration. |
 | `iam.notification.client.base-url` | `IAM_NOTIFICATION_API_URL` | empty | Required when ON (startup fails naming the variable), for example `http://mnd-notification-api:8082`. |
 | `iam.notification.client.api-key` | `IAM_NOTIFICATION_API_KEY` | empty | Required when ON; a secret (environment or secret store only); sent as `Authorization: Bearer`; never logged. |
-| `iam.notification.client.connect-timeout` | none | `PT1S` | ASSUMPTION (needs user confirmation), request section 5; still open. |
-| `iam.notification.client.total-timeout` | none | `PT4S` | Whole call including same-key retries; below the 5 s outer delivery bound in `OtpChallengeService`. ASSUMPTION (needs user confirmation). |
+| `iam.notification.client.connect-timeout` | none | `PT1S` | CONFIRMED by user decision 2026-12-04 (Q14), request section 5. |
+| `iam.notification.client.total-timeout` | none | `PT4S` | Whole call including same-key retries; below the 5 s outer delivery bound in `OtpChallengeService`. CONFIRMED by user decision 2026-12-04 (Q14). |
 
 Behaviour (ADR-009): `otp:<challengeId>` / `otp-email:<verificationId>` idempotency keys; retry with the same key and body only on connection failure, timeout, or `5xx`, and only inside the total timeout; no retry on `400/401/403/409/413/429`; `202` (also `deduplicated:true`) = handed over; the code is never kept at rest. IAM has no startup call, health probe, or readiness dependency on the service.
 
@@ -26,7 +26,7 @@ Log lines to watch (logger `com.mnd.iam.domain.mfa.service.NotificationApiClient
 
 ## 3. Access-token audience for mnd-notification-api (request section 8)
 
-`IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api,notification-api` (ADR-008) and, on the service, `NOTIFICATION_JWT_AUDIENCES=notification-api` and `NOTIFICATION_JWT_ISSUER=<IAM issuer URI>` (equal to `IAM_ISSUER_URI`). The list form with several entries already works (`TokenClaimsCustomizerTest`; the new case `theNotificationApiAudienceFollowsStoreApiInTheConfiguredListOrder` covers this exact value): the person access token carries `aud = [<client id>, store-api, notification-api]`. store-api accepts a token whose `aud` contains its own configured audience, so an additional value does not affect it (it checks one audience, ADR-008 D1/D3). Add it before the cutover rehearsal; it is harmless until the gateway routes switch. Machine tokens are unchanged, as the service refuses them anyway.
+`IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api,notification-api` (ADR-008; the audience name `notification-api` and the single `otp.phone` template for every OTP purpose are CONFIRMED by user decision 2026-12-04 (Q14)) and, on the service, `NOTIFICATION_JWT_AUDIENCES=notification-api` and `NOTIFICATION_JWT_ISSUER=<IAM issuer URI>` (equal to `IAM_ISSUER_URI`). The list form with several entries already works (`TokenClaimsCustomizerTest`; the new case `theNotificationApiAudienceFollowsStoreApiInTheConfiguredListOrder` covers this exact value): the person access token carries `aud = [<client id>, store-api, notification-api]`. store-api accepts a token whose `aud` contains its own configured audience, so an additional value does not affect it (it checks one audience, ADR-008 D1/D3). Add it before the cutover rehearsal; it is harmless until the gateway routes switch. Machine tokens are unchanged, as the service refuses them anyway.
 
 ## 4. Exporting the public JWK set (request section 9.1)
 

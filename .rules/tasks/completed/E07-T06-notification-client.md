@@ -41,5 +41,9 @@ ADR-009; the client and the two adapters (`PhoneOtpDelivery`, `EmailDelivery`) b
 
 ### 2026-12-04 (run 24, docs and markers)
 - **Changes:** runbook sections 2 (unset `IAM_SMTP_HOST`), 5 (rotation: raise publish-ahead, export JWKS after publication, update `NOTIFICATION_JWT_JWK_SET` before the period ends; no hold gate), 6; ADR-009 consequences bullet updated (the markers for questions 1-3 are now "CONFIRMED by user decision 2026-12-04"); CLAUDE.md notification bullet; answer addendum `/contracts/notification-notes/IAM-ANSWER-2026-12-04-notification-client-addendum.md` (run-23 answer file untouched).
-- **Still ASSUMPTION:** timeouts 1 s / 4 s (runbook section 1), audience name `notification-api`, one `otp.phone` template for every purpose.
+- **Still ASSUMPTION:** timeouts 1 s / 4 s (runbook section 1), audience name `notification-api`, one `otp.phone` template for every purpose. *(Superseded 2026-12-04, run 25: all three CONFIRMED by user decision (Q14).)*
 - **Host-only:** `./run.sh verify` (the orchestrator).
+
+### 2026-12-04 (run 25, evidence and intake)
+- **Run 24 verified by the orchestrator:** PASSED on host (scoped gate + ApplicationPostgresTest/BaselineSchemaPostgresTest + OTP Postgres tests) at 2035358 (orchestrator, 2026-12-04): scoped gate 32 run, 0 failures (`logs/host-gate-iam-scoped-2035358.log`); ApplicationPostgresTest/BaselineSchemaPostgresTest 18/0; OTP/verification tests incl. `OtpChallengePostgresTest` 25/0 (run by hand). `main` = `sandbox/main` = `2035358`.
+- **User decisions:** Q11 the startup guard checks only `iam.smtp.host`: CONFIRMED by user decision 2026-12-04 (Q11). Q12 in-place ADR-009 correction ACCEPTED, no superseding ADR (Q12). Q14 timeouts `PT1S`/`PT4S`, audience `notification-api`, one `otp.phone` template: CONFIRMED by user decision 2026-12-04 (Q14). Q13 and the gateway items are store-side (information). Docs and markers only; no code change; tests: not run (docs-only).
