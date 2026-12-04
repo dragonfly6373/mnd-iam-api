@@ -25,7 +25,7 @@ Sign a Zalo Mini App user in by RFC 8693 token exchange at `POST /oauth2/token`:
 ### 2026-12-03 (Session 1, autopilot run 8)
 - **Changes:** `authentication.service` (`ZaloIdentityVerifier`, `ZaloLocationResolver`, `GraphZaloAdapter`, `DevZaloAdapter`, `ZaloMiniAppConfiguration`, `ZaloMiniAppSignInContract/Service`, `ZaloSignInException`, `ZaloException`), `sso.config.ZaloTokenExchange` (converter and provider; the library's own exchange removed), `PublicClientRefresh` (public client for the exchange grant), `TokenClaimsCustomizer` (exchange is a person grant, `amr` `zalo`), `ClientPolicy`, `MachineClientContract.registerMiniAppClient`; properties `iam.zalo-mini-app.*`; `.env.example` names only.
 - **Verified (scratch `app_test`, PostgreSQL 16):** `GraphZaloAdapterTest` 8/0/0, `ZaloTokenExchangePostgresTest` 7/0/0 (incl. location route, E03-T11); `ClientPolicyTest` in test-fast sso 102/0/0.
-- **Decisions:** ADR-006 D6 (TOTP identities refused) and D8 (phone token not in this slice) are design details of this run: ASSUMPTION (needs user confirmation).
+- **Decisions:** ADR-006 D6 (A: TOTP identities refused) and D8 (phone token not in this slice) are confirmed by user decision 2026-12-04 (I2).
 - **Next:** E03-T11 (same run), E04-T07 (blocked on D8, see its note).
 
 ### 2026-12-03 (autopilot run 9) — host evidence

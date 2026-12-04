@@ -9,7 +9,7 @@
 - **Status:** approved (autopilot, run 8)
 
 ## Objective
-`ZaloMiniAppLocationContract.resolveLocation(zaloAccessToken, locationToken)` returns transient coordinates; exposed to store-api as the machine route `POST /system/zalo-mini-app/location` (scope `iam.zalo_location.resolve`; ASSUMPTION (needs user confirmation): route and scope names). Nothing is stored, cached, or logged.
+`ZaloMiniAppLocationContract.resolveLocation(zaloAccessToken, locationToken)` returns transient coordinates; exposed to store-api as the machine route `POST /system/zalo-mini-app/location` (scope `iam.zalo_location.resolve`; confirmed by user decision 2026-12-04 (I3): route and scope names). Nothing is stored, cached, or logged.
 
 ## Acceptance Criteria
 - [x] Route answers `{latitude, longitude}` to a machine with the scope (`ZaloTokenExchangePostgresTest.theLocationRouteAnswers…`); `401` without a credential, `403` without the scope; the route is in the REST route matrix (`RestRouteMatrixPostgresTest` equality with the doc).

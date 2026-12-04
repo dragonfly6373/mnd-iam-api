@@ -28,7 +28,7 @@ public interface MachineClientContract {
   /** The scope a downstream service uses for {@code POST /system/phone-verification/lookup} (E04-T03; confirmed by user decision 2026-12-03: name). */
   String SCOPE_PHONE_VERIFICATION_READ = "iam.phone_verification.read";
 
-  /** The scope a downstream service uses for {@code POST /system/zalo-mini-app/location} (E03-T11, ADR-006 D9; ASSUMPTION (needs user confirmation): route and scope names). */
+  /** The scope a downstream service uses for {@code POST /system/zalo-mini-app/location} (E03-T11, ADR-006 D9; confirmed by user decision 2026-12-04 (I3): route and scope names). */
   String SCOPE_ZALO_LOCATION_RESOLVE = "iam.zalo_location.resolve";
 
   /** The scope a downstream service uses for {@code /system/api-keys/**} (E05-T02, plan P5-A; confirmed by user decision 2026-12-03: name). */

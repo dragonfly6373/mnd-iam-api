@@ -83,7 +83,7 @@ public enum PlatformPermission {
    */
   PLATFORM_IAM_MFA_RESET("platform.iam.mfa.reset"),
   /**
-   * IAM only (user decision 2026-12-03, Q20; the name is an ASSUMPTION, needs user confirmation): provision service,
+   * IAM only (user decision 2026-12-03, Q20; the name is confirmed by user decision 2026-12-04 (I5)): provision service,
    * POS, and Mini App client credentials and rotate their secrets through the restricted platform route. Each call also
    * needs a step-up proof. {@code platform-admin} holds it.
    */

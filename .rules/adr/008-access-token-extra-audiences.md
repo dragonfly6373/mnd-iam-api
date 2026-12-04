@@ -11,7 +11,7 @@ The `aud` of an access token is the library default: the `client_id` of the issu
 - **D2.** The client id stays in `aud`, first; added values follow in configured order, without duplicates. A blank entry fails startup.
 - **D3.** Here the value is `store-api`; the operator sets `STORE_IAM_AUDIENCE=store-api` in store-api. `claims_version` stays 1 (the list only gains elements).
 - **D4.** ID tokens are unchanged (their audience is the client id, as the OIDC specification requires). `IAM_OIDC_AUDIENCE` in store-api stays the client id.
-- **D5.** Machine tokens (client credentials: service, POS) keep their own client id only. **ASSUMPTION (needs user confirmation):** the decision speaks of person tokens; store-api rejects `client_kind` tokens on its person path anyway.
+- **D5.** Machine tokens (client credentials: service, POS) keep their own client id only. **Confirmed by user decision 2026-12-04 (I4):** the decision speaks of person tokens; store-api rejects `client_kind` tokens on its person path anyway.
 
 ## Rejected
 (b) store-api accepts a list of audiences; (c) leave as is (user decision).
