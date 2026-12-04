@@ -39,6 +39,16 @@ public class EmailVerificationRepository {
     return count != null && count > 0;
   }
 
+  /**
+   * The identity's most recently verified address, or empty (E07-T06, user decision 2026-12-04: the phone-OTP fallback
+   * email). Reads only {@code auth_verification}; the caller must never log the value.
+   */
+  public Optional<String> findLatestVerifiedEmail(String authIdentityId) {
+    return jdbc.query("SELECT entity_id FROM auth_verification WHERE auth_identity_id = ? AND entity_type = 'email' "
+        + "AND verified_at IS NOT NULL AND deleted_at IS NULL ORDER BY verified_at DESC, id LIMIT 1",
+        (rs, i) -> rs.getString(1), authIdentityId).stream().findFirst();
+  }
+
   /** When the latest code for this pair was requested, soft-deleted rows included. */
   public Optional<OffsetDateTime> latestRequestedAt(String authIdentityId, String email) {
     return jdbc.query("SELECT max(requested_at) FROM auth_verification WHERE auth_identity_id = ? AND entity_id = ? "

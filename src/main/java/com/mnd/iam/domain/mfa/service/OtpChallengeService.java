@@ -14,6 +14,7 @@ import com.mnd.iam.domain.mfa.dto.VerifiedOtpChallenge;
 import com.mnd.iam.domain.mfa.model.AuthOtpChallenge;
 import com.mnd.iam.domain.mfa.model.OtpDeliveryOutbox;
 import com.mnd.iam.domain.mfa.repository.AuthOtpChallengeRepository;
+import com.mnd.iam.domain.mfa.repository.EmailVerificationRepository;
 import com.mnd.iam.domain.mfa.repository.OtpDeliveryOutboxRepository;
 import jakarta.persistence.EntityManager;
 import java.security.MessageDigest;
@@ -78,6 +79,7 @@ class OtpChallengeService implements OtpChallengeContract {
   private final AuthOtpChallengeRepository challenges;
   private final OtpDeliveryOutboxRepository outbox;
   private final ObjectProvider<PhoneOtpDelivery> deliveryProvider;
+  private final EmailVerificationRepository emailVerifications;
   private final EntityManager entityManager;
   private final TransactionTemplate transactions;
   private final JsonMapper json;
@@ -87,18 +89,21 @@ class OtpChallengeService implements OtpChallengeContract {
 
   @Autowired
   OtpChallengeService(AuthOtpChallengeRepository challenges, OtpDeliveryOutboxRepository outbox,
-      ObjectProvider<PhoneOtpDelivery> deliveryProvider, EntityManager entityManager,
+      ObjectProvider<PhoneOtpDelivery> deliveryProvider, EmailVerificationRepository emailVerifications,
+      EntityManager entityManager,
       PlatformTransactionManager transactionManager, JsonMapper json,
       @Value("${iam.verification.code.hmac-secret:}") String hmacSecret) {
-    this(challenges, outbox, deliveryProvider, entityManager, transactionManager, json, hmacSecret, Clock.systemUTC());
+    this(challenges, outbox, deliveryProvider, emailVerifications, entityManager, transactionManager, json, hmacSecret, Clock.systemUTC());
   }
 
   OtpChallengeService(AuthOtpChallengeRepository challenges, OtpDeliveryOutboxRepository outbox,
-      ObjectProvider<PhoneOtpDelivery> deliveryProvider, EntityManager entityManager,
+      ObjectProvider<PhoneOtpDelivery> deliveryProvider, EmailVerificationRepository emailVerifications,
+      EntityManager entityManager,
       PlatformTransactionManager transactionManager, JsonMapper json, String hmacSecret, Clock clock) {
     this.challenges = challenges;
     this.outbox = outbox;
     this.deliveryProvider = deliveryProvider;
+    this.emailVerifications = emailVerifications;
     this.entityManager = entityManager;
     this.transactions = new TransactionTemplate(transactionManager);
     this.json = json;
@@ -107,7 +112,8 @@ class OtpChallengeService implements OtpChallengeContract {
   }
 
   /** What the first transaction leaves for the delivery step. */
-  private record Prepared(String challengeId, String outboxId, String code, OffsetDateTime expiresAt) {
+  private record Prepared(String challengeId, String outboxId, String code, OffsetDateTime expiresAt,
+      String verifiedEmail) {
     @Override
     public String toString() {
       return "Prepared[challengeId=" + challengeId + ", code=[REDACTED]]";
@@ -159,13 +165,16 @@ class OtpChallengeService implements OtpChallengeContract {
     OtpDeliveryOutbox row = new OtpDeliveryOutbox(UUID.randomUUID().toString(), challenge.getId(), delivery.channel(),
         delivery.adapter());
     outbox.saveAndFlush(row);
-    return new Prepared(challenge.getId(), row.getId(), code, challenge.getExpiresAt());
+    // Read in the issuing transaction, only for an adapter that uses it; never logged (E07-T06).
+    String verifiedEmail = delivery.usesVerifiedEmail()
+        ? emailVerifications.findLatestVerifiedEmail(authIdentityId).orElse(null) : null;
+    return new Prepared(challenge.getId(), row.getId(), code, challenge.getExpiresAt(), verifiedEmail);
   }
 
   /** The adapter call, bounded: a slow provider is a failed delivery, not a hung request. */
   private String deliverWithin(PhoneOtpDelivery delivery, String authIdentityId, String phoneE164, Prepared prepared)
       throws OtpDeliveryUnavailableException {
-    Future<String> sending = deliveryExecutor.submit(() -> delivery.send(phoneE164, prepared.code(), prepared.challengeId(), authIdentityId, null));
+    Future<String> sending = deliveryExecutor.submit(() -> delivery.send(phoneE164, prepared.code(), prepared.challengeId(), authIdentityId, prepared.verifiedEmail()));
     try {
       return sending.get(DELIVERY_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
     } catch (TimeoutException timeout) {

@@ -20,6 +20,11 @@ final class NotificationPhoneOtpDelivery implements PhoneOtpDelivery {
   }
 
   @Override
+  public boolean usesVerifiedEmail() {
+    return true;
+  }
+
+  @Override
   public String send(String phoneE164, String code, String challengeId) throws OtpDeliveryUnavailableException {
     throw new OtpDeliveryUnavailableException("an identity id is required");
   }

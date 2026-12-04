@@ -24,4 +24,12 @@ public interface PhoneOtpDelivery {
       throws OtpDeliveryUnavailableException {
     return send(phoneE164, code, challengeId);
   }
+
+  /**
+   * Whether the five-argument {@code send} uses the identity's verified email (the notification adapter does, for its
+   * fallback). Only then does IAM read that address; the default is {@code false}.
+   */
+  default boolean usesVerifiedEmail() {
+    return false;
+  }
 }
