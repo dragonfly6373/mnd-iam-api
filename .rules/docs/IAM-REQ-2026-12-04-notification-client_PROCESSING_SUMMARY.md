@@ -7,3 +7,14 @@
 | `IAM-REQ-2026-12-04-notification-client.md` sections 3-10 | ADR-009; E07-T06 code ([brief](../tasks/completed/E07-T06-notification-client.md)); [runbook](E07-T06_NOTIFICATION_CLIENT_RUNBOOK.md) (switch, audience, JWK export, rotation). Section 12 answered in `/contracts/notification-notes/IAM-ANSWER-2026-12-04-notification-client.md`. |
 
 Originals moved to `/contracts/iam-requests/processed/`.
+
+## Run 24 intake (2026-12-04)
+
+| Input | Disposition |
+|---|---|
+| `IAM-DECISION-2026-12-04-notification-client-run23-answers.md` item 1 (verified-email lookup, option a) | Built: `NotificationRecipientEmailContract` and the `recipient.email` field of the phone-OTP adapter ([E07-T06 ledger](../tasks/completed/E07-T06-notification-client.md)). |
+| item 2 (rotation, option a, no hold gate) | Docs only: [runbook](E07-T06_NOTIFICATION_CLIENT_RUNBOOK.md) section 5. |
+| item 3 (startup guard, option a) | Built: `NotificationClientStartupGuard`. |
+| items 4-10 | Other modules; information only. |
+
+Original moved to `/contracts/iam-requests/processed/`.

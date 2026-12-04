@@ -26,3 +26,7 @@ ADR-009; the client and the two adapters (`PhoneOtpDelivery`, `EmailDelivery`) b
 - **Changes:** `mfa.service` `NotificationApiClient`, `NotificationPhoneOtpDelivery`, `NotificationEmailDelivery`, `NotificationClientConfiguration`; default methods on `PhoneOtpDelivery`/`EmailDelivery` carrying the identity id; `EmailVerificationService` prefers `notification_api`; properties and `.env.example`; no migration.
 - **ASSUMPTIONS (need user confirmation):** timeouts 1 s connect / 4 s total; no verified-email lookup, so no fallback email (question 3); one template `otp.phone` for every purpose (question 8).
 - **Next:** E08 (flip, removal) after the service is released and the user approves.
+
+### 2026-12-04 (run 24, intake)
+- **Run 23 verified by the orchestrator:** PASSED on host (scoped gate + ApplicationPostgresTest) at e3f58ca (orchestrator, 2026-12-04): scoped gate 32 run, 0 failures (`logs/host-gate-iam-scoped-e3f58ca.log`); ApplicationPostgresTest 6/0 (`logs/host-gate-iam-apppg-e3f58ca.log`). `main` = `sandbox/main` = `e3f58ca`.
+- **User decision (run-23 answers, items 1-3, all option a):** build a verified-email lookup for the phone-OTP fallback; no hold gate for rotation (runbook step only); build a startup guard against legacy SMTP with the switch ON. Timeouts, audience name `notification-api`, and the single `otp.phone` template stay ASSUMPTIONs.
