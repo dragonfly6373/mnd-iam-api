@@ -43,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
  * ({@code 403 permissionNotHeld}, the escalation guard); and, for a removal, the template guard and presence; only then
  * the step-up proof. An add replay changes nothing and consumes no proof.
  *
- * <p><b>Template roles (ASSUMPTION, needs user confirmation).</b> The startup sync of {@code platform-admin} and
+ * <p><b>Template roles (confirmed by user decision 2026-12-04).</b> The startup sync of {@code platform-admin} and
  * {@code platform-feedback-analyst} only adds missing template permissions and would silently restore one removed here,
  * so removing a template's own permission is {@code 409 templatePermission}. Anything else on a template role (an extra
  * permission granted through this route) is kept by the sync and can be removed. Roles are never created or deleted

@@ -8,7 +8,7 @@ import com.mnd.iam.domain.mfa.dto.VerifiedEmail;
  * emailed to the address, HMAC-protected, valid for {@code iam.verification.email.code-ttl} (default 10 minutes), one
  * resend per {@code iam.verification.email.resend-interval} (default 1 minute), five failed attempts, consumed once.
  * An address is proof of control only: it is not an identity key and several identities may verify the same one
- * (ASSUMPTION, needs user confirmation).
+ * (confirmed by user decision 2026-12-04).
  */
 public interface EmailVerificationContract {
 

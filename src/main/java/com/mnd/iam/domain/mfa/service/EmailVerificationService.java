@@ -41,8 +41,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * {@link EmailVerificationContract} on {@code auth_verification} (store-api SAD §9 values). The code's HMAC-SHA-256 uses
- * {@code IAM_VERIFICATION_CODE_HMAC_SECRET} (the OTP engine's secret, at least 32 bytes; ASSUMPTION, needs user
- * confirmation: one secret serves both). {@code NOTICE} on {@code audit.mfa.email} for a verified address (masked),
+ * {@code IAM_VERIFICATION_CODE_HMAC_SECRET} (the OTP engine's secret, at least 32 bytes; confirmed by user decision
+ * 2026-12-04: one secret serves both). {@code NOTICE} on {@code audit.mfa.email} for a verified address (masked),
  * {@code WARNING} for a wrong code or an exhausted request; the code, the digest, and the address are never logged
  * unmasked.
  */
