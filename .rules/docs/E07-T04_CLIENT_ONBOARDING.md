@@ -26,6 +26,7 @@ The last three have no startup path or route: a secret must be shown once to the
 | `redirect-uris` | comma-separated exact URIs: `https`, a loopback IP over `http`, a private-use scheme with a dot (`com.mnd.market://callback`); `localhost` only outside `prod`; no wildcard |
 | `post-logout-redirect-uris` | same rules; where `/connect/logout` may send the browser back |
 | `scopes` | `openid` is always added; `profile`, `email` optional |
+| `self-registration` | `true` lets an unknown person create an account at first sign-in through this client; default `false` (user decision 2026-12-04, cutover Q2: only the buyer clients, i.e. the market web client; admin and system clients stay `false`). Needs the master switch `IAM_SELF_REGISTRATION_ENABLED=true` as well. Unlike the other properties it is applied to a client that already exists, at every startup |
 
 Fixed by the service: public client, PKCE `S256` required, no consent screen, access token 10 minutes, refresh token 8 hours and rotating (confirmed by user decision 2026-12-03 (E): these lifetimes; scopes `openid profile email`; the dev `login-test` client uses the same). Idempotent: an existing client id is left as it is; to change one, register a new id. A refused entry (policy) stops startup with `CRITICAL sso.startup.failed`. Every registration is `NOTICE audit.sso.browser_client`.
 
@@ -39,16 +40,17 @@ Also set `IAM_CORS_ALLOWED_ORIGINS` to each web app's exact origin (browsers cal
 
 | Repository | Setting to change | Value | Notes |
 |---|---|---|---|
-| mnd-iam-api | `IAM_CLIENTS_BROWSER_0_CLIENT_ID`, `_REDIRECT_URIS`, `_POST_LOGOUT_REDIRECT_URIS`, `_SCOPES` | admin app: `admin-web`, `https://<admin origin>/auth/callback`, `https://<admin origin>/`, `profile,email` | client ids are examples |
-| mnd-iam-api | same, index 1 | system web app (SR-01): `system-web`, `https://<system origin>/auth/callback`, post-logout `https://<system origin>/`, scopes `profile,email` (no `offline_access`); add `<system origin>` to `IAM_CORS_ALLOWED_ORIGINS` | the id is the app's `VITE_OIDC_CLIENT_ID`. The `dev` profile registers `system-web` as entry 0 for `http://localhost:5199` (also a CORS origin) |
-| mnd-iam-api | same, index 2 | market web app; redirect URI path *unknown* | |
+| mnd-iam-api | `IAM_CLIENTS_BROWSER_0_CLIENT_ID`, `_REDIRECT_URIS`, `_POST_LOGOUT_REDIRECT_URIS`, `_SCOPES`, `_SELF_REGISTRATION` | admin app: `admin-web`, `https://<admin origin>/auth/callback`, `https://<admin origin>/`, `profile,email`, `_SELF_REGISTRATION` unset (invitation/provisioning only) | client ids are examples |
+| mnd-iam-api | same, index 1 | system web app (SR-01): `system-web`, `https://<system origin>/auth/callback`, post-logout `https://<system origin>/`, scopes `profile,email` (no `offline_access`); `_SELF_REGISTRATION` unset (invitation/provisioning only, cutover Q2); add `<system origin>` to `IAM_CORS_ALLOWED_ORIGINS` | the id is the app's `VITE_OIDC_CLIENT_ID`. The `dev` profile registers `system-web` as entry 0 for `http://localhost:5199` (also a CORS origin) |
+| mnd-iam-api | same, index 2 | market web app (buyer web); redirect URI path *unknown*; `IAM_CLIENTS_BROWSER_2_SELF_REGISTRATION=true` (the buyers register themselves, cutover Q2) | |
 | mnd-iam-api | same, index 3.. | mobile apps: a private-use scheme (`com.mnd.market://callback`) | the scheme must contain a dot |
 | mnd-admin-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, the admin client id | compile-time variables (E07-T03 §3) |
 | mnd-system-webapp | `VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID` | `IAM_ISSUER_URI`, `system-web` | calls `/api` with the access token. Operator values (ADR-008): `IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api` in IAM and `STORE_IAM_AUDIENCE=store-api` in store-api; answers in `processed/SYSTEM-REQ-2026-12-03-register-system-webapp-client.ANSWER.md` |
 | mnd-market-application | OIDC settings *unknown* | issuer = `IAM_ISSUER_URI`; client id = the id registered above | not read here |
+| mnd-store-api | `STORE_IAM_*` (resource server) | **No `IAM_OIDC_ISSUER_URI` / `IAM_OIDC_AUDIENCE` for IAM (user decision 2026-12-04, cutover Q3b):** the web apps call store-api with the IAM access token; `/auth/login` (ID token, one audience) is not on the IAM path. Superseded row follows. |
 | mnd-store-api | `IAM_OIDC_ISSUER_URI`, `IAM_OIDC_AUDIENCE` | issuer; **one** audience per client (E07-T03 §1: a second app needs store-api to accept a list: a store-api change, not decided); the access token additionally carries `store-api` once `IAM_ACCESS_TOKEN_EXTRA_AUDIENCES=store-api` is set in IAM (user decision 2026-12-03 (Q11)); set `STORE_IAM_AUDIENCE=store-api` | |
 | store-api (service client) | its secret store | `registerServiceClient` credentials, scopes `iam.store_directory.write`, `iam.step_up.consume`, `iam.phone_verification.read`, `iam.api_keys.introspect`, `iam.zalo_location.resolve` | |
-| Mini App | its client id | `registerMiniAppClient`; exchange at `/oauth2/token` (ADR-006) | |
+| Mini App | its client id (`market-mini-app`, ASSUMPTION needing user confirmation) | `registerMiniAppClient` (route `POST /system/iam/clients/mini-app`, SYS-022 or the manual call); allows self-registration; the Mini App calls IAM directly (cutover Q3a): exchange at `<IAM issuer>/oauth2/token` (ADR-006); its Zalo-served origin goes into `IAM_CORS_ALLOWED_ORIGINS`; request details in `/contracts/market-notes/IAM-NOTE-2026-12-05-mini-app-token-exchange.md` |
 | POS terminals | per terminal | `registerPosClient(actor, id, storeId)` | |
 
 ## 3. Acceptance (host-only)
