@@ -13,6 +13,8 @@
 
 The last three have no startup path or route: a secret must be shown once to the operator, so they stay an operator call (no platform permission for it is decided). **Remaining gap:** nothing in this repository runs that call for an operator on a deployed instance (no CLI, no route); until a platform permission and route are decided (user), it needs a one-off `jshell`/test harness or a small admin command added later. Browser clients do not have this gap.
 
+**Correction (run 26, 2026-12-04):** the "no route" wording above is out of date. Since E03-T06 (user decision 2026-12-03, Q20) the operator route exists: `POST /system/iam/clients/service|pos|mini-app` and `/system/iam/clients/{clientId}/secret` (permission `platform.iam.clients.manage`, `PLATFORM_ROLE_CHANGE` step-up proof, secret shown once). The rehearsal uses it ([checklist](E07-CUTOVER_REHEARSAL_CHECKLIST.md) section 6).
+
 ### Browser clients from configuration
 
 `iam.clients.browser[n]` (environment `IAM_CLIENTS_BROWSER_<n>_…`, listed in `.env.example`):
