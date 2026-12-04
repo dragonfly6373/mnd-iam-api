@@ -76,7 +76,7 @@ public class RestApiSecurityConfiguration {
         .requestCache(AbstractHttpConfigurer::disable)
         .cors(Customizer.withDefaults());
     http.authorizeHttpRequests(authorize -> authorize
-        .requestMatchers(HttpMethod.GET, "/iam/me").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.GET, "/iam/me", "/system/iam/me").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/invites").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/roles", "/iam/stores/*/roles/**").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers("/iam/stores/*/api-keys", "/iam/stores/*/api-keys/**").hasAuthority(RestApiJwt.PERSON)

@@ -191,6 +191,22 @@ class RestApiChainPostgresTest {
   }
 
   @Test
+  void theSystemAliasOfMeServesTheSameBodyAndRules() throws Exception {
+    String owner = identity();
+    String token = personToken(owner);
+    HttpResponse<String> plain = call("GET", "/iam/me", token, null);
+    HttpResponse<String> alias = call("GET", "/system/iam/me", token, null);
+
+    assertThat(alias.statusCode()).as(alias.body()).isEqualTo(200);
+    assertThat(body(alias)).isEqualTo(body(plain));
+    assertThat(call("GET", "/system/iam/me", null, null).statusCode()).isEqualTo(401);
+    MachineClientCredentials storeApi = machines.registerServiceClient("test", "store-api-" + UUID.randomUUID(),
+        Set.of(MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE));
+    assertThat(call("GET", "/system/iam/me", machineToken(storeApi, MachineClientContract.SCOPE_STORE_DIRECTORY_WRITE),
+        null).statusCode()).isEqualTo(403);
+  }
+
+  @Test
   void storeRoleRoutesDelegateToTheServiceThatChecksPermissions() {
     String store = "store_" + UUID.randomUUID();
     String owner = identity();

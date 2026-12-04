@@ -8,6 +8,7 @@ Chain 3 (`domain.sso.config.RestApiSecurityConfiguration`, `@Order(3)`) serves `
 | Method | Path | Caller | Authority and checks |
 | --- | --- | --- | --- |
 | `GET` | `/iam/me` | person | own identity, MFA state, permissions (E02-T03); `phoneVerified` is `false` until E04-T03 |
+| `GET` | `/system/iam/me` | person | alias of `GET /iam/me`: same view, envelope, and rule; reached as `/api/system/iam/me` through gateway rule 25 (user decision 2026-12-04, D4) |
 | `POST` | `/invites` | person | `store.roles.grant` in the invited roles' one store and every invited permission (E02-T04); returns the token once; acceptance is not a route (ADR-004 D6) |
 | `GET` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage` or `store.roles.grant` in the store |
 | `POST` | `/iam/stores/{storeId}/roles` | person | `store.roles.manage`; permissions a subset of the caller's |
