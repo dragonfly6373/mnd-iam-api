@@ -292,6 +292,34 @@ class NotificationApiClientTest {
   }
 
   @Test
+  void theSwitchOnRefusesToStartWhileTheLegacySmtpHostIsConfiguredNamingTheSettingNotTheValue() {
+    runner()
+        .withPropertyValues("iam.notification.client.enabled=true", "iam.notification.client.base-url=" + baseUrl(),
+            "iam.notification.client.api-key=" + KEY, "iam.smtp.host=smtp.secret-host.example")
+        .run(context -> assertThat(context).hasFailed().getFailure().rootCause()
+            .hasMessageContaining("IAM_SMTP_HOST").hasMessageNotContaining("secret-host"));
+    logs.assertLogged(Severity.CRITICAL, NotificationClientConfiguration.class.getName(),
+        "config.startup.failed reason=legacySmtpConfigured setting=iam.smtp.host");
+    logs.assertNotContains("secret-host", KEY);
+  }
+
+  @Test
+  void theSwitchOnStartsWithoutSmtpHostEvenWhenOtherSmtpSettingsAreLeftOver() {
+    runner()
+        .withPropertyValues("iam.notification.client.enabled=true", "iam.notification.client.base-url=" + baseUrl(),
+            "iam.notification.client.api-key=" + KEY, "iam.smtp.host=", "iam.smtp.port=2525", "iam.smtp.username=u")
+        .run(context -> assertThat(context).hasNotFailed());
+  }
+
+  @Test
+  void theSwitchOffIgnoresTheSmtpHostAsBefore() {
+    runner().withPropertyValues("iam.smtp.host=smtp.example.test").run(context -> {
+      assertThat(context).hasNotFailed();
+      assertThat(context).doesNotHaveBean(NotificationClientConfiguration.NotificationClientStartupGuard.class);
+    });
+  }
+
+  @Test
   void withTheSwitchOffTheOldAdaptersKeepTheirBehaviourThroughTheNewDefaultMethods() throws Exception {
     DevOtpSink sink = new DevOtpSink(new org.springframework.mock.env.MockEnvironment());
     assertThat(sink.send(PHONE, CODE, "c-1", IDENTITY, EMAIL)).isEqualTo("dev-c-1");

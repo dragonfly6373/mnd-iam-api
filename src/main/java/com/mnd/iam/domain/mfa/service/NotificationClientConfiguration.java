@@ -1,5 +1,6 @@
 package com.mnd.iam.domain.mfa.service;
 
+import com.mnd.iam.common.logging.SeverityMarkers;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,27 @@ class NotificationClientConfiguration {
       @Value("${iam.verification.email.code-ttl:PT10M}") Duration ttl) {
     return new NotificationEmailDelivery(client, ttl.toMinutes());
   }
+
+
+  /**
+   * User decision 2026-12-04 (run-23 answers, item 3): with the switch ON the legacy SMTP sender must not also be
+   * configured (ADR-009 D3: one path, no dual-run). "Configured" means {@code iam.smtp.host} (env {@code IAM_SMTP_HOST})
+   * is set: it is the only setting that creates {@code SmtpEmailDelivery}; port, credentials, and the from address do
+   * nothing alone. The error names the setting, never a value.
+   */
+  @Bean
+  NotificationClientStartupGuard notificationClientStartupGuard(@Value("${iam.smtp.host:}") String smtpHost) {
+    if (smtpHost != null && !smtpHost.isBlank()) {
+      log.error(SeverityMarkers.CRITICAL,
+          "config.startup.failed reason=legacySmtpConfigured setting=iam.smtp.host variable=IAM_SMTP_HOST");
+      throw new IllegalStateException(
+          "IAM_SMTP_HOST (iam.smtp.host) must be unset while IAM_NOTIFICATION_API_ENABLED is true: unset it, or switch the notification client off");
+    }
+    return new NotificationClientStartupGuard();
+  }
+
+  /** Marker bean: the guard ran. */
+  record NotificationClientStartupGuard() {}
 
   private static void requireSet(String value, String variable) {
     if (value == null || value.isBlank()) {
