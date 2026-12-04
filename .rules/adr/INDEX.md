@@ -4,9 +4,9 @@
 
 This directory holds the Architecture Decision Records for mnd-iam-api (`com.mnd.iam`). Each ADR documents one decision, its options, and its trade-offs. ADRs are append-only: an approved ADR is immutable and is superseded by a new numbered record.
 
-**Total ADRs:** 8
-**Last Updated:** 2026-12-03 (ADR-008 added)
-**Next number:** 009
+**Total ADRs:** 9
+**Last Updated:** 2026-12-04 (ADR-009 added)
+**Next number:** 010
 
 ---
 
@@ -129,6 +129,18 @@ Lists which module provides and which consumes each cross-module contract.
 2. Machine and ID tokens unchanged (machine: ASSUMPTION).
 
 **Status:** approved 2026-12-03; built in run 16.
+
+### ADR 009: One exception to ADR-003 D0: send OTP and verification messages through mnd-notification-api (APPROVED)
+**File:** [009-notification-api-exception-to-d0.md](./009-notification-api-exception-to-d0.md)
+
+**Scope:** `mfa` delivery adapters, switch `iam.notification.client.enabled` (default OFF)
+
+**Key Decisions:**
+1. IAM may call mnd-notification-api only for `POST /messages` and the two status reads; one way; IAM stays healthy with the service down (user decision N1, 2026-12-04).
+2. Switch default OFF (= today's behaviour), refuses to start ON without URL and key; same-key retries only inside the 5 s bound; the code is never kept at rest (user decision 2026-12-04 ~20:00).
+3. Keys `otp:<challengeId>` and `otp-email:<verificationId>`; no schema change, no new dependency.
+
+**Status:** approved 2026-12-04 (user decisions N1, retry); built in run 23 with the switch OFF.
 
 ## ADR Template
 

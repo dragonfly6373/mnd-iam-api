@@ -45,6 +45,14 @@ class TokenClaimsCustomizerTest {
   }
 
   @Test
+  void theNotificationApiAudienceFollowsStoreApiInTheConfiguredListOrder() {
+    assertThat(audience("store-api,notification-api", AuthorizationGrantType.AUTHORIZATION_CODE, OAuth2TokenType.ACCESS_TOKEN))
+        .containsExactly(CLIENT, "store-api", "notification-api");
+    assertThat(audience("store-api,notification-api", AuthorizationGrantType.CLIENT_CREDENTIALS, OAuth2TokenType.ACCESS_TOKEN))
+        .containsExactly(CLIENT);
+  }
+
+  @Test
   void duplicatesCollapseAndOrderIsKept() {
     assertThat(audience(" store-api , other,store-api,admin-app", AuthorizationGrantType.AUTHORIZATION_CODE,
         OAuth2TokenType.ACCESS_TOKEN)).containsExactly(CLIENT, "store-api", "other");

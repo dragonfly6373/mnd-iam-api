@@ -15,4 +15,13 @@ public interface PhoneOtpDelivery {
 
   /** Sends the code; returns the provider's message id, or {@code null} when the provider has none. */
   String send(String phoneE164, String code, String challengeId) throws OtpDeliveryUnavailableException;
+
+  /**
+   * Sends the code with the identity it belongs to and, when IAM knows a VERIFIED email of that identity, that email (the
+   * notification adapter, ADR-009, uses both). The default ignores them, so the other adapters behave as before.
+   */
+  default String send(String phoneE164, String code, String challengeId, String authIdentityId, String verifiedEmail)
+      throws OtpDeliveryUnavailableException {
+    return send(phoneE164, code, challengeId);
+  }
 }

@@ -74,7 +74,7 @@ class EmailVerificationService implements EmailVerificationContract {
       @Value("${iam.verification.email.code-ttl:PT10M}") Duration codeTtl,
       @Value("${iam.verification.email.resend-interval:PT1M}") Duration resendInterval) {
     this(verifications, deliveries.orderedStream().sorted(
-            java.util.Comparator.comparing(delivery -> "smtp".equals(delivery.adapter()) ? 0 : 1)).toList(),
+            java.util.Comparator.comparing(delivery -> "notification_api".equals(delivery.adapter()) ? 0 : "smtp".equals(delivery.adapter()) ? 1 : 2)).toList(),
         transactionManager, json, hmacSecret, codeTtl, resendInterval, Clock.systemUTC());
   }
 
@@ -130,7 +130,7 @@ class EmailVerificationService implements EmailVerificationContract {
       verifications.insertPending(id, authIdentityId, email, delivery.adapter(), metadata.toString());
     });
     try {
-      delivery.send(email, code, id);
+      delivery.send(email, code, id, authIdentityId);
     } catch (OtpDeliveryUnavailableException failed) {
       // The request stays on the ledger (soft-deleted) so it still counts toward the limits.
       verifications.softDelete(id);

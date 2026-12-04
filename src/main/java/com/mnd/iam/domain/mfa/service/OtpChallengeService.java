@@ -131,7 +131,7 @@ class OtpChallengeService implements OtpChallengeContract {
     Prepared prepared = transactions.execute(status -> prepare(authIdentityId, purpose, phoneE164, binding, delivery));
     String messageId;
     try {
-      messageId = deliverWithin(delivery, phoneE164, prepared);
+      messageId = deliverWithin(delivery, authIdentityId, phoneE164, prepared);
     } catch (OtpDeliveryUnavailableException failure) {
       String failureClass = failure.getCause() == null ? "rejected" : failure.getCause().getClass().getSimpleName();
       transactions.executeWithoutResult(status -> recordFailure(prepared, failureClass));
@@ -163,9 +163,9 @@ class OtpChallengeService implements OtpChallengeContract {
   }
 
   /** The adapter call, bounded: a slow provider is a failed delivery, not a hung request. */
-  private String deliverWithin(PhoneOtpDelivery delivery, String phoneE164, Prepared prepared)
+  private String deliverWithin(PhoneOtpDelivery delivery, String authIdentityId, String phoneE164, Prepared prepared)
       throws OtpDeliveryUnavailableException {
-    Future<String> sending = deliveryExecutor.submit(() -> delivery.send(phoneE164, prepared.code(), prepared.challengeId()));
+    Future<String> sending = deliveryExecutor.submit(() -> delivery.send(phoneE164, prepared.code(), prepared.challengeId(), authIdentityId, null));
     try {
       return sending.get(DELIVERY_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
     } catch (TimeoutException timeout) {

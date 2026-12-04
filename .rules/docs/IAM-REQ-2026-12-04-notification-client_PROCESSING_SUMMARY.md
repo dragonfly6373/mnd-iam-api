@@ -1,0 +1,9 @@
+# Processing summary: notification-api client (run 23, 2026-12-04)
+
+| Input | Disposition |
+|---|---|
+| `IAM-DECISION-2026-12-04-notification-api-otp-delivery.md` (N1-N3, user) | [ADR-009](../adr/009-notification-api-exception-to-d0.md) D1-D3: one exception to ADR-003 D0; switch OFF until release. |
+| `IAM-DECISION-2026-12-04-notification-otp-retry.md` (user) | ADR-009 D7: same-key retries only inside the 5 s bound; no code at rest. Request section 7.4 and question 1 settled (confirmed, not an assumption). |
+| `IAM-REQ-2026-12-04-notification-client.md` sections 3-10 | ADR-009; E07-T06 code ([brief](../tasks/completed/E07-T06-notification-client.md)); [runbook](E07-T06_NOTIFICATION_CLIENT_RUNBOOK.md) (switch, audience, JWK export, rotation). Section 12 answered in `/contracts/notification-notes/IAM-ANSWER-2026-12-04-notification-client.md`. |
+
+Originals moved to `/contracts/iam-requests/processed/`.

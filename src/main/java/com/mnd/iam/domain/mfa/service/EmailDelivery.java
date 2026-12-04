@@ -14,4 +14,10 @@ public interface EmailDelivery {
    * @throws OtpDeliveryUnavailableException when the message could not be handed to the provider
    */
   void send(String emailAddress, String code, String verificationId) throws OtpDeliveryUnavailableException;
+
+  /** Same as above with the identity id the notification adapter (ADR-009) needs; the default ignores it. */
+  default void send(String emailAddress, String code, String verificationId, String authIdentityId)
+      throws OtpDeliveryUnavailableException {
+    send(emailAddress, code, verificationId);
+  }
 }
