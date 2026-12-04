@@ -38,3 +38,8 @@ ADR-009; the client and the two adapters (`PhoneOtpDelivery`, `EmailDelivery`) b
 ### 2026-12-04 (run 24, startup guard, user decision item 3)
 - **Changes:** `NotificationClientConfiguration.notificationClientStartupGuard`: with the switch ON and `iam.smtp.host` (`IAM_SMTP_HOST`) non-blank, startup fails (`CRITICAL config.startup.failed reason=legacySmtpConfigured setting=iam.smtp.host`; the exception and log name the variable, never a value). "Legacy SMTP configured" = the host only: it alone creates `SmtpEmailDelivery`; port, credentials, and `IAM_VERIFICATION_FROM` do nothing without it (my reading, not a product choice). Switch OFF: no change (no guard bean).
 - **Verified:** `./run.sh test-fast mfa -Dtest=NotificationApiClientTest,BoundaryTest`: 26 run, 0 failures (3 new cases: host set refuses and the secret-looking host is not in a log or message; leftover port/username without host starts; OFF ignores the host). Full suite: not run (scoped per testing plan).
+
+### 2026-12-04 (run 24, docs and markers)
+- **Changes:** runbook sections 2 (unset `IAM_SMTP_HOST`), 5 (rotation: raise publish-ahead, export JWKS after publication, update `NOTIFICATION_JWT_JWK_SET` before the period ends; no hold gate), 6; ADR-009 consequences bullet updated (the markers for questions 1-3 are now "CONFIRMED by user decision 2026-12-04"); CLAUDE.md notification bullet; answer addendum `/contracts/notification-notes/IAM-ANSWER-2026-12-04-notification-client-addendum.md` (run-23 answer file untouched).
+- **Still ASSUMPTION:** timeouts 1 s / 4 s (runbook section 1), audience name `notification-api`, one `otp.phone` template for every purpose.
+- **Host-only:** `./run.sh verify` (the orchestrator).

@@ -22,7 +22,7 @@ The user decided (N1-N3) that every outbound message channel moves into the inde
 
 ## Consequences
 - Exception to D0 is narrow and one way; a notification-api outage degrades only code delivery (the person asks again), never sign-in of existing sessions or token issuance.
-- A phone OTP fallback to email inside the service needs `recipient.email`. IAM passes it only for a verified email; in this release no verified-email lookup is built, so no fallback exists (ASSUMPTION, see the answer file).
+- A phone OTP fallback to email inside the service needs `recipient.email`. IAM passes it only for a VERIFIED email of the identity (CONFIRMED by user decision 2026-12-04, run-23 answers item 1; built in run 24: a lookup in `auth_verification`, read in the issuing transaction, never logged); with none, there is no fallback. Rotation and the SMTP startup guard: CONFIRMED by user decision 2026-12-04 (items 2 and 3), see the runbook.
 - Operator steps (audience, JWK export, rotation order) are in `.rules/docs/E07-T06_NOTIFICATION_CLIENT_RUNBOOK.md`.
 
 ## Rejected
