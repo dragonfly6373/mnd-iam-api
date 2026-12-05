@@ -109,15 +109,23 @@ final class UpstreamAdapters {
         if (!uri.startsWith(PATH + "/") || uri.indexOf('/', PATH.length() + 1) >= 0) {
           return null; // not the start of an upstream sign-in
         }
-        return resolve(request, uri.substring(PATH.length() + 1));
+        // The one-argument form of Spring's resolver expands {action} in a default redirect URI to "login"; the
+        // two-argument form expands it to "authorize", which the sign-in filter does not serve (rehearsal 4.1).
+        // So the start of a sign-in always goes through the one-argument form.
+        return start(request, uri.substring(PATH.length() + 1));
       }
 
       @Override
       public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String registrationId) {
-        if (zalo == null || !UpstreamAdapterSettings.ZALO.equals(registrationId)) {
-          return standard.resolve(request, registrationId);
+        return start(request, registrationId);
+      }
+
+      private OAuth2AuthorizationRequest start(HttpServletRequest request, String registrationId) {
+        boolean zaloStart = zalo != null && UpstreamAdapterSettings.ZALO.equals(registrationId);
+        if (!zaloStart) {
+          return standard.resolve(request);
         }
-        OAuth2AuthorizationRequest base = pkce.resolve(request, registrationId);
+        OAuth2AuthorizationRequest base = pkce.resolve(request);
         if (base == null) {
           return null;
         }
