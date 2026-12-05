@@ -130,7 +130,7 @@ Not needed for ADR-001; each is decided in its task, through a new ADR where it 
 
 - **R1. Hidden behavior in the source module.** The source SAD lists known issues (§14) that a faithful copy would also copy. Each epic records whether it keeps or fixes each one (for example #4 session model in E03, #6 MFA reset in E04-T06, #7 config in E06-T01, #8 error codes in E06-T02).
 - **R2. Token size.** Store permission codes for a user with many stores can make tokens large. OD3-B limits a token to one store; E03-T05 sets a byte budget and tests it.
-- **R3. Revocation delay.** Without a shared revocation store, a revoked access token stays valid until it expires (5 minutes under OD3-B). E03-T07 documents this as the bound.
+- **R3. Revocation delay.** Without a shared revocation store, a revoked access token stays valid until it expires: 10 minutes for browser clients, 5 minutes for service and POS clients, 15 minutes for Mini App clients (per-client lifetimes as built; amended 2026-12-05 by user decision Q14(a), ADR-001 D16; it was 5 minutes under OD3-B). E03-T07 documents this as the bound.
 - **R4. Zalo is not standard OIDC.** Zalo login uses its own OAuth2 flow. E03-T03 needs a custom upstream adapter for it.
 - **R5. Two writers.** Writes to both systems during the transition could diverge. P7 and E07-T02 checks (counts, checksums) cover it.
 

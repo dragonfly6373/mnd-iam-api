@@ -54,7 +54,7 @@ Spring Boot 4 uses Jackson 3 by default, and the authorization-server module use
 | # | Decision | Source |
 |---|---|---|
 | D15 | The source system's IAM schema and semantics are kept: table names, `text` ids (format verified in E01-T01), constraints, soft-delete rules, store and platform roles made of permission codes. Authorization-server, session, and revocation tables are added through this repository's migrations from `V001`. The input's example DDL is not used. | OD2-A; F1–F4, F7 |
-| D16 | Access tokens are JWTs signed with RS256: `sub` (auth identity id), account holder, `amr`/`acr`, platform codes, the active store and its permission codes, a claims version. Lifetime 5 minutes; refresh-token rotation with reuse detection; re-issue on store switch; a byte budget (E03-T05). ID tokens are RS256 too, for compatibility with `oidc-client-ts` and store-api's decoder. EdDSA is not used until every consumer supports it. Signing keys are stored encrypted in the database, rotate with overlap, and are published by `kid` (E03-T02). | OD3-B; F10, F12 |
+| D16 | Access tokens are JWTs signed with RS256: `sub` (auth identity id), account holder, `amr`/`acr`, platform codes, the active store and its permission codes, a claims version. Lifetime per client kind (amended 2026-12-05, user decision Q14(a), see §5): browser clients 10 minutes, service and POS clients 5 minutes, Mini App 15 minutes; refresh-token rotation with reuse detection; re-issue on store switch; a byte budget (E03-T05). ID tokens are RS256 too, for compatibility with `oidc-client-ts` and store-api's decoder. EdDSA is not used until every consumer supports it. Signing keys are stored encrypted in the database, rotate with overlap, and are published by `kid` (E03-T02). | OD3-B; F10, F12 |
 | D17 | PostgreSQL is the only infrastructure. Revocation uses a database table; events and OTP delivery use a database outbox with scheduled workers that claim rows with `FOR UPDATE SKIP LOCKED`; rate limits are stored in PostgreSQL. No Redis, broker, gateway, notification service, or job-locking library. | OD4-A, OD7; F5, F15 |
 | D18 | Primary sign-in is federated: Spring Security OAuth2 Client for Google, Apple, and Facebook, and a custom adapter for Zalo. No local password storage or password grant. OTP is never a passwordless credential. | OD10-C; F16 |
 | D19 | API keys follow store-api SAD §11 and ADR-038 D8: secret keys have no store scope and are operator-provisioned. POS terminals and services use OAuth2 client credentials; a POS client is bound to one store. | OD5-A; F6 |
@@ -83,6 +83,8 @@ All answered (§5).
 ## 5. Approval Record
 
 - **2026-11-20:** approved by the user ("approved") with every recommendation: D1-B Java 25, D2-A Spring Boot 4.2.x, D3-A, D4-A Jetty 12.1, D9-A no Lombok, and D5–D8, D10–D21 as written. Library patch versions are pinned and recorded by E00-T03.
+
+- **2026-12-05 (amendment, user decision "Q14(a), Q15(a)", `.rules/input/IAM-DECISION-2026-12-05-q14-q15-token-lifetime-api-key-creator.md`):** D16's access-token lifetime changes from a flat 5 minutes to the per-client lifetimes as built (`BrowserClientService.ACCESS_TOKEN_TTL` 10 minutes, `MachineClientService.ACCESS_TOKEN_TTL` 5 minutes for service and POS clients, Mini App 15 minutes). Refresh-token rules are unchanged. No code change.
 
 ## 6. Rejected Alternatives
 
