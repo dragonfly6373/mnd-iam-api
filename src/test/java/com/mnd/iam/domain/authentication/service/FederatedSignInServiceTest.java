@@ -76,7 +76,7 @@ class FederatedSignInServiceTest {
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=inviteRefused code=invite_expired");
     logs.assertNotContains(SUBJECT, "raw-invite-token");
     // Even with self-registration on, a refused invitation does not fall back to creating an identity.
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
@@ -90,7 +90,7 @@ class FederatedSignInServiceTest {
     assertThat(identity.getClaims()).containsOnlyKeys("sub", "iam_provider", "auth_time");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-1 created=false");
     logs.assertNotContains(SUBJECT);
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
@@ -100,17 +100,34 @@ class FederatedSignInServiceTest {
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_IDENTITY));
     logs.assertLogged(Severity.WARNING, AUDIT, "auth.login.failed provider=google reason=unknownIdentity");
     logs.assertNotContains(SUBJECT);
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
   void anUnknownSubjectIsProvisionedWhenSelfRegistrationIsOn() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
-    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+    when(identities.provisionSelfRegisteredIdentity(eq("google"), eq(SUBJECT), any()))
         .thenReturn(new ProvisionedIdentity("ai-2", "pi-2", "google", true));
     OidcUser identity = service(true).signIn("google", SUBJECT, "https://accounts.google.com", null, BUYER);
     assertThat(SignedInIdentity.authIdentityId(identity)).isEqualTo("ai-2");
     logs.assertLogged(Severity.NOTICE, AUDIT, "auth.login.succeeded provider=google authIdentity=ai-2 created=true");
+  }
+
+  @Test
+  void aKnownPersonThroughABuyerClientGetsAMissingAccountHolderEnsured() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT))
+        .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
+    service(true).signIn("google", SUBJECT, null, null, BUYER);
+    verify(identities).ensureAccountHolder("google", SUBJECT);
+  }
+
+  @Test
+  void aKnownPersonThroughAnotherClientOrWithTheMasterSwitchOffGetsNoHolder() {
+    when(identities.resolveVerifiedIdentity("google", SUBJECT))
+        .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
+    service(true).signIn("google", SUBJECT, null, null, ADMIN);
+    service(false).signIn("google", SUBJECT, null, null, BUYER);
+    verify(identities, never()).ensureAccountHolder(any(), any());
   }
 
   @Test
@@ -121,7 +138,7 @@ class FederatedSignInServiceTest {
     logs.assertLogged(Severity.WARNING, AUDIT,
         "auth.login.failed provider=google reason=unknownIdentity detail=clientNotAllowedToRegister clientId=admin-web");
     logs.assertNotContains(SUBJECT);
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
@@ -129,7 +146,7 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, null))
         .isInstanceOf(SignInRefusedException.class);
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
@@ -137,7 +154,7 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT))
         .thenReturn(Optional.of(new VerifiedIdentity("pi-1", "ai-1", "google")));
     assertThat(service(true).signIn("google", SUBJECT, null, null, ADMIN).getName()).isEqualTo("ai-1");
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
@@ -145,13 +162,13 @@ class FederatedSignInServiceTest {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
     assertThatThrownBy(() -> service(false).signIn("google", SUBJECT, null, null, BUYER))
         .isInstanceOf(SignInRefusedException.class);
-    verify(identities, never()).provisionFederatedIdentity(any(), any(), any());
+    verify(identities, never()).provisionSelfRegisteredIdentity(any(), any(), any());
   }
 
   @Test
   void aDeactivatedIdentityIsRefusedAndNeverRevived() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
-    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+    when(identities.provisionSelfRegisteredIdentity(eq("google"), eq(SUBJECT), any()))
         .thenThrow(new ConflictException("This identity has been deactivated"));
     assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, BUYER))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DEACTIVATED));
@@ -161,7 +178,7 @@ class FederatedSignInServiceTest {
   @Test
   void aConcurrentFirstSignInIsAConflictNotAnError() {
     when(identities.resolveVerifiedIdentity("google", SUBJECT)).thenReturn(Optional.empty());
-    when(identities.provisionFederatedIdentity(eq("google"), eq(SUBJECT), any()))
+    when(identities.provisionSelfRegisteredIdentity(eq("google"), eq(SUBJECT), any()))
         .thenThrow(new ConflictException("This identity is already being provisioned"));
     assertThatThrownBy(() -> service(true).signIn("google", SUBJECT, null, null, BUYER))
         .isInstanceOfSatisfying(SignInRefusedException.class, e -> assertThat(e.reason()).isEqualTo(Reason.CONFLICT));

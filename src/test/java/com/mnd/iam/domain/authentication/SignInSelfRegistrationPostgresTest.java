@@ -68,6 +68,7 @@ class SignInSelfRegistrationPostgresTest {
   @LocalServerPort int port;
   @Autowired IdentityResolutionContract identities;
   @Autowired RegisteredClientRepository clients;
+  @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   private String base() {
     return "http://localhost:" + port;
@@ -116,6 +117,8 @@ class SignInSelfRegistrationPostgresTest {
       assertThat(BrowserSession.location(callback)).startsWith(base() + "/oauth2/authorize?");
     }
     assertThat(identities.resolveVerifiedIdentity("stub", subject)).isPresent();
+    assertThat(holders(subject)).isEqualTo(1);
+    logs.assertLogged(Severity.NOTICE, "audit.identity.provisioning", "identity.accountHolder.created provider=stub");
     logs.assertLogged(Severity.NOTICE, "audit.authentication.login", "auth.login.succeeded provider=stub authIdentity=");
     logs.assertNotContains(subject);
   }
@@ -129,6 +132,7 @@ class SignInSelfRegistrationPostgresTest {
       HttpResponse<String> callback = signInThrough(clientId);
       assertThat(BrowserSession.location(callback)).isEqualTo(base() + "/login?error");
       assertThat(identities.resolveVerifiedIdentity("stub", subject)).isEmpty();
+      assertThat(holders(subject)).isZero();
       logs.assertLogged(Severity.WARNING, "audit.authentication.login",
           "auth.login.failed provider=stub reason=unknownIdentity detail=clientNotAllowedToRegister clientId=" + clientId);
       logs.assertNotContains(subject);
@@ -142,6 +146,29 @@ class SignInSelfRegistrationPostgresTest {
     UPSTREAM.nextSubject(subject);
     HttpResponse<String> callback = signInThrough(registerClient(false));
     assertThat(BrowserSession.location(callback)).startsWith(base() + "/oauth2/authorize?");
+  }
+
+  @Test
+  void aPersonWithoutAnAccountHolderGetsOneOnceThroughABuyerClientButNotThroughAnotherClient() {
+    String subject = "legacy-" + UUID.randomUUID();
+    identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
+    assertThat(holders(subject)).isZero();
+
+    UPSTREAM.nextSubject(subject);
+    assertThat(BrowserSession.location(signInThrough(registerClient(false)))).startsWith(base() + "/oauth2/authorize?");
+    assertThat(holders(subject)).isZero();
+
+    for (int round = 0; round < 2; round++) {
+      UPSTREAM.nextSubject(subject);
+      assertThat(BrowserSession.location(signInThrough(registerClient(true)))).startsWith(base() + "/oauth2/authorize?");
+      assertThat(holders(subject)).isEqualTo(1);
+    }
+    logs.assertNotContains(subject);
+  }
+
+  private int holders(String subject) {
+    return jdbc.queryForObject("SELECT count(*) FROM account_holder WHERE provider_id = 'stub' AND external_id = ? AND deleted_at IS NULL",
+        Integer.class, subject);
   }
 
   @Test

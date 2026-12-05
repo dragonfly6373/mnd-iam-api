@@ -76,6 +76,10 @@ public class FederatedSignInService {
     }
     Optional<VerifiedIdentity> existing = identities.resolveVerifiedIdentity(provider, subject);
     if (existing.isPresent()) {
+      if (selfRegistration && clientPolicy.allows(clientId)) {
+        // Buyer clients: repair an identity that has no live account holder (also one made before holders existed).
+        identities.ensureAccountHolder(provider, subject);
+      }
       return succeeded(existing.get().authIdentityId(), provider, false);
     }
     if (!selfRegistration) {
@@ -88,7 +92,7 @@ public class FederatedSignInService {
       throw new SignInRefusedException(Reason.UNKNOWN_IDENTITY);
     }
     try {
-      ProvisionedIdentity created = identities.provisionFederatedIdentity(provider, subject,
+      ProvisionedIdentity created = identities.provisionSelfRegisteredIdentity(provider, subject,
           IdentityProvenance.signIn(issuer));
       return succeeded(created.authIdentityId(), provider, created.created());
     } catch (ConflictException e) {

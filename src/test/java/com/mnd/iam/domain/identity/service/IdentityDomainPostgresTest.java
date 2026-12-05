@@ -180,6 +180,75 @@ class IdentityDomainPostgresTest {
     }
 
     @Test
+    void aSelfRegisteredSubjectGetsItsAccountHolderInTheSameTransactionOtherProvisioningGetsNone() {
+      String buyer = unique();
+      String staff = unique();
+      ProvisionedIdentity created = identities.provisionSelfRegisteredIdentity("google", buyer, IdentityProvenance.signIn(null));
+      identities.provisionFederatedIdentity("google", staff, IdentityProvenance.signIn(null));
+
+      assertThat(created.created()).isTrue();
+      assertThat(identities.resolveActiveAccountHolder("google", buyer)).isPresent();
+      assertThat(identities.resolveActiveAccountHolder("google", staff)).isEmpty();
+      logs.assertLogged(Severity.NOTICE, AUDIT, "identity.accountHolder.created provider=google");
+      logs.assertNotContains(buyer, staff);
+    }
+
+    @Test
+    void ensureCreatesAMissingHolderOnceAndNeverDuplicatesIt() {
+      String subject = unique();
+      identities.provisionFederatedIdentity("google", subject, IdentityProvenance.signIn(null));
+
+      assertThat(identities.ensureAccountHolder("google", subject)).isTrue();
+      assertThat(identities.ensureAccountHolder("google", subject)).isFalse();
+      assertThat(identities.provisionSelfRegisteredIdentity("google", subject, IdentityProvenance.signIn(null)).created())
+          .isFalse();
+      assertThat(jdbc.queryForObject("SELECT count(*) FROM account_holder WHERE external_id = ? AND deleted_at IS NULL",
+          Long.class, subject)).isEqualTo(1);
+      assertThat(identities.ensureAccountHolder("google", unique())).isFalse();
+    }
+
+    @Test
+    void ensureMakesANewHolderWhenTheOldOneWasSoftDeleted() {
+      String subject = unique();
+      identities.provisionSelfRegisteredIdentity("google", subject, IdentityProvenance.signIn(null));
+      jdbc.update("UPDATE account_holder SET deleted_at = now() WHERE external_id = ?", subject);
+
+      assertThat(identities.ensureAccountHolder("google", subject)).isTrue();
+      assertThat(identities.resolveActiveAccountHolder("google", subject)).isPresent();
+    }
+
+    @Test
+    void concurrentEnsureCreatesExactlyOneHolder() throws Exception {
+      ExecutorService pool = Executors.newFixedThreadPool(4);
+      try {
+        for (int round = 0; round < 10; round++) {
+          String subject = unique();
+          identities.provisionFederatedIdentity("google", subject, IdentityProvenance.signIn(null));
+          CountDownLatch start = new CountDownLatch(1);
+          List<Future<Boolean>> calls = new ArrayList<>();
+          for (int i = 0; i < 4; i++) {
+            calls.add(pool.submit(() -> {
+              start.await();
+              return identities.ensureAccountHolder("google", subject);
+            }));
+          }
+          start.countDown();
+          int createdCount = 0;
+          for (Future<Boolean> call : calls) {
+            if (call.get(30, TimeUnit.SECONDS)) {
+              createdCount++;
+            }
+          }
+          assertThat(createdCount).isEqualTo(1);
+          assertThat(jdbc.queryForObject("SELECT count(*) FROM account_holder WHERE external_id = ? AND deleted_at IS NULL",
+              Long.class, subject)).isEqualTo(1);
+        }
+      } finally {
+        pool.shutdownNow();
+      }
+    }
+
+    @Test
     void rejectsBlankInput() {
       assertThatThrownBy(() -> identities.provisionFederatedIdentity("", unique(), IdentityProvenance.signIn(null)))
           .isInstanceOf(IllegalArgumentException.class);

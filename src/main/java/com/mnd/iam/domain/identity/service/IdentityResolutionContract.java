@@ -32,4 +32,18 @@ public interface IdentityResolutionContract {
    * @throws IllegalArgumentException for a blank provider or entity id
    */
   ProvisionedIdentity provisionFederatedIdentity(String provider, String entityId, IdentityProvenance provenance);
+
+  /**
+   * Like {@link #provisionFederatedIdentity} for a self-registered buyer: a new subject also gets its
+   * {@code account_holder} (keyed by provider and subject, as in store-api's self-registration, store
+   * ADR-049 D1) in the same transaction; an existing identity gets a missing holder. Invitation-created
+   * staff use the plain method and get none.
+   */
+  ProvisionedIdentity provisionSelfRegisteredIdentity(String provider, String entityId, IdentityProvenance provenance);
+
+  /**
+   * Creates the live account holder of an active binding when it has none; idempotent and race-safe.
+   * Returns true when this call created it.
+   */
+  boolean ensureAccountHolder(String provider, String entityId);
 }

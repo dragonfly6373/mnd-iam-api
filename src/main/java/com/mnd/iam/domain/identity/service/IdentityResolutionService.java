@@ -100,6 +100,44 @@ class IdentityResolutionService implements IdentityResolutionContract, AccountHo
   @Transactional
   public ProvisionedIdentity provisionFederatedIdentity(
       String provider, String entityId, IdentityProvenance provenance) {
+    return provision(provider, entityId, provenance, false);
+  }
+
+  @Override
+  @Transactional
+  public ProvisionedIdentity provisionSelfRegisteredIdentity(
+      String provider, String entityId, IdentityProvenance provenance) {
+    return provision(provider, entityId, provenance, true);
+  }
+
+  @Override
+  @Transactional
+  public boolean ensureAccountHolder(String provider, String entityId) {
+    if (isBlank(provider) || isBlank(entityId)) {
+      throw new IllegalArgumentException("provider and entityId are required");
+    }
+    Optional<ProviderIdentity> binding = providerIdentities
+        .findByProviderAndEntityIdAndDeletedAtIsNullAndAuthIdentity_DeletedAtIsNull(provider, entityId);
+    if (binding.isEmpty()) {
+      log.info("identity.accountHolder.ensure provider={} created=false reason=noActiveBinding", LogSafe.id(provider));
+      return false;
+    }
+    boolean created = insertHolder(provider, entityId);
+    if (created) {
+      audit.info("identity.accountHolder.created provider={} authIdentity={} via=ensure", LogSafe.id(provider),
+          binding.get().getAuthIdentity().getId());
+    } else {
+      log.debug("identity.accountHolder.ensure provider={} created=false reason=exists", LogSafe.id(provider));
+    }
+    return created;
+  }
+
+  private boolean insertHolder(String provider, String entityId) {
+    return accountHolders.insertIfAbsent(UUID.randomUUID().toString(), provider, entityId) == 1;
+  }
+
+  private ProvisionedIdentity provision(
+      String provider, String entityId, IdentityProvenance provenance, boolean withHolder) {
     if (isBlank(provider) || isBlank(entityId)) {
       throw new IllegalArgumentException("provider and entityId are required");
     }
@@ -118,6 +156,10 @@ class IdentityResolutionService implements IdentityResolutionContract, AccountHo
       }
       log.info("identity.provision.existing provider={} authIdentity={}", LogSafe.id(provider),
           found.getAuthIdentity().getId());
+      if (withHolder && insertHolder(provider, entityId)) {
+        audit.info("identity.accountHolder.created provider={} authIdentity={} via=ensure", LogSafe.id(provider),
+            found.getAuthIdentity().getId());
+      }
       return new ProvisionedIdentity(found.getAuthIdentity().getId(), found.getId(), found.getProvider(), false);
     }
 
@@ -132,6 +174,10 @@ class IdentityResolutionService implements IdentityResolutionContract, AccountHo
     }
     audit.info("identity.provisioned provider={} authIdentity={} providerIdentity={} via={}",
         LogSafe.id(provider), identity.getId(), binding.getId(), LogSafe.id(provenance.via()));
+    if (withHolder && insertHolder(provider, entityId)) {
+      audit.info("identity.accountHolder.created provider={} authIdentity={} via=selfRegistration",
+          LogSafe.id(provider), identity.getId());
+    }
     return new ProvisionedIdentity(identity.getId(), binding.getId(), provider, true);
   }
 
