@@ -16,7 +16,7 @@ Written in E03-T05 (2026-12-02, autopilot). Implements charter OD3-B: identity, 
 | `sub` | string | The `auth_identity` id. |
 | `claims_version` | number | `1`. Adding a claim does not change it; renaming or removing one, or changing a meaning, does. |
 | `amr` | string[] | `["fed"]` (federated sign-in) or `["fed","otp"]` after the MFA step (E04-T01, ADR-004 D3). |
-| `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, confirmed by user decision 2026-12-03 needs user confirmation). Also in the ID token. |
+| `acr` | string | `urn:mnd:iam:acr:fed` or, after the MFA step, `urn:mnd:iam:acr:mfa` (this service's own values, confirmed by user decision 2026-12-03; leftover marker removed by user decision 2026-12-05). Also in the ID token. |
 | `mfa_enabled` | boolean | The identity has an enabled MFA factor (store-api's `mfaEnabled`). Platform codes are effective only then. |
 | `platform_permissions` | string[] | Sorted effective platform codes (E02-T03). Always present; empty without an enabled factor, **without an MFA session (`otp` in `amr`, ADR-004 D4)**, or without a platform role. |
 | `account_holder` | string[] | Sorted ids of the identity's active account holders (user decision 2026-12-03, Q23 = A; §9). Always present; empty when the identity has none. |
