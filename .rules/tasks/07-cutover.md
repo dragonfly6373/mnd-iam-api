@@ -19,6 +19,7 @@ Move every client and service from store-api's in-process IAM to `mnd-iam-api` w
 - [ ] **E07-T05: Write-master switch and retirement (M4).** Plan decision **P7**: store-api remains the write master until parity (E02, E04, E05); then a one-way switch per table group, a final copy, and removal of store-api's IAM module there. **Acceptance:** rollback rehearsed and recorded; store-api runs without its IAM module in a non-production environment. Needs E07-T01 (executed in store-api), E07-T04, and M3.
 - [x] **E07-T07: Refresh tokens for `market-web`.** *(Done run 28, user decision 2026-12-05 item 11: [brief](completed/E07-T07-market-web-refresh-tokens.md).)*
 - [x] **E07-T06: Notification-api client behind a switch, default OFF (ADR-009).** *(Done run 23: [brief](completed/E07-T06-notification-client.md), [runbook](../docs/E07-T06_NOTIFICATION_CLIENT_RUNBOOK.md). Flipping the switch and removing the old senders are E08, not here.)*
+- [ ] **E07-T08: API-key migration from store-api with `created_by` mapping.** *(Brief ready run 32, tool not built: [brief](backlog/E07-T08-api-key-migration-created-by.md); user decision 2026-12-05 Q15(a).)* Maps every store-api key creator to the IAM identity of the same person by staff email, reports (count and key ids, no secrets) every key whose creator has no IAM identity and exits non-zero unless an explicit flag skips them; idempotent, with a dry-run. Precondition of the API-key switch (checklist step 8.0). `isActivePublishableKey` keeps requiring an active IAM creator.
 
 ## Verification Gates
 
