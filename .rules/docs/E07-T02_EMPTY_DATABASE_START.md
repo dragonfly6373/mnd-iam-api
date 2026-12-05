@@ -34,6 +34,8 @@ store-api pushes each store's lifecycle to `PUT /system/store-directory/{storeId
 - [ ] Rollback: restore store-api's previous `IAM_OIDC_ISSUER_URI`/`IAM_OIDC_AUDIENCE` and the apps' `VITE_OIDC_ISSUER`/`VITE_OIDC_CLIENT_ID` (E07-T03); IAM data created meanwhile is discarded with the non-production database.
 
 ## Ordering of the owner field (user decision 2026-12-03, Q22; supersedes the run 11 conflict note)
+Run 28 (user decision 2026-12-05 (batch), 13a, confirmed): the one-off re-send of every active store sends a NEWER `changedAt` with the same `active` status. IAM accepts it as an owner update (outcome `UNCHANGED`, owner granted when the store has no `store.roles.manage` holder, nothing otherwise); proven by `StoreRolePostgresTest`.
+
 
 Until the IAM sign-in cutover is active (E07-T03 done), store-api OMITS `ownerIdentityId` from `PUT /system/store-directory/{storeId}`: stores register without an owner, and owners get `STORE_OWNER` through the role routes or an invitation once they have signed in to IAM. After the switch, store-api's identities are IAM `sub`s and it sends the owner. IAM keeps the optional field as built; a push with an unknown owner still answers `404` and registers nothing, which after the switch means "the owner has not signed in yet".
 

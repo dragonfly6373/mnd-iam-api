@@ -176,6 +176,36 @@ class StoreRolePostgresTest {
     assertThat(stores.isActiveStore(store)).isTrue();
   }
 
+
+  /** User decision 2026-12-05 (batch), 13a: store-api re-sends every active store with its owner and a NEWER changedAt. */
+  @Test
+  void aRepeatedActivePushWithALaterChangedAtIsAnOwnerUpdateNotADuplicate() {
+    String store = store();
+    String owner = identity();
+    OffsetDateTime first = earlier().minusMinutes(10);
+    var registered = provisioning.push(store, StoreStatus.ACTIVE, first, null);
+    assertThat(registered.outcome()).isEqualTo(com.mnd.iam.domain.rbac.dto.StoreDirectoryChange.Outcome.REGISTERED);
+    assertThat(holders(store, "store.roles.manage")).isZero();
+
+    var resent = provisioning.push(store, StoreStatus.ACTIVE, first.plusMinutes(5), owner);
+    assertThat(resent.outcome()).as("same status, later changedAt: accepted, not stale")
+        .isEqualTo(com.mnd.iam.domain.rbac.dto.StoreDirectoryChange.Outcome.UNCHANGED);
+    assertThat(resent.ownership()).isNotNull();
+    assertThat(resent.ownership().ownerGranted()).isTrue();
+    assertThat(activeRoles(store)).isEqualTo(5);
+    assertThat(holders(store, "store.roles.manage")).isEqualTo(1);
+
+    // The same re-send again (idempotent), an older one, and one naming another person change nothing.
+    var again = provisioning.push(store, StoreStatus.ACTIVE, first.plusMinutes(6), owner);
+    var older = provisioning.push(store, StoreStatus.ACTIVE, first.plusMinutes(1), identity());
+    var other = provisioning.push(store, StoreStatus.ACTIVE, first.plusMinutes(7), identity());
+    assertThat(again.ownership().ownerGranted()).isFalse();
+    assertThat(older.outcome()).isEqualTo(com.mnd.iam.domain.rbac.dto.StoreDirectoryChange.Outcome.STALE);
+    assertThat(older.ownership() == null || !older.ownership().ownerGranted()).isTrue();
+    assertThat(other.ownership().ownerGranted()).isFalse();
+    assertThat(holders(store, "store.roles.manage")).isEqualTo(1);
+    assertThat(activeRoles(store)).isEqualTo(5);
+  }
   @Test
   void aPushWithoutAnOwnerOnlyRegistersTheStore() {
     String store = store();
