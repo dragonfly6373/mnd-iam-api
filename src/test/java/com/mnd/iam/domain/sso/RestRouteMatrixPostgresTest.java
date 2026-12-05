@@ -116,11 +116,10 @@ class RestRouteMatrixPostgresTest {
       HttpResponse<String> passed = call(route.method(), path, right);
       boolean chainChallenge = passed.statusCode() == 401 && passed.headers().firstValue("WWW-Authenticate").isPresent();
       assertThat(chainChallenge).as(label + " right kind passes the chain (a service-level 401 has no challenge header)").isFalse();
-      if (!route.caller().equals("person")) {
-        // Machine and key routes have no service-level 403: the scope or authority must satisfy the chain.
-        assertThat(passed.statusCode() == 403 && passed.body().contains("\"message\":\"Forbidden\"")).as(label
-            + " right kind and scope is not refused by the chain: " + passed.body()).isFalse();
-      }
+      // Every caller kind, persons included: a chain refusal has the message "Forbidden", a service refusal (missing
+      // permission, step-up) its own. A mapped route with no chain rule (denyAll, run 30 blocker) fails here.
+      assertThat(passed.statusCode() == 403 && passed.body().contains("\"message\":\"Forbidden\"")).as(label
+          + " right kind and scope is not refused by the chain: " + passed.body()).isFalse();
     }
   }
 

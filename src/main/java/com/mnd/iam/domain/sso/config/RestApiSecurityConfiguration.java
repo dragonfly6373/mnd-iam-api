@@ -100,6 +100,13 @@ public class RestApiSecurityConfiguration {
             .hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/auth/identity-link", "/auth/identity-link/completion")
             .hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/auth/email-verification", "/auth/email-verification/completion")
+            .hasAuthority(RestApiJwt.PERSON)
+        // Operator routes: a person token here; platform.iam.clients.manage / platform.iam.mfa.reset and the
+        // PLATFORM_ROLE_CHANGE step-up proof are enforced in MachineClientAdministrationService and MfaResetService.
+        .requestMatchers(HttpMethod.POST, "/system/iam/clients/service", "/system/iam/clients/pos",
+            "/system/iam/clients/mini-app", "/system/iam/clients/*/secret").hasAuthority(RestApiJwt.PERSON)
+        .requestMatchers(HttpMethod.POST, "/system/iam/identities/*/mfa-reset").hasAuthority(RestApiJwt.PERSON)
         .requestMatchers(HttpMethod.POST, "/system/api-keys/introspection")
             .access(org.springframework.security.authorization.AuthorizationManagers.allOf(
                 org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority(RestApiJwt.MACHINE),
