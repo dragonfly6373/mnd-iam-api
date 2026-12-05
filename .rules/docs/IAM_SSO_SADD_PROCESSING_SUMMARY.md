@@ -78,3 +78,4 @@ Found while comparing with the source system (F8, F9, F12–F16):
 
 - E00-T02: [ADR-001](../adr/001-stack-and-extraction-model.md) approved 2026-11-20.
 - E00-T04: plan and epics confirmed 2026-11-20; input file kept (CD1).
+- 2026-12-05 (run 28): [IAM-DECISION-2026-12-05-pending-batch-answers](../input/IAM-DECISION-2026-12-05-pending-batch-answers.md) intake: IAM items 1, 2, 7, 8 confirm earlier assumptions (markers replaced with "confirmed by user decision 2026-12-05 (batch)"); item 11 (refresh tokens for `market-web`) becomes task A of run 28; item 13a (Q11 owner re-send) a verification test. Original moved to `/contracts/iam-requests/processed/`.
