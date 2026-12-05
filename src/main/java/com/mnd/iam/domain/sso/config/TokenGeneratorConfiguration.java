@@ -1,6 +1,8 @@
 package com.mnd.iam.domain.sso.config;
 
+import com.mnd.iam.domain.sso.service.BrowserClientContract;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import org.springframework.beans.factory.ObjectProvider;
@@ -11,6 +13,8 @@ import org.springframework.security.crypto.keygen.StringKeyGenerator;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.token.DelegatingOAuth2TokenGenerator;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
@@ -36,17 +40,30 @@ public class TokenGeneratorConfiguration {
 
   @Bean
   OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator(JwtEncoder jwtEncoder,
-      ObjectProvider<OAuth2TokenCustomizer<JwtEncodingContext>> jwtCustomizer) {
+      ObjectProvider<OAuth2TokenCustomizer<JwtEncodingContext>> jwtCustomizer,
+      @org.springframework.beans.factory.annotation.Value("${iam.sso.browser-refresh.absolute-lifetime:P7D}") Duration absoluteLifetime) {
     JwtGenerator jwt = new JwtGenerator(jwtEncoder);
     jwtCustomizer.ifAvailable(jwt::setJwtCustomizer);
-    return new DelegatingOAuth2TokenGenerator(jwt, new OAuth2AccessTokenGenerator(), new RotatingRefreshTokenGenerator());
+    return new DelegatingOAuth2TokenGenerator(jwt, new OAuth2AccessTokenGenerator(), new RotatingRefreshTokenGenerator(absoluteLifetime, Clock.systemUTC()));
   }
 
-  /** 96 random bytes, Base64url; the lifetime is the client's {@code refreshTokenTimeToLive}. */
+  /**
+   * 96 random bytes, Base64url. The lifetime is the client's {@code refreshTokenTimeToLive} (the idle limit: every
+   * rotation issues a fresh token, so a chain that is not used for that long ends). For a client with the
+   * {@code refresh-tokens} setting (browser clients, user decision 2026-12-05 item 11) the chain also ends
+   * {@code absoluteLifetime} after the authorization code was issued: a new token never outlives that moment, so
+   * sign-in is needed again at the latest then.
+   */
   static final class RotatingRefreshTokenGenerator implements OAuth2TokenGenerator<OAuth2RefreshToken> {
 
     private final StringKeyGenerator keys = new Base64StringKeyGenerator(Base64.getUrlEncoder().withoutPadding(), 96);
-    private final Clock clock = Clock.systemUTC();
+    private final Clock clock;
+    private final Duration absoluteLifetime;
+
+    RotatingRefreshTokenGenerator(Duration absoluteLifetime, Clock clock) {
+      this.absoluteLifetime = absoluteLifetime;
+      this.clock = clock;
+    }
 
     @Override
     public OAuth2RefreshToken generate(OAuth2TokenContext context) {
@@ -55,7 +72,23 @@ public class TokenGeneratorConfiguration {
       }
       Instant issuedAt = clock.instant();
       Instant expiresAt = issuedAt.plus(context.getRegisteredClient().getTokenSettings().getRefreshTokenTimeToLive());
+      if (Boolean.TRUE.equals(context.getRegisteredClient().getClientSettings()
+          .getSetting(BrowserClientContract.REFRESH_TOKENS_SETTING))) {
+        Instant chainStart = chainStart(context.getAuthorization(), issuedAt);
+        Instant chainEnd = chainStart.plus(absoluteLifetime);
+        if (chainEnd.isBefore(expiresAt)) {
+          expiresAt = chainEnd.isAfter(issuedAt) ? chainEnd : issuedAt.plusSeconds(1);
+        }
+      }
       return new OAuth2RefreshToken(keys.generateKey(), issuedAt, expiresAt);
+    }
+
+    private static Instant chainStart(OAuth2Authorization authorization, Instant fallback) {
+      if (authorization == null) {
+        return fallback;
+      }
+      OAuth2Authorization.Token<OAuth2AuthorizationCode> code = authorization.getToken(OAuth2AuthorizationCode.class);
+      return code == null || code.getToken().getIssuedAt() == null ? fallback : code.getToken().getIssuedAt();
     }
   }
 }

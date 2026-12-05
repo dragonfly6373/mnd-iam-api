@@ -217,14 +217,14 @@ class CodeFlowConformancePostgresTest {
   }
 
 
-  /** User decision 2026-12-04 (D1): a registered browser client (system-web) renews with a rotating refresh token. */
+  /** User decisions 2026-12-04 (D1) and 2026-12-05 (item 11): a browser client configured for refresh tokens renews with a rotating one. */
   @Test
   void aRegisteredBrowserClientRefreshesWithoutASecretRotatesAndReuseRevokesTheFamily() throws Exception {
     String subject = "subject-" + UUID.randomUUID();
     identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
     String clientId = "system-" + UUID.randomUUID().toString().substring(0, 12);
     browserClients.registerBrowserClient("test", clientId, "System web", java.util.List.of(REDIRECT),
-        java.util.List.of(), java.util.List.of("profile"));
+        java.util.List.of(), java.util.List.of("profile"), false, true);
     HttpResponse<String> exchanged = token(exchange(clientId, authorizationCode(clientId, subject), VERIFIER));
     assertThat(exchanged.statusCode()).as(exchanged.body()).isEqualTo(200);
     String first = (String) body(exchanged).get("refresh_token");
@@ -246,6 +246,50 @@ class CodeFlowConformancePostgresTest {
     logs.assertNotContains(first, second);
   }
 
+
+  /** User decision 2026-12-05 (batch), item 11: only a client configured for refresh tokens gets one. */
+  @Test
+  void aBrowserClientWithoutTheRefreshSettingGetsNoRefreshTokenAndCannotUseTheGrant() throws Exception {
+    String subject = "subject-" + UUID.randomUUID();
+    identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
+    String clientId = "admin-" + UUID.randomUUID().toString().substring(0, 12);
+    browserClients.registerBrowserClient("test", clientId, "Admin web", java.util.List.of(REDIRECT),
+        java.util.List.of(), java.util.List.of("profile"));
+    HttpResponse<String> exchanged = token(exchange(clientId, authorizationCode(clientId, subject), VERIFIER));
+    assertThat(exchanged.statusCode()).as(exchanged.body()).isEqualTo(200);
+    assertThat(body(exchanged)).containsKeys("access_token", "id_token").doesNotContainKey("refresh_token");
+    HttpResponse<String> refresh = token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=made-up");
+    assertThat(refresh.statusCode()).isEqualTo(400);
+    assertThat(body(refresh)).containsEntry("error", "invalid_grant");
+  }
+
+  /** Revocation ends the chain; taking the setting away makes a held token unusable. */
+  @Test
+  void revokingTheRefreshTokenOfAMarketStyleClientEndsTheChainAndRemovingTheSettingRefusesTheGrant() throws Exception {
+    String subject = "subject-" + UUID.randomUUID();
+    identities.provisionFederatedIdentity("stub", subject, IdentityProvenance.signIn(UPSTREAM.issuer()));
+    String clientId = "market-" + UUID.randomUUID().toString().substring(0, 12);
+    browserClients.registerBrowserClient("test", clientId, "Market web", java.util.List.of(REDIRECT),
+        java.util.List.of(), java.util.List.of("profile"), true, true);
+    String first = (String) body(token(exchange(clientId, authorizationCode(clientId, subject), VERIFIER)))
+        .get("refresh_token");
+    String second = (String) body(token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=" + first))
+        .get("refresh_token");
+    HttpResponse<String> revoked = BrowserSession.postForm(base() + "/oauth2/revoke",
+        "token=" + second + "&token_type_hint=refresh_token&client_id=" + clientId);
+    assertThat(revoked.statusCode()).isEqualTo(200);
+    HttpResponse<String> after = token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=" + second);
+    assertThat(after.statusCode()).isEqualTo(400);
+    assertThat(body(after)).containsEntry("error", "invalid_grant");
+
+    String again = (String) body(token(exchange(clientId, authorizationCode(clientId, subject), VERIFIER)))
+        .get("refresh_token");
+    browserClients.setRefreshTokens("test", clientId, false);
+    HttpResponse<String> refused = token("grant_type=refresh_token&client_id=" + clientId + "&refresh_token=" + again);
+    assertThat(refused.statusCode()).isEqualTo(400);
+    assertThat(body(refused)).containsEntry("error", "invalid_grant");
+    logs.assertNotContains(first, second, again);
+  }
   @Test
   void replayingAnAuthorizationCodeFailsAndInvalidatesTheTokensIssuedFromIt() {
     String subject = "subject-" + UUID.randomUUID();

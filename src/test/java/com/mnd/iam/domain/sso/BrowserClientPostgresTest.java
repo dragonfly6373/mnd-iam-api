@@ -52,7 +52,7 @@ class BrowserClientPostgresTest {
   }
 
   @Test
-  void aBrowserClientIsPublicWithPkceRotatingRefreshAndTheRequestedScopes() {
+  void aBrowserClientIsPublicWithPkceNoRefreshGrantByDefaultAndTheRequestedScopes() {
     String id = id();
     browserClients.registerBrowserClient("test", id, "Admin app", List.of(REDIRECT),
         List.of("https://admin.example.com/"), List.of("profile", "email"));
@@ -60,8 +60,8 @@ class BrowserClientPostgresTest {
     RegisteredClient client = clients.findByClientId(id);
     assertThat(client.getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.NONE);
     assertThat(client.getClientSecret()).isNull();
-    assertThat(client.getAuthorizationGrantTypes()).containsExactlyInAnyOrder(AuthorizationGrantType.AUTHORIZATION_CODE,
-        AuthorizationGrantType.REFRESH_TOKEN);
+    assertThat(client.getAuthorizationGrantTypes()).containsExactly(AuthorizationGrantType.AUTHORIZATION_CODE);
+    assertThat(client.getClientSettings().<Boolean>getSetting(BrowserClientContract.REFRESH_TOKENS_SETTING)).isFalse();
     assertThat(client.getClientSettings().isRequireProofKey()).isTrue();
     assertThat(client.getClientSettings().isRequireAuthorizationConsent()).isFalse();
     assertThat(client.getTokenSettings().isReuseRefreshTokens()).isFalse();
@@ -71,6 +71,26 @@ class BrowserClientPostgresTest {
     assertThat(client.getRedirectUris()).containsExactly(REDIRECT);
     assertThat(client.getPostLogoutRedirectUris()).containsExactly("https://admin.example.com/");
     logs.assertLogged(Severity.NOTICE, "audit.sso.browser_client", "sso.browserClient.registered clientId=");
+  }
+
+  @Test
+  void aBrowserClientConfiguredForRefreshTokensHoldsTheGrantAndRotates() {
+    String id = id();
+    browserClients.registerBrowserClient("test", id, "Market web", List.of(REDIRECT), List.of(), List.of("profile"),
+        true, true);
+    RegisteredClient client = clients.findByClientId(id);
+    assertThat(client.getAuthorizationGrantTypes()).containsExactlyInAnyOrder(AuthorizationGrantType.AUTHORIZATION_CODE,
+        AuthorizationGrantType.REFRESH_TOKEN);
+    assertThat(client.getClientAuthenticationMethods()).containsExactly(ClientAuthenticationMethod.NONE);
+    assertThat(client.getClientSettings().isRequireProofKey()).isTrue();
+    assertThat(client.getTokenSettings().isReuseRefreshTokens()).isFalse();
+    assertThat(client.getTokenSettings().getRefreshTokenTimeToLive()).isEqualTo(Duration.ofHours(8));
+
+    browserClients.setRefreshTokens("test", id, false);
+    assertThat(clients.findByClientId(id).getAuthorizationGrantTypes()).containsExactly(AuthorizationGrantType.AUTHORIZATION_CODE);
+    logs.assertLogged(Severity.NOTICE, "audit.sso.browser_client", "sso.browserClient.refreshTokens clientId=");
+    browserClients.setRefreshTokens("test", id, true);
+    assertThat(clients.findByClientId(id).getAuthorizationGrantTypes()).contains(AuthorizationGrantType.REFRESH_TOKEN);
   }
 
   @Test

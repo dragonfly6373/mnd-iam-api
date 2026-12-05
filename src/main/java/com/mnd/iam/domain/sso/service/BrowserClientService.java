@@ -33,21 +33,25 @@ class BrowserClientService implements BrowserClientContract {
 
   /** Confirmed by user decision 2026-12-03 (E): the first-party browser lifetimes (the dev {@code login-test} client uses the same). */
   static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(10);
-  static final Duration REFRESH_TOKEN_TTL = Duration.ofHours(8);
+  /** Idle limit of a refresh token when {@code iam.sso.browser-refresh.idle-timeout} is unset: the 8 hours of decision 2026-12-03 (E). */
+  static final Duration DEFAULT_IDLE_TIMEOUT = Duration.ofHours(8);
   static final Set<String> ALLOWED_SCOPES = Set.of("openid", "profile", "email");
 
   private static final Logger log = LoggerFactory.getLogger(BrowserClientService.class);
   private static final Logger audit = AuditLoggers.get("sso", "browser_client");
 
   private final RegisteredClientRepository clients;
+  private final Duration idleTimeout;
 
-  BrowserClientService(RegisteredClientRepository clients) {
+  BrowserClientService(RegisteredClientRepository clients,
+      @org.springframework.beans.factory.annotation.Value("${iam.sso.browser-refresh.idle-timeout:PT8H}") Duration idleTimeout) {
+    this.idleTimeout = idleTimeout;
     this.clients = clients;
   }
 
   @Override
   public void registerBrowserClient(String actor, String clientId, String displayName, List<String> redirectUris,
-      List<String> postLogoutRedirectUris, List<String> scopes, boolean selfRegistration) {
+      List<String> postLogoutRedirectUris, List<String> scopes, boolean selfRegistration, boolean refreshTokens) {
     log.debug("sso.browserClient.register.start clientId={}", LogSafe.id(clientId));
     if (clientId == null || !MachineClientService.CLIENT_ID.matcher(clientId).matches()) {
       throw rejected("invalidClientId", "clientId: must match " + MachineClientService.CLIENT_ID.pattern());
@@ -74,13 +78,16 @@ class BrowserClientService implements BrowserClientContract {
         .clientName(displayName == null || displayName.isBlank() ? clientId : displayName.strip())
         .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
         .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
         .scopes(scopeSet -> scopeSet.addAll(granted))
         .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(false)
             .setting(MachineClientContract.KIND_SETTING, KIND)
-            .setting(SELF_REGISTRATION_SETTING, selfRegistration).build())
+            .setting(SELF_REGISTRATION_SETTING, selfRegistration)
+            .setting(REFRESH_TOKENS_SETTING, refreshTokens).build())
         .tokenSettings(TokenSettings.builder().accessTokenTimeToLive(ACCESS_TOKEN_TTL)
-            .refreshTokenTimeToLive(REFRESH_TOKEN_TTL).reuseRefreshTokens(false).build());
+            .refreshTokenTimeToLive(idleTimeout).reuseRefreshTokens(false).build());
+    if (refreshTokens) {
+      client.authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN);
+    }
     redirectUris.forEach(client::redirectUri);
     if (postLogoutRedirectUris != null) {
       postLogoutRedirectUris.forEach(client::postLogoutRedirectUri);
@@ -92,9 +99,9 @@ class BrowserClientService implements BrowserClientContract {
       log.info("sso.browserClient.rejected status=400 reason=policy");
       throw new BadRequestException(refused.getMessage());
     }
-    audit.info("sso.browserClient.registered clientId={} actor={} redirectUris={} postLogoutRedirectUris={} scopes={} selfRegistration={}",
+    audit.info("sso.browserClient.registered clientId={} actor={} redirectUris={} postLogoutRedirectUris={} scopes={} selfRegistration={} refreshTokens={}",
         LogSafe.id(clientId), LogSafe.id(actor), redirectUris.size(),
-        postLogoutRedirectUris == null ? 0 : postLogoutRedirectUris.size(), granted, selfRegistration);
+        postLogoutRedirectUris == null ? 0 : postLogoutRedirectUris.size(), granted, selfRegistration, refreshTokens);
   }
 
   @Override
@@ -116,6 +123,43 @@ class BrowserClientService implements BrowserClientContract {
         .build());
     audit.info("sso.browserClient.selfRegistration clientId={} actor={} selfRegistration={}", LogSafe.id(clientId),
         LogSafe.id(actor), selfRegistration);
+  }
+
+  @Override
+  public void setRefreshTokens(String actor, String clientId, boolean refreshTokens) {
+    log.debug("sso.browserClient.refreshTokens.start clientId={}", LogSafe.id(clientId));
+    RegisteredClient existing = clientId == null ? null : clients.findByClientId(clientId);
+    if (existing == null || !KIND.equals(existing.getClientSettings().getSetting(MachineClientContract.KIND_SETTING))) {
+      log.info("sso.browserClient.rejected status=404 reason=unknownClient");
+      throw new ResourceNotFoundException("No browser client with this id");
+    }
+    boolean has = existing.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN);
+    if (has == refreshTokens) {
+      log.debug("sso.browserClient.refreshTokens.unchanged clientId={}", LogSafe.id(clientId));
+      return;
+    }
+    RegisteredClient.Builder changed = RegisteredClient.from(existing)
+        .authorizationGrantTypes(grants -> {
+          if (refreshTokens) {
+            grants.add(AuthorizationGrantType.REFRESH_TOKEN);
+          } else {
+            grants.remove(AuthorizationGrantType.REFRESH_TOKEN);
+          }
+        })
+        .clientSettings(ClientSettings.withSettings(existing.getClientSettings().getSettings())
+            .setting(REFRESH_TOKENS_SETTING, refreshTokens).build());
+    if (refreshTokens) {
+      changed.tokenSettings(TokenSettings.withSettings(existing.getTokenSettings().getSettings())
+          .refreshTokenTimeToLive(idleTimeout).reuseRefreshTokens(false).build());
+    }
+    try {
+      clients.save(changed.build());
+    } catch (IllegalArgumentException refused) {
+      log.info("sso.browserClient.rejected status=400 reason=policy");
+      throw new BadRequestException(refused.getMessage());
+    }
+    audit.info("sso.browserClient.refreshTokens clientId={} actor={} refreshTokens={}", LogSafe.id(clientId),
+        LogSafe.id(actor), refreshTokens);
   }
 
   private static BadRequestException rejected(String reason, String message) {

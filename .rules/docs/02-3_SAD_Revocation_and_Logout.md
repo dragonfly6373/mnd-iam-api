@@ -24,3 +24,7 @@ Logout ends the shared IAM session (every client of that browser sees the next a
 ## 4. Callers still to be written
 
 `revokeAllForIdentity` has no caller yet: credential and phone changes belong to E04 (MFA, OTP) and the account domain; E03-T08 adds the operator route and the cutoff check in chain 3.
+
+## 5. Refresh tokens of browser clients (run 28, user decision 2026-12-05 (batch), item 11)
+
+Only a browser client with the setting `settings.client.refresh-tokens` (`IAM_CLIENTS_BROWSER_<n>_REFRESH_TOKENS=true`; `market-web`) holds the `refresh_token` grant; any other browser client gets no refresh token. The tokens are the existing rotating, digest-at-rest ones (§1, `DigestingAuthorizationService`; reuse of a spent token revokes the authorization and records `sso.refresh_token.reuse_detected`); `/oauth2/revoke` (public client, no secret) and `/connect/logout` end the chain as in §2 and §3. Lifetime (ASSUMPTION (needs user confirmation)): idle limit `iam.sso.browser-refresh.idle-timeout` (8 h, the client's `refreshTokenTimeToLive`; every rotation restarts it) and absolute end `iam.sso.browser-refresh.absolute-lifetime` (7 d after the authorization code was issued; `RotatingRefreshTokenGenerator` caps each new token at that moment). Taking the setting away at startup makes held tokens unusable (`invalid_grant`).

@@ -29,13 +29,21 @@ class BrowserClientRegistrarTest {
   }
 
   private final List<String> selfRegistrationSets = new ArrayList<>();
+  private final List<String> refreshSets = new ArrayList<>();
+  private final List<String> refreshes = new ArrayList<>();
 
   private BrowserClientContract contract(Registration registration) {
     return new BrowserClientContract() {
       @Override
       public void registerBrowserClient(String actor, String id, String name, List<String> r, List<String> p,
-          List<String> s, boolean self) {
+          List<String> s, boolean self, boolean refresh) {
         registration.register(id, name, r, p, s, self);
+        refreshes.add(id + "=" + refresh);
+      }
+
+      @Override
+      public void setRefreshTokens(String actor, String id, boolean refresh) {
+        refreshSets.add(id + "=" + refresh);
       }
 
       @Override
@@ -113,6 +121,24 @@ class BrowserClientRegistrarTest {
     selfRegistrationSets.clear();
     registrar(env, exists).afterSingletonsInstantiated();
     assertThat(selfRegistrationSets).containsExactly("buyer-web=true", "admin-app=false");
+  }
+
+  @Test
+  void refreshTokensAreOffUnlessConfiguredAndApplyToAnExistingClient() {
+    MockEnvironment env = new MockEnvironment()
+        .withProperty("iam.clients.browser[0].client-id", "market-web")
+        .withProperty("iam.clients.browser[0].redirect-uris", "https://shop.example.com/cb")
+        .withProperty("iam.clients.browser[0].refresh-tokens", "true")
+        .withProperty("iam.clients.browser[1].client-id", "admin-web")
+        .withProperty("iam.clients.browser[1].redirect-uris", "https://admin.example.com/cb");
+    registrar(env, recording()).afterSingletonsInstantiated();
+    assertThat(refreshes).containsExactly("market-web=true", "admin-web=false");
+
+    BrowserClientContract exists = contract((id, name, r, p, s, self) -> {
+      throw new ConflictException("A client with this id already exists");
+    });
+    registrar(env, exists).afterSingletonsInstantiated();
+    assertThat(refreshSets).containsExactly("market-web=true", "admin-web=false");
   }
 
   @Test
