@@ -46,8 +46,15 @@ public class PhoneVerificationController {
   public ApiResponse<PhoneVerificationBodies.LookupResult> lookup(
       @RequestBody(required = false) PhoneVerificationBodies.Lookup body) {
     require(body != null);
+    if (isBlank(body.authIdentityId()) || isBlank(body.phoneNumber()) || body.kind() == null) {
+      throw new BadRequestException("authIdentityId, phoneNumber and kind are required");
+    }
     VerifiedPhone found = phones.findVerified(body.authIdentityId(), body.phoneNumber(), body.kind()).orElse(null);
     return ApiResponse.success(new PhoneVerificationBodies.LookupResult(found != null, found));
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 
   private static void require(boolean present) {
